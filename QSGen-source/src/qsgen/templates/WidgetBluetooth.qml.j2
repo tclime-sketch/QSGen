@@ -1,0 +1,16 @@
+import QtQuick
+import Quickshell
+import Quickshell.Bluetooth
+
+WidgetBase {
+    id: root
+    symbol: "bluetooth"
+    property string settingsProgram: "blueman-manager"
+    readonly property var adapter: Bluetooth.defaultAdapter
+    text: adapter ? (adapter.enabled ? "On" : "Off") : "—"
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: if (root.settingsProgram) Quickshell.execDetached([root.settingsProgram])
+    }
+}

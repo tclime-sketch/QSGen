@@ -1,0 +1,53 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+QtObject {
+    property var activePopover: null
+    // Hex colors use Qt's #AARRGGBB convention when an alpha channel is supplied.
+    readonly property var colors: ({
+        background: {{ project.colors.background | qml }},
+        foreground: {{ project.colors.foreground | qml }},
+        accent: {{ project.colors.accent | qml }},
+        muted: {{ project.colors.muted | qml }}
+    })
+    readonly property string fontFamily: {{ project.font | qml }}
+    readonly property int fontSize: {{ project.fontSize }}
+    readonly property real opacity: {{ project.opacity / 100 }}
+    readonly property int radius: {{ project.radius }}
+    readonly property int spacing: {{ project.spacing }}
+    readonly property int padding: {{ project.padding }}
+    readonly property string barStyle: {{ project.barStyle | qml }}
+    readonly property int barHeight: {{ project.height }}
+    readonly property string barPosition: {{ project.position | qml }}
+    readonly property int borderWidth: {{ project.borderWidth }}
+    readonly property int widgetPadding: {{ project.widgetPadding }}
+    readonly property int desktopWidth: {{ project.desktopWidth }}
+    readonly property int desktopHeight: {{ project.desktopHeight }}
+    readonly property bool previewMode: {{ preview | qml }}
+    readonly property string dataDirectory: previewMode
+        ? decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, ""))
+        : (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share")
+            + "/qsgen/" + {{ project.name | qml }}
+    readonly property color panelColor: Qt.lighter(colors.background, 1.15)
+    function mix(a, b, weight) {
+        const x = Qt.color(a), y = Qt.color(b);
+        return Qt.rgba(x.r * (1-weight) + y.r * weight, x.g * (1-weight) + y.g * weight,
+            x.b * (1-weight) + y.b * weight, 1);
+    }
+    readonly property bool light: Qt.color(colors.background).hslLightness > 0.6
+    readonly property color cardColor: mix(colors.background, colors.accent, light ? 0.025 : 0.065)
+    readonly property color insetColor: mix(cardColor, light ? "#ffffff" : "#000000", light ? 0.48 : 0.15)
+    readonly property color softAccent: mix(cardColor, colors.accent, light ? 0.16 : 0.18)
+    readonly property int cardRadius: {{ project.desktopRadius }}
+    readonly property string desktopStyle: {{ project.desktopStyle | qml }}
+    readonly property real cardOpacity: {{ project.desktopOpacity / 100 }}
+    readonly property color outlineColor: {
+        const c = Qt.color(colors.muted);
+        return Qt.rgba(c.r, c.g, c.b, 0.22);
+    }
+    readonly property color barColor: {
+        const c = Qt.color(colors.background);
+        return Qt.rgba(c.r, c.g, c.b, c.a * opacity);
+    }
+}

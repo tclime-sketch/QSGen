@@ -1,0 +1,160 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+
+PanelWindow {
+    id: bar
+    anchors {
+        left: true
+        right: true
+        {{ project.position }}: true
+    }
+    implicitHeight: {{ project.height }}
+    margins.left: {{ project.margin }}
+    margins.right: {{ project.margin }}
+    margins.{{ project.position }}: {{ project.margin }}
+    color: "transparent"
+    readonly property real usableWidth: Math.max(0, width - Theme.padding * 2)
+    readonly property real groupInset: Theme.barStyle === "islands" ? Theme.widgetPadding : 0
+    readonly property real leftDesired: leftRow.implicitWidth > 0 ? leftRow.implicitWidth + groupInset * 2 : 0
+    readonly property real rightDesired: rightRow.implicitWidth > 0 ? rightRow.implicitWidth + groupInset * 2 : 0
+    readonly property real centerDesired: centerRow.implicitWidth > 0 ? centerRow.implicitWidth + groupInset * 2 : 0
+    readonly property real centerBudget: Math.min(centerDesired,
+        usableWidth * (leftDesired > 0 || rightDesired > 0 ? 0.6 : 1))
+    readonly property real sideBudget: Math.max(0, (usableWidth - centerBudget) / 2 - Theme.spacing)
+    readonly property real sideScale: leftDesired + rightDesired > 0
+        ? Math.min(1, Math.max(0, usableWidth - (leftDesired > 0 && rightDesired > 0 ? Theme.spacing : 0))
+            / (leftDesired + rightDesired)) : 0
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radius
+        visible: Theme.barStyle === "flat" || Theme.barStyle === "floating"
+        color: Theme.barColor
+        border.width: Theme.borderWidth
+        border.color: Theme.outlineColor
+    }
+
+    // The center stays centered. Side zones borrow spare space instead of fixed thirds.
+    // Overflow remains reachable with a drag, scrollbar, or Shift+wheel.
+{% for zone in zones %}
+    Item {
+        id: {{ zone }}Zone
+        anchors.verticalCenter: parent.verticalCenter
+{% if zone == "center" %}
+        anchors.horizontalCenter: parent.horizontalCenter
+{% else %}
+        anchors.{{ zone }}: parent.{{ zone }}
+        anchors.{{ zone }}Margin: Theme.padding
+{% endif %}
+{% if zone == "center" %}
+        width: bar.centerBudget
+{% else %}
+        width: bar.centerDesired > 0 ? Math.min(bar.{{ zone }}Desired, bar.sideBudget)
+            : bar.{{ zone }}Desired * bar.sideScale
+{% endif %}
+        height: parent.height
+        clip: true
+
+        Rectangle {
+            visible: Theme.barStyle === "islands" && {{ zone }}Row.implicitWidth > 0
+            width: Math.min(parent.width, {{ zone }}Row.implicitWidth + Theme.widgetPadding * 2)
+            height: parent.height
+            anchors.verticalCenter: parent.verticalCenter
+{% if zone == "center" %}
+            anchors.horizontalCenter: parent.horizontalCenter
+{% else %}
+            anchors.{{ zone }}: parent.{{ zone }}
+{% endif %}
+            radius: Theme.radius
+            color: Theme.barColor
+            border.width: Theme.borderWidth
+            border.color: Theme.outlineColor
+        }
+
+        Flickable {
+            id: {{ zone }}Scroll
+            anchors.fill: parent
+            anchors.leftMargin: bar.groupInset
+            anchors.rightMargin: bar.groupInset
+            contentWidth: Math.max(width, {{ zone }}Row.implicitWidth)
+            contentHeight: height
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentWidth > width
+            clip: true
+            function alignContent() {
+                if (dragging || flicking) return;
+{% if zone == "right" %}
+                contentX = Math.max(0, contentWidth - width);
+{% elif zone == "center" %}
+                contentX = Math.max(0, (contentWidth - width) / 2);
+{% else %}
+                contentX = 0;
+{% endif %}
+            }
+            onContentWidthChanged: Qt.callLater(alignContent)
+            onWidthChanged: Qt.callLater(alignContent)
+            ScrollBar.horizontal: ScrollBar {
+                policy: {{ zone }}Scroll.contentWidth > {{ zone }}Scroll.width ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                height: 3
+            }
+            WheelHandler {
+                target: null
+                enabled: {{ zone }}Scroll.interactive
+                acceptedModifiers: Qt.ShiftModifier
+                onWheel: event => {
+                    {{ zone }}Scroll.contentX = Math.max(0, Math.min(
+                        {{ zone }}Scroll.contentWidth - {{ zone }}Scroll.width,
+                        {{ zone }}Scroll.contentX - (event.angleDelta.y || event.angleDelta.x) / 2));
+                    event.accepted = true;
+                }
+            }
+        Row {
+            id: {{ zone }}Row
+            anchors.verticalCenter: parent.verticalCenter
+{% if zone == "center" %}
+            anchors.horizontalCenter: parent.horizontalCenter
+{% else %}
+            anchors.{{ zone }}: parent.{{ zone }}
+{% endif %}
+            spacing: Theme.spacing
+{% for widget in widgets if widget.zone == zone %}
+{% if project.barStyle == "pills" %}
+            Rectangle {
+                width: {{ widget.id }}Item.implicitWidth + Theme.widgetPadding * 2
+                height: Theme.barHeight - 8
+                radius: height / 2
+                color: Theme.barColor
+                border.width: Theme.borderWidth
+                border.color: Theme.outlineColor
+{% endif %}
+            {{ schemas[widget.id].component }} {
+{% if project.barStyle == "pills" %}
+                id: {{ widget.id }}Item
+                anchors.centerIn: parent
+                height: parent.height
+{% else %}
+                height: Theme.barHeight
+{% endif %}
+{% for key, value in widget.props.items() %}
+{% if key == "width" %}
+                preferredWidth: {{ value | qml }}
+{% elif key == "color" %}
+                textColor: {{ value | qml }}
+{% elif key == "fontSize" %}
+                fontSize: {{ value if value else "Theme.fontSize" }}
+{% else %}
+                {{ key }}: {{ value | qml }}
+{% endif %}
+{% endfor %}
+            }
+{% if project.barStyle == "pills" %}
+            }
+{% endif %}
+{% endfor %}
+        }
+        }
+    }
+{% endfor %}
+}

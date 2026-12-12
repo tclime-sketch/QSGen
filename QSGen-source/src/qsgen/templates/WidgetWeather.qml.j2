@@ -1,0 +1,60 @@
+import QtQuick
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    symbol: "weather"
+    property string location: ""
+    property string units: "Celsius"
+    property string celsius: ""
+    property string fahrenheit: ""
+    property string weatherError: ""
+    readonly property string conditions: celsius !== "" && fahrenheit !== ""
+        ? (units === "Celsius" ? celsius + "°C" : fahrenheit + "°F") : weatherError
+    text: location.trim() ? (conditions || "—") : "Set location"
+    function refreshWeather() {
+        if (reader.running) return;
+        reader.requestLocation = location.trim();
+        if (reader.requestLocation) reader.running = true;
+    }
+    onLocationChanged: {
+        celsius = ""; fahrenheit = ""; weatherError = "";
+        refreshDelay.restart();
+    }
+    Component.onCompleted: refreshDelay.restart()
+    // Explicit location only: no IP geolocation or request before opt-in.
+    Process {
+        id: reader
+        property string requestLocation: ""
+        command: ["curl", "--fail", "--silent", "--show-error", "--max-time", "8",
+            "--", "https://wttr.in/" + encodeURIComponent(requestLocation) + "?format=j1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (reader.requestLocation !== root.location.trim()) return;
+                try {
+                    const current = JSON.parse(text).current_condition[0];
+                    if (!/^-?\d+(\.\d+)?$/.test(String(current.temp_C))
+                        || !/^-?\d+(\.\d+)?$/.test(String(current.temp_F))) throw new Error("Missing temperature");
+                    root.celsius = String(current.temp_C);
+                    root.fahrenheit = String(current.temp_F);
+                    root.weatherError = "";
+                } catch (error) {
+                    root.celsius = ""; root.fahrenheit = ""; root.weatherError = "Unavailable";
+                }
+            }
+        }
+        onExited: exitCode => {
+            if (requestLocation !== root.location.trim()) refreshDelay.restart();
+            else if (exitCode !== 0) {
+                root.celsius = ""; root.fahrenheit = ""; root.weatherError = "Unavailable";
+            }
+        }
+    }
+    Timer { id: refreshDelay; interval: 300; onTriggered: root.refreshWeather() }
+    Timer {
+        interval: 1200000
+        running: root.location.trim().length > 0
+        repeat: true
+        onTriggered: root.refreshWeather()
+    }
+}

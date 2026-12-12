@@ -1,0 +1,42 @@
+import QtQuick
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    symbol: "brightness"
+    description: "Scroll to change brightness"
+    property int step: 5
+    property string level: "—"
+    text: level
+    Process {
+        id: reader
+        command: ["brightnessctl", "-m"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.trim().split(",");
+                root.level = parts.length >= 4 ? parts[3] : "—";
+            }
+        }
+    }
+    Process {
+        id: writer
+        property string delta: ""
+        command: ["brightnessctl", "set", delta]
+        onExited: reader.running = true
+    }
+    Timer {
+        interval: 3000
+        running: true
+        repeat: true
+        onTriggered: if (!reader.running) reader.running = true
+    }
+    MouseArea {
+        anchors.fill: parent
+        onWheel: wheel => {
+            if (writer.running) return;
+            writer.delta = wheel.angleDelta.y > 0 ? "+" + root.step + "%" : root.step + "%-";
+            writer.running = true;
+        }
+    }
+}

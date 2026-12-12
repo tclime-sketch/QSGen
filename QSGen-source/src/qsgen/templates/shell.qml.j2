@@ -1,0 +1,10 @@
+// QSGen entry point. Run with: quickshell -p /path/to/this/folder
+import Quickshell
+
+ShellRoot {
+    // One bar and optional draggable cards on the default screen.
+    Bar {}
+{% if desktop %}
+    Desktop {}
+{% endif %}
+}

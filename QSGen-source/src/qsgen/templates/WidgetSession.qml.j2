@@ -1,0 +1,63 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+
+WidgetPanel {
+    id: root
+    symbol: "session"
+    property string pendingAction: ""
+    text: ""
+    panelTitle: "Session & power"
+    panelHeight: 350
+    onPanelOpenChanged: pendingAction = ""
+    panelContent: [
+        Text {
+            width: parent.width
+            text: Theme.previewMode ? "Preview: session actions are disabled."
+                : "Choose an action, then confirm. Nothing runs automatically."
+            color: Theme.colors.muted
+            wrapMode: Text.WordWrap
+            font: root.textFont
+        },
+        Flow {
+            width: parent.width
+            spacing: 8
+            Repeater {
+                model: ["Lock", "Suspend", "Reboot", "Shut down"]
+                delegate: WidgetButton {
+                    required property string modelData
+                    text: modelData
+                    font: root.textFont
+                    enabled: !Theme.previewMode
+                    onClicked: root.pendingAction = modelData
+                }
+            }
+        },
+        Text {
+            width: parent.width
+            text: root.pendingAction ? "Confirm: " + root.pendingAction + "?" : ""
+            color: Theme.colors.foreground
+            font: root.textFont
+        },
+        WidgetButton {
+            text: "Confirm action"
+            font: root.textFont
+            enabled: root.pendingAction !== "" && !Theme.previewMode
+            onClicked: {
+                if (Theme.previewMode) return;
+                const commands = {
+                    "Lock": ["loginctl", "lock-session"],
+                    "Suspend": ["systemctl", "suspend"],
+                    "Reboot": ["systemctl", "reboot"],
+                    "Shut down": ["systemctl", "poweroff"]
+                };
+                const command = commands[root.pendingAction];
+                root.pendingAction = "";
+                root.panelOpen = false;
+                if (command) Quickshell.execDetached(command);
+            }
+        },
+        WidgetButton { text: "Cancel"; font: root.textFont; onClicked: { root.pendingAction = ""; root.panelOpen = false; } }
+    ]
+}

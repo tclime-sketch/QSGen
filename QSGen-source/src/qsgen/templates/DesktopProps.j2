@@ -1,0 +1,11 @@
+{% for key, value in widget.props.items() %}
+{% if key == "width" %}
+        preferredWidth: {{ value | qml }}
+{% elif key == "color" %}
+        textColor: {{ value | qml }}
+{% elif key == "fontSize" %}
+        fontSize: {{ value if value else "Theme.fontSize" }}
+{% else %}
+        {{ key }}: {{ value | qml }}
+{% endif %}
+{% endfor %}

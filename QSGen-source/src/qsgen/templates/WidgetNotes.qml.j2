@@ -1,0 +1,73 @@
+import QtQuick
+import QtQuick.Controls
+
+WidgetPanel {
+    id: root
+    symbol: "notes"
+    property string initialText: ""
+    property string storageKey: "notes"
+    property string noteText: initialText
+    property bool dirty: false
+    onNoteTextChanged: dirty = true
+    Component.onCompleted: dirty = false
+    panelTitle: "Quick notes"
+    panelWidth: 340
+    panelHeight: 360
+    text: "Notes"
+    function saveNote() { store.save(noteText); }
+    WidgetStore {
+        id: store
+        key: root.storageKey
+        onRestored: value => { root.noteText = value; root.dirty = false; }
+        onCommitted: value => root.dirty = value !== root.noteText
+    }
+    panelContent: [
+        ScrollView {
+            width: parent.width
+            height: root.embedded ? Math.max(50, root.height - 66) : 204
+            clip: true
+            TextArea {
+                id: editor
+                text: root.noteText
+                wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                placeholderText: "A little space for your thoughts…"
+                placeholderTextColor: Theme.colors.muted
+                color: root.foreground
+                font: root.textFont
+                topPadding: 8; bottomPadding: 8
+                leftPadding: 0; rightPadding: 4
+                selectionColor: Theme.colors.accent
+                selectedTextColor: Theme.colors.background
+                background: Rectangle { color: "transparent" }
+                onTextChanged: {
+                    if (root.noteText !== text) { root.noteText = text; root.dirty = true; }
+                }
+            }
+        },
+        Item {
+            width: parent.width
+            height: 38
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width - save.width - 10)
+                text: root.dirty ? "Unsaved changes" : store.status.startsWith("Saved") ? "Saved on this device" : store.status
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: Theme.colors.muted
+                font.family: root.effectiveFontFamily
+                font.pixelSize: 11
+            }
+            WidgetButton {
+                id: save
+                anchors.right: parent.right
+                text: "Save note"
+                font.family: root.effectiveFontFamily
+                highlighted: true
+                enabled: store.ready && store.writable
+                onClicked: root.saveNote()
+            }
+        }
+    ]
+}

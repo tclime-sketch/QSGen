@@ -1,0 +1,93 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+
+WidgetPanel {
+    id: root
+    symbol: {{ widget_id | qml }}
+    property string label: "Apps"
+    property string command: "fuzzel"
+    property var arguments: []
+    property string mode: {{ ("External" if widget_id == "clipboard" else "Built-in") | qml }}
+    readonly property var applications: DesktopEntries.applications.values.filter(entry =>
+        !entry.noDisplay && (!search.text || (entry.name + " " + entry.genericName).toLowerCase().includes(search.text.toLowerCase())))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    panelTitle: "Applications"
+    panelWidth: 360
+    panelHeight: 434
+    text: label
+    description: mode === "Built-in" ? "Search and launch installed applications" : "Launch " + command
+    function activate() {
+        if (mode === "External") {
+            if (command) Quickshell.execDetached([command].concat(arguments));
+        } else {
+            panelOpen = !panelOpen;
+            if (panelOpen) { search.text = ""; Qt.callLater(() => search.forceActiveFocus()); }
+        }
+    }
+    function launch(entry) {
+        if (!entry || !root.panelOpen) return;
+        entry.execute();
+        panelOpen = false;
+    }
+    panelContent: [
+        TextField {
+            id: search
+            font: root.textFont
+            width: parent.width
+            placeholderText: "Search installed applications…"
+            color: Theme.colors.foreground
+            placeholderTextColor: Theme.colors.muted
+            background: Rectangle { radius: 8; color: Theme.panelColor }
+            onAccepted: if (root.applications.length) root.launch(root.applications[0])
+            Keys.onEscapePressed: root.panelOpen = false
+        },
+        ListView {
+            id: list
+            width: parent.width
+            height: 282
+            clip: true
+            spacing: 4
+            model: root.applications
+            ScrollBar.vertical: ScrollBar {}
+            delegate: Rectangle {
+                id: app
+                required property var modelData
+                width: list.width
+                height: Math.max(48, root.fontSize + 20)
+                radius: 7
+                color: mouse.containsMouse ? Theme.panelColor : "transparent"
+                Image {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28
+                    height: 28
+                    source: Quickshell.iconPath(app.modelData.icon, true)
+                    fillMode: Image.PreserveAspectFit
+                }
+                Text {
+                    x: 50
+                    width: parent.width - 62
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: app.modelData.name
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.colors.foreground
+                    font: root.textFont
+                }
+                MouseArea {
+                    id: mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.launch(app.modelData)
+                }
+            }
+        },
+        Text {
+            text: root.applications.length ? "Enter launches the first match." : "No matching desktop entries."
+            color: Theme.colors.muted
+        }
+    ]
+}

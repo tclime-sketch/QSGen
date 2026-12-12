@@ -1,0 +1,94 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+
+WidgetPanel {
+    id: root
+    symbol: "calendar"
+    property string format: "MMM d"
+    property int month: clock.date.getMonth()
+    property int year: clock.date.getFullYear()
+    readonly property int firstDay: (new Date(year, month, 1).getDay() + 6) % 7
+    readonly property int dayCount: new Date(year, month + 1, 0).getDate()
+    text: Qt.formatDateTime(clock.date, format)
+    panelTitle: "Calendar"
+    panelWidth: 326
+    panelHeight: 388
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    function moveMonth(delta) {
+        const next = new Date(year, month + delta, 1);
+        year = next.getFullYear();
+        month = next.getMonth();
+    }
+    panelContent: [
+        Item {
+            width: parent.width
+            height: 36
+            Text {
+                anchors.left: parent.left
+                text: Qt.formatDate(new Date(root.year, root.month, 1), "MMMM yyyy")
+                color: Theme.colors.foreground
+                font.pixelSize: root.fontSize + 2
+                font.family: root.effectiveFontFamily
+                font.weight: root.effectiveFontWeight
+                font.italic: root.italic
+                font.letterSpacing: root.letterSpacing
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 3
+                WidgetIconButton { glyph: "previous"; hint: "Previous month"; onClicked: root.moveMonth(-1) }
+                WidgetIconButton { glyph: "next"; hint: "Next month"; onClicked: root.moveMonth(1) }
+            }
+        },
+        Grid {
+            id: calendarGrid
+            width: parent.width
+            readonly property real cellWidth: (width - 24) / 7
+            // Header, weekday labels, grid gaps, column spacing and footer
+            // consume 146px. Fit all six weeks even at the minimum card size.
+            readonly property real cellHeight: root.embedded ? Math.max(20, Math.min(32, Math.floor((root.height - 146) / 6))) : 32
+            columns: 7
+            spacing: 4
+            Repeater {
+                model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                delegate: Text {
+                    required property string modelData
+                    width: calendarGrid.cellWidth
+                    height: 24
+                    text: modelData
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Theme.colors.muted
+                    font: root.textFont
+                }
+            }
+            Repeater {
+                model: 42
+                delegate: Rectangle {
+                    required property int index
+                    readonly property int day: index - root.firstDay + 1
+                    readonly property bool today: day === clock.date.getDate()
+                        && root.month === clock.date.getMonth() && root.year === clock.date.getFullYear()
+                    width: calendarGrid.cellWidth
+                    height: calendarGrid.cellHeight
+                    radius: 12
+                    color: today ? Theme.colors.accent : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: parent.day >= 1 && parent.day <= root.dayCount ? parent.day : ""
+                        color: parent.today ? Theme.colors.background : root.foreground
+                        font: root.textFont
+                    }
+                }
+            }
+        },
+        WidgetButton {
+            text: "Today"
+            font.family: root.effectiveFontFamily
+            highlighted: true
+            onClicked: { root.month = clock.date.getMonth(); root.year = clock.date.getFullYear(); }
+        }
+    ]
+}

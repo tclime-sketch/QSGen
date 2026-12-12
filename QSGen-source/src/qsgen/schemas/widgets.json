@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "common": {
+    "fontFamily": {"type": "font", "default": "", "label": "Font family (empty = global)"},
+    "fontSize": {"type": "integer", "default": 0, "min": 0, "max": 96, "label": "Text size (0 = global)"},
+    "textStyle": {"type": "enum", "default": "Default", "choices": ["Default", "Regular", "Medium", "Demi-bold", "Bold"], "label": "Text weight"},
+    "italic": {"type": "boolean", "default": false, "label": "Italic text"},
+    "letterSpacing": {"type": "integer", "default": 0, "min": 0, "max": 10, "label": "Letter spacing (px)"},
+    "color": {"type": "color", "default": "", "label": "Text color (empty = theme)"},
+    "icon": {"type": "string", "default": "", "label": "Icon / prefix"},
+    "showIcon": {"type": "boolean", "default": true, "label": "Show icon / prefix"},
+    "symbolSize": {"type": "integer", "default": 16, "min": 12, "max": 48, "label": "Symbol size (px)"},
+    "width": {"type": "integer", "default": 0, "min": 0, "max": 1000, "label": "Width (0 = automatic)"},
+    "alignment": {"type": "enum", "default": "center", "choices": ["left", "center", "right"], "label": "Text alignment"}
+  },
+  "widgets": [
+    {"id": "clock", "label": "Clock", "category": "Information", "component": "WidgetClock", "template": "WidgetClock.qml.j2", "sample": "12:34", "zone": "center", "props": {
+      "format": {"type": "string", "default": "HH:mm", "label": "Qt date/time format"}
+    }},
+    {"id": "workspaces", "label": "Workspaces", "category": "Desktop", "component": "WidgetWorkspaces", "template": "WidgetWorkspaces.qml.j2", "sample": "1  2  3  4", "zone": "left", "props": {}},
+    {"id": "activeWindow", "label": "Active window", "category": "Desktop", "component": "WidgetActiveWindow", "template": "WidgetActiveWindow.qml.j2", "sample": "Terminal", "zone": "left", "props": {
+      "maxWidth": {"type": "integer", "default": 240, "min": 40, "max": 1000, "label": "Maximum title width"}
+    }},
+    {"id": "tray", "label": "System tray", "category": "Desktop", "component": "WidgetTray", "template": "WidgetTray.qml.j2", "sample": "◉ ◇", "zone": "right", "props": {
+      "iconSize": {"type": "integer", "default": 20, "min": 12, "max": 48, "label": "Tray icon size"}
+    }},
+    {"id": "battery", "label": "Battery", "category": "System", "component": "WidgetBattery", "template": "WidgetBattery.qml.j2", "sample": "BAT 82%", "zone": "right", "props": {}},
+    {"id": "resources", "label": "CPU / RAM / network", "category": "System", "component": "WidgetResources", "template": "WidgetResources.qml.j2", "sample": "CPU 8% RAM 42% ↓ 12K", "zone": "right", "props": {
+      "interval": {"type": "integer", "default": 2, "min": 1, "max": 60, "label": "Update interval (seconds)"}
+    }},
+    {"id": "media", "label": "Media controls", "category": "Media", "component": "WidgetMedia", "template": "WidgetMedia.qml.j2", "sample": "‹  ▶  ›  Now playing", "zone": "center", "props": {
+      "maxWidth": {"type": "integer", "default": 260, "min": 80, "max": 1000, "label": "Maximum width"}
+    }},
+    {"id": "launcher", "label": "Launcher", "category": "Desktop", "component": "WidgetLauncher", "template": "WidgetLauncher.qml.j2", "sample": "⊞ Apps", "zone": "left", "props": {
+      "mode": {"type": "enum", "default": "Built-in", "choices": ["Built-in", "External"], "label": "Application launcher"},
+      "label": {"type": "string", "default": "Apps", "label": "Button label"},
+      "command": {"type": "string", "default": "fuzzel", "label": "Program (no shell expansion)"},
+      "arguments": {"type": "stringList", "default": [], "label": "Arguments (JSON array)"}
+    }},
+    {"id": "volume", "label": "Volume", "category": "Media", "component": "WidgetVolume", "template": "WidgetVolume.qml.j2", "sample": "VOL 65%", "zone": "right", "props": {
+      "step": {"type": "integer", "default": 5, "min": 1, "max": 20, "label": "Scroll step (%)"}
+    }},
+    {"id": "brightness", "label": "Brightness", "category": "System", "component": "WidgetBrightness", "template": "WidgetBrightness.qml.j2", "sample": "☀ 70%", "zone": "right", "props": {
+      "step": {"type": "integer", "default": 5, "min": 1, "max": 20, "label": "Scroll step (%)"}
+    }},
+    {"id": "lyrics", "label": "Live lyrics", "category": "Media", "component": "WidgetLyrics", "template": "WidgetLyrics.qml.j2", "sample": "♫ Your favorite line…", "zone": "center",
+      "description": "Synced LRC lyrics alongside your MPRIS player.", "requires": "MPRIS player + local .lrc file, or opt-in LRCLIB internet lookup.", "props": {
+        "source": {"type": "enum", "default": "Local LRC", "choices": ["Local LRC", "LRCLIB (online)", "Off"], "label": "Lyrics source"},
+        "filePath": {"type": "file", "default": "", "label": "Local .lrc file"},
+        "maxWidth": {"type": "integer", "default": 300, "min": 100, "max": 1000, "label": "Lyrics width"}
+    }},
+    {"id": "todos", "label": "To-dos", "category": "Productivity", "component": "WidgetTodos", "template": "WidgetTodos.qml.j2", "sample": "☑ 3 tasks", "zone": "right",
+      "description": "Click to add, complete and remove tasks. Saved locally.", "requires": "No extra packages. Preview uses temporary task storage.", "props": {
+        "initialTasks": {"type": "multiline", "default": "", "label": "Starter tasks (one per line)"}
+    }},
+    {"id": "notes", "label": "Quick notes", "category": "Productivity", "component": "WidgetNotes", "template": "WidgetNotes.qml.j2", "sample": "✎ Notes", "zone": "right",
+      "description": "A private scratchpad in a small editable utility window.", "requires": "No extra packages. Save writes to your QSGen data folder, not the config.", "props": {
+        "initialText": {"type": "multiline", "default": "", "label": "Starter note"}
+    }},
+    {"id": "calendar", "label": "Calendar", "category": "Productivity", "component": "WidgetCalendar", "template": "WidgetCalendar.qml.j2", "sample": "▦ Dec 11", "zone": "center",
+      "description": "Today's date and a browsable month calendar.", "requires": "Local calendar only; no account or event synchronization.", "props": {
+        "format": {"type": "string", "default": "MMM d", "label": "Date format"}
+    }},
+    {"id": "focus", "label": "Focus timer", "category": "Productivity", "component": "WidgetFocus", "template": "WidgetFocus.qml.j2", "sample": "◷ Focus 25:00", "zone": "center",
+      "description": "Work / break countdown. Click to pause; right-click to reset.", "requires": "No extra packages. Does not claim notification or Do Not Disturb services.", "props": {
+        "workMinutes": {"type": "integer", "default": 25, "min": 1, "max": 180, "label": "Work (minutes)"},
+        "breakMinutes": {"type": "integer", "default": 5, "min": 1, "max": 60, "label": "Break (minutes)"}
+    }},
+    {"id": "weather", "label": "Weather", "category": "Information", "component": "WidgetWeather", "template": "WidgetWeather.qml.j2", "sample": "☁ 18°C", "zone": "right",
+      "description": "Current conditions for an explicitly chosen location.", "requires": "curl + wttr.in internet access. No requests until a location is entered.", "props": {
+        "location": {"type": "string", "default": "", "label": "Location (sent to wttr.in)"},
+        "units": {"type": "enum", "default": "Celsius", "choices": ["Celsius", "Fahrenheit"], "label": "Temperature units"}
+    }},
+    {"id": "storage", "label": "Storage", "category": "System", "component": "WidgetStorage", "template": "WidgetStorage.qml.j2", "sample": "Disk 42%", "zone": "right",
+      "description": "Disk usage for a mount point, refreshed once per minute.", "requires": "df (coreutils). Read-only.", "props": {
+        "mountPoint": {"type": "directory", "default": "/", "label": "Mount point"}
+    }},
+    {"id": "network", "label": "Wi-Fi / network", "category": "System", "component": "WidgetNetwork", "template": "WidgetNetwork.qml.j2", "sample": "↔ Online", "zone": "right",
+      "description": "NetworkManager connection state; click for connection settings.", "requires": "nmcli; nm-connection-editor for the default click action.", "props": {
+        "settingsProgram": {"type": "string", "default": "nm-connection-editor", "label": "Connection settings program"}
+    }},
+    {"id": "bluetooth", "label": "Bluetooth", "category": "System", "component": "WidgetBluetooth", "template": "WidgetBluetooth.qml.j2", "sample": "BT On", "zone": "right",
+      "description": "Adapter status; click to open your Bluetooth manager.", "requires": "BlueZ; blueman-manager for the default click action.", "props": {
+        "settingsProgram": {"type": "string", "default": "blueman-manager", "label": "Bluetooth settings program"}
+    }},
+    {"id": "clipboard", "label": "Clipboard", "category": "Desktop", "component": "WidgetClipboard", "template": "WidgetLauncher.qml.j2", "sample": "▤ Clipboard", "zone": "left",
+      "description": "Open a clipboard manager without recording clipboard contents in QSGen.", "requires": "CopyQ by default, or your own program. Only launched on click.", "props": {
+        "label": {"type": "string", "default": "Clipboard", "label": "Button label"},
+        "command": {"type": "string", "default": "copyq", "label": "Clipboard manager program"},
+        "arguments": {"type": "stringList", "default": ["toggle"], "label": "Arguments (JSON array)"}
+    }},
+    {"id": "session", "label": "Session & power", "category": "System", "component": "WidgetSession", "template": "WidgetSession.qml.j2", "sample": "⏻", "zone": "right",
+      "description": "Lock, suspend, reboot or shut down, with explicit confirmation.", "requires": "systemd / loginctl. Session actions are disabled in preview.", "props": {}}
+  ]
+}

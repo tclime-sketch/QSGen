@@ -1,0 +1,44 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Services.Mpris
+
+WidgetBase {
+    id: root
+    symbol: "media"
+    property int maxWidth: 260
+    readonly property var player: Mpris.players.values.length ? Mpris.players.values[0] : null
+    text: player ? player.trackTitle : "No media"
+    trailingWidth: 76
+    implicitWidth: preferredWidth > 0 ? preferredWidth : maxWidth
+    Row {
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+        Repeater {
+            model: ["previous", "play", "next"]
+            delegate: Item {
+                id: control
+                required property string modelData
+                width: 22
+                height: 22
+                WidgetSymbol {
+                    anchors.centerIn: parent
+                    width: 14
+                    height: 14
+                    glyph: control.modelData === "play" && root.player && root.player.isPlaying ? "pause" : control.modelData
+                    ink: root.player ? root.foreground : Theme.colors.muted
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: root.player ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (!root.player) return;
+                        if (control.modelData === "previous" && root.player.canGoPrevious) root.player.previous();
+                        else if (control.modelData === "next" && root.player.canGoNext) root.player.next();
+                        else if (control.modelData === "play" && root.player.canTogglePlaying) root.player.togglePlaying();
+                    }
+                }
+            }
+        }
+    }
+}

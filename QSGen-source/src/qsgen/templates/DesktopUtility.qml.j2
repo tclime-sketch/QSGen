@@ -1,0 +1,9 @@
+import QtQuick
+
+{{ schemas[widget.id].component }} {
+    embedded: true
+{% if widget.id in ("notes", "todos") %}
+    storageKey: {{ ("desktop-" + widget.id) | qml }}
+{% endif %}
+{% include "DesktopProps.j2" %}
+}

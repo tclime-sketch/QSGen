@@ -1,0 +1,43 @@
+import QtQuick
+
+WidgetBase {
+    id: root
+    symbol: active ? "pause" : "focus"
+    description: "Click to start/pause · right-click to reset"
+    property int workMinutes: 25
+    property int breakMinutes: 5
+    property bool breakTime: false
+    property bool active: false
+    property int secondsLeft: workMinutes * 60
+    property real deadline: 0
+    text: (breakTime ? "Break " : "")
+        + Math.floor(secondsLeft / 60) + ":" + String(secondsLeft % 60).padStart(2, "0")
+    function toggle() {
+        if (!active) deadline = Date.now() + secondsLeft * 1000;
+        active = !active;
+    }
+    function reset() {
+        active = false;
+        breakTime = false;
+        secondsLeft = workMinutes * 60;
+    }
+    Timer {
+        interval: 250
+        running: root.active
+        repeat: true
+        onTriggered: {
+            root.secondsLeft = Math.max(0, Math.ceil((root.deadline - Date.now()) / 1000));
+            if (root.secondsLeft === 0) {
+                root.active = false;
+                root.breakTime = !root.breakTime;
+                root.secondsLeft = (root.breakTime ? root.breakMinutes : root.workMinutes) * 60;
+            }
+        }
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: mouse => mouse.button === Qt.RightButton ? root.reset() : root.toggle()
+    }
+}

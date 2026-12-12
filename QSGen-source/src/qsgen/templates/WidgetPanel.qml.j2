@@ -1,0 +1,110 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+
+// A transient Wayland popup, attached to its actual button (never a tiled window).
+WidgetBase {
+    id: root
+    property bool panelOpen: false
+    property string panelTitle: "QSGen"
+    property int panelWidth: 380
+    property int panelHeight: 420
+    property alias panelContent: body.data
+    property bool embedded: false
+    property Item popupAnchor: root
+    readonly property bool panelVisible: utility.visible
+    readonly property var popupWindow: utility
+    readonly property Item panelSurface: popupSurface
+    signal activated()
+    showCaption: !embedded
+    description: "Click to open"
+    // Dispatch to one overridable method. Base + derived signal handlers both
+    // run in QML; toggling in both would immediately close the launcher again.
+    function activate() { panelOpen = !panelOpen; }
+    onActivated: root.activate()
+    onPanelOpenChanged: {
+        if (panelOpen && !embedded) {
+            if (Theme.activePopover && Theme.activePopover !== root)
+                Theme.activePopover.panelOpen = false;
+            Theme.activePopover = root;
+        } else if (Theme.activePopover === root) Theme.activePopover = null;
+    }
+    Component.onDestruction: if (Theme.activePopover === root) Theme.activePopover = null
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: !root.embedded
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.activated()
+    }
+    PopupWindow {
+        id: utility
+        visible: root.panelOpen && !root.embedded
+        anchor.item: root.popupAnchor
+        anchor.edges: (Theme.barPosition === "bottom" ? Edges.Top : Edges.Bottom) | Edges.Left
+        anchor.gravity: (Theme.barPosition === "bottom" ? Edges.Top : Edges.Bottom) | Edges.Right
+        anchor.margins.top: 8
+        anchor.margins.bottom: 8
+        anchor.adjustment: PopupAdjustment.SlideX | PopupAdjustment.SlideY | PopupAdjustment.FlipY
+        grabFocus: true
+        implicitWidth: Math.min(root.panelWidth, screen ? screen.width - 24 : root.panelWidth)
+        implicitHeight: Math.max(80, Math.min(root.panelHeight, body.implicitHeight + 36,
+            screen ? screen.height - Theme.barHeight - 40 : root.panelHeight))
+        color: "transparent"
+        onClosed: root.panelOpen = false
+        onVisibleChanged: if (!visible && root.panelOpen) root.panelOpen = false
+        Shortcut {
+            sequence: "Escape"
+            enabled: utility.visible
+            context: Qt.WindowShortcut
+            onActivated: root.panelOpen = false
+        }
+        Item {
+            id: popupSurface
+            anchors.fill: parent
+            Rectangle {
+                anchors.fill: parent
+                radius: 20
+                color: Theme.cardColor
+                border.width: 1
+                border.color: Theme.outlineColor
+            }
+            ScrollView {
+                id: popupScroll
+                anchors.fill: parent
+                anchors.margins: 18
+                clip: true
+                contentWidth: availableWidth
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            }
+        }
+    }
+    Column {
+        id: body
+        parent: root.embedded ? root : popupScroll.contentItem
+        width: root.embedded ? root.width : popupScroll.availableWidth
+        spacing: 14
+        Keys.onEscapePressed: root.panelOpen = false
+        Row {
+            visible: !root.embedded
+            width: parent.width
+            height: 28
+            Text {
+                width: parent.width - 30
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.panelTitle
+                textFormat: Text.PlainText
+                color: Theme.colors.foreground
+                font.family: root.effectiveFontFamily
+                font.pixelSize: 16
+                font.weight: Font.DemiBold
+            }
+            WidgetIconButton {
+                glyph: "close"
+                hint: "Close"
+                width: 28; height: 28
+                onClicked: root.panelOpen = false
+            }
+        }
+    }
+}

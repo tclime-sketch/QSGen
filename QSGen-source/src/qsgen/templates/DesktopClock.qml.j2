@@ -1,0 +1,73 @@
+import QtQuick
+import Quickshell
+
+Item {
+    id: root
+    WidgetClock {
+        id: clock
+        visible: false
+{% include "DesktopProps.j2" %}
+    }
+    SystemClock { id: dateClock; precision: SystemClock.Minutes }
+    readonly property int size: Math.max(1, Math.min(clock.fontSize, height - 34))
+    Column {
+        anchors.centerIn: parent
+        width: parent.width
+        spacing: 8
+        Row {
+            visible: clock.format === "HH:mm"
+            anchors.horizontalCenter: clock.alignment === "center" ? parent.horizontalCenter : undefined
+            x: clock.alignment === "right" ? parent.width - width : 0
+            spacing: 1
+            Text {
+                text: Qt.formatDateTime(dateClock.date, "HH")
+                color: clock.textColor || Theme.colors.accent
+                font.family: clock.effectiveFontFamily
+                font.pixelSize: root.size
+                font.weight: clock.textStyle === "Default" ? Font.Bold : clock.effectiveFontWeight
+                font.italic: clock.italic
+                font.letterSpacing: clock.letterSpacing
+            }
+            Text {
+                text: ":"
+                color: Theme.colors.muted
+                font.family: clock.effectiveFontFamily
+                font.italic: clock.italic
+                font.pixelSize: root.size * 0.8
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                text: Qt.formatDateTime(dateClock.date, "mm")
+                color: clock.foreground
+                font.family: clock.effectiveFontFamily
+                font.pixelSize: root.size
+                font.weight: clock.textStyle === "Default" ? Font.Bold : clock.effectiveFontWeight
+                font.italic: clock.italic
+                font.letterSpacing: clock.letterSpacing
+            }
+        }
+        Text {
+            visible: clock.format !== "HH:mm"
+            width: parent.width
+            text: clock.text
+            textFormat: Text.PlainText
+            color: clock.foreground
+            font.family: clock.effectiveFontFamily
+            font.pixelSize: root.size
+            font.weight: clock.textStyle === "Default" ? Font.Bold : clock.effectiveFontWeight
+            font.italic: clock.italic
+            font.letterSpacing: clock.letterSpacing
+            horizontalAlignment: clock.alignment === "right" ? Text.AlignRight : clock.alignment === "center" ? Text.AlignHCenter : Text.AlignLeft
+            elide: Text.ElideRight
+        }
+        Text {
+            width: parent.width
+            text: Qt.formatDateTime(dateClock.date, "dddd, d MMMM")
+            color: Theme.colors.muted
+            font.family: clock.effectiveFontFamily
+            font.pixelSize: 13
+            horizontalAlignment: clock.alignment === "right" ? Text.AlignRight : clock.alignment === "center" ? Text.AlignHCenter : Text.AlignLeft
+        }
+    }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: clock.openCalendar(root) }
+}

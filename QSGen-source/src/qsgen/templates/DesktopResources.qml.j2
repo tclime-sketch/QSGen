@@ -1,0 +1,49 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+Item {
+    WidgetResources {
+        id: metrics
+        visible: false
+{% include "DesktopProps.j2" %}
+    }
+    Column {
+        width: parent.width
+        spacing: 14
+        Row {
+            width: parent.width
+            spacing: 12
+            Repeater {
+                model: [{label: "CPU", value: metrics.cpu}, {label: "MEMORY", value: metrics.ram}]
+                delegate: Rectangle {
+                    required property var modelData
+                    width: (parent.width - 12) / 2
+                    height: 96
+                    radius: 18
+                    color: Theme.insetColor
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 8
+                        Text { text: modelData.label; color: Theme.colors.muted; font.family: metrics.effectiveFontFamily; font.pixelSize: 10; font.letterSpacing: 1 }
+                        Text { text: modelData.value; color: metrics.foreground; font: metrics.textFont }
+                        Rectangle {
+                            width: parent.width; height: 4; radius: 2
+                            color: Theme.outlineColor
+                            Rectangle {
+                                width: parent.width * Math.max(0, Math.min(1, (parseFloat(modelData.value) || 0) / 100))
+                                height: parent.height; radius: 2
+                                color: Theme.colors.accent
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row {
+            width: parent.width
+            Text { text: "Download"; width: parent.width / 2; color: Theme.colors.muted; font.pixelSize: 12; font.family: metrics.effectiveFontFamily }
+            Text { text: metrics.network; width: parent.width / 2; horizontalAlignment: Text.AlignRight; color: metrics.foreground; font.pixelSize: 13; font.family: metrics.effectiveFontFamily }
+        }
+    }
+}

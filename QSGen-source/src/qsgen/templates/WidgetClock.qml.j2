@@ -1,0 +1,25 @@
+import QtQuick
+import Quickshell
+
+WidgetBase {
+    id: root
+    symbol: "clock"
+    property string format: "HH:mm"
+    fontWeight: Font.DemiBold
+    description: "Click for calendar"
+    text: Qt.formatDateTime(clock.date, format)
+    SystemClock {
+        id: clock
+        precision: SystemClock.Seconds
+    }
+    WidgetCalendar { id: calendar; visible: false; popupAnchor: root }
+    function openCalendar(item) {
+        calendar.popupAnchor = item || root;
+        calendar.panelOpen = !calendar.panelOpen;
+    }
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.openCalendar()
+    }
+}

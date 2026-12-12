@@ -1,0 +1,28 @@
+import QtQuick
+import Quickshell
+
+// Each card is its own bottom-layer surface; normal windows cover it.
+Scope {
+{% for widget in desktop %}
+    DesktopFrame {
+        widgetId: {{ widget.id | qml }}
+        cardTitle: {{ {"resources": "System", "media": "Now playing", "notes": "Notes", "lyrics": "Lyrics", "focus": "Focus"}.get(widget.id, schemas[widget.id].label) | qml }}
+        initialX: {{ widget.x }}
+        initialY: {{ widget.y }}
+        initialWidth: {{ widget.width }}
+        initialHeight: {{ widget.height }}
+        minimumWidth: {{ desktop_schemas[widget.id].minWidth }}
+        minimumHeight: {{ desktop_schemas[widget.id].minHeight }}
+        placementLocked: {{ widget.locked | qml }}
+        customBackground: {{ widget.backgroundColor | qml }}
+        customBorder: {{ widget.borderColor | qml }}
+        customRadius: {{ widget.cornerRadius }}
+        customOpacity: {{ widget.cardOpacity }}
+        customBorderWidth: {{ widget.cardBorderWidth }}
+        headerFont: {{ (widget.props.fontFamily or project.font) | qml }}
+        showHeaderIcon: {{ widget.props.showIcon | qml }}
+        layoutRevision: {{ layout_revision | qml }}
+        bodyComponent: Component { Desktop{{ schemas[widget.id].component[6:] }} {} }
+    }
+{% endfor %}
+}

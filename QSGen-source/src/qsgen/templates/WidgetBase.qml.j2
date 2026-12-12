@@ -1,0 +1,63 @@
+import QtQuick
+import QtQuick.Controls
+
+// Shared typography and optional fixed width; all widgets inherit these schema properties.
+Item {
+    id: root
+    property int fontSize: Theme.fontSize
+    property string fontFamily: ""
+    property string textStyle: "Default"
+    property bool italic: false
+    property int letterSpacing: 0
+    property bool showIcon: true
+    property int symbolSize: 16
+    readonly property string effectiveFontFamily: fontFamily || Theme.fontFamily
+    readonly property int effectiveFontWeight: textStyle === "Regular" ? Font.Normal
+        : textStyle === "Medium" ? Font.Medium : textStyle === "Demi-bold" ? Font.DemiBold
+        : textStyle === "Bold" ? Font.Bold : fontWeight
+    readonly property font textFont: Qt.font({family: effectiveFontFamily, pixelSize: fontSize,
+        weight: effectiveFontWeight, italic: italic, letterSpacing: letterSpacing})
+    property string textColor: ""
+    property string icon: ""
+    property int preferredWidth: 0
+    property string alignment: "center"
+    property string text: ""
+    property string symbol: ""
+    property bool showCaption: true
+    property string description: ""
+    property int fontWeight: Font.Medium
+    property int trailingWidth: 0
+    readonly property real symbolWidth: showIcon && symbol && !icon ? symbolSize + (text ? 6 : 0) : 0
+    readonly property color foreground: textColor || Theme.colors.foreground
+    implicitWidth: preferredWidth > 0 ? preferredWidth : caption.implicitWidth + symbolWidth + trailingWidth
+    implicitHeight: Math.max(20, caption.implicitHeight)
+    HoverHandler { id: hover }
+    ToolTip.visible: hover.hovered && root.showCaption
+    ToolTip.delay: 600
+    ToolTip.text: root.description || root.text
+
+    WidgetSymbol {
+        visible: root.showCaption && root.symbolWidth > 0
+        glyph: root.symbol
+        ink: root.foreground
+        width: root.symbolSize
+        height: root.symbolSize
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+    }
+    Text {
+        id: caption
+        visible: root.showCaption
+        anchors.fill: parent
+        anchors.leftMargin: root.symbolWidth
+        anchors.rightMargin: root.trailingWidth
+        text: (root.showIcon && root.icon ? root.icon + " " : "") + root.text
+        textFormat: Text.PlainText
+        color: root.foreground
+        font: root.textFont
+        verticalAlignment: Text.AlignVCenter
+        horizontalAlignment: root.alignment === "left" ? Text.AlignLeft
+            : root.alignment === "right" ? Text.AlignRight : Text.AlignHCenter
+        elide: Text.ElideRight
+    }
+}

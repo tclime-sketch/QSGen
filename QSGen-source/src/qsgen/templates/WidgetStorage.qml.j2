@@ -1,0 +1,23 @@
+import QtQuick
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    symbol: "storage"
+    property string mountPoint: "/"
+    property string usage: "—"
+    text: usage
+    Process {
+        id: reader
+        command: ["df", "-P", "-h", "--", root.mountPoint]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n");
+                const parts = lines.length > 1 ? lines[lines.length - 1].trim().split(/\s+/) : [];
+                root.usage = parts.length >= 5 ? parts[4] : "—";
+            }
+        }
+    }
+    Timer { interval: 60000; running: true; repeat: true; onTriggered: if (!reader.running) reader.running = true }
+}

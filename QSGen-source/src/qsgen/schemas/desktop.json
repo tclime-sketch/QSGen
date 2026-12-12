@@ -1,0 +1,13 @@
+{
+  "clock": {"width": 360, "height": 210, "minWidth": 240, "minHeight": 150, "fontSize": 62, "template": "DesktopClock.qml.j2"},
+  "calendar": {"width": 360, "height": 420, "minWidth": 320, "minHeight": 400, "fontSize": 14, "template": "DesktopUtility.qml.j2"},
+  "notes": {"width": 360, "height": 360, "minWidth": 280, "minHeight": 280, "fontSize": 14, "template": "DesktopUtility.qml.j2"},
+  "todos": {"width": 360, "height": 420, "minWidth": 320, "minHeight": 360, "fontSize": 14, "template": "DesktopUtility.qml.j2"},
+  "resources": {"width": 360, "height": 260, "minWidth": 280, "minHeight": 220, "fontSize": 24, "template": "DesktopResources.qml.j2"},
+  "media": {"width": 380, "height": 240, "minWidth": 300, "minHeight": 220, "fontSize": 24, "template": "DesktopMedia.qml.j2"},
+  "lyrics": {"width": 440, "height": 240, "minWidth": 300, "minHeight": 200, "fontSize": 24, "template": "DesktopStatus.qml.j2"},
+  "weather": {"width": 320, "height": 200, "minWidth": 260, "minHeight": 170, "fontSize": 36, "template": "DesktopStatus.qml.j2"},
+  "battery": {"width": 300, "height": 190, "minWidth": 240, "minHeight": 160, "fontSize": 40, "template": "DesktopStatus.qml.j2"},
+  "storage": {"width": 320, "height": 190, "minWidth": 260, "minHeight": 160, "fontSize": 40, "template": "DesktopStatus.qml.j2"},
+  "focus": {"width": 360, "height": 260, "minWidth": 280, "minHeight": 220, "fontSize": 48, "template": "DesktopFocus.qml.j2"}
+}

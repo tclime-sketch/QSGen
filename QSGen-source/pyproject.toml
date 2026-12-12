@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qsgen"
+version = "0.7.0"
+description = "A visual Quickshell configuration generator"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["PySide6>=6.8,<7", "Jinja2>=3.1.6,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.11", "pyinstaller>=6.12"]
+
+[project.scripts]
+qsgen = "qsgen.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qsgen = ["schemas/*.json", "templates/*.j2", "assets/*.svg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

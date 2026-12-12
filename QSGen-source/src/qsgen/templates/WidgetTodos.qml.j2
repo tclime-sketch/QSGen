@@ -1,0 +1,150 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+
+WidgetPanel {
+    id: root
+    symbol: "todos"
+    property string initialTasks: ""
+    property string storageKey: "todos"
+    property var tasks: initialTasks.split("\n").filter(t => t.trim()).map(t => ({text: t.trim(), done: false}))
+    readonly property int remaining: tasks.filter(t => !t.done).length
+    property bool dirty: false
+    onTasksChanged: dirty = true
+    Component.onCompleted: dirty = false
+    panelTitle: "To-dos"
+    panelWidth: 360
+    panelHeight: 400
+    text: String(remaining)
+    function saveTasks() { store.save(tasks); }
+    function updateTask(index, remove) {
+        const next = tasks.slice();
+        if (remove) next.splice(index, 1);
+        else next[index] = {text: next[index].text, done: !next[index].done};
+        tasks = next;
+        dirty = true;
+    }
+    function addTask() {
+        if (!input.text.trim()) return;
+        tasks = tasks.concat([{text: input.text.trim(), done: false}]);
+        input.text = "";
+        dirty = true;
+    }
+    WidgetStore {
+        id: store
+        key: root.storageKey
+        onRestored: value => { root.tasks = value; root.dirty = false; }
+        onCommitted: value => root.dirty = JSON.stringify(value) !== JSON.stringify(root.tasks)
+    }
+    panelContent: [
+        Text {
+            text: root.tasks.length ? root.remaining ? root.remaining + " things left to do" : "All done. Take a breath."
+                : "Make a little room for what matters."
+            color: Theme.colors.muted
+            font.family: root.effectiveFontFamily
+            font.pixelSize: 12
+        },
+        ListView {
+            id: taskList
+            width: parent.width
+            height: root.embedded ? Math.max(40, root.height - 134) : 180
+            clip: true
+            spacing: 5
+            model: root.tasks
+            ScrollBar.vertical: ScrollBar {}
+            delegate: Rectangle {
+                id: task
+                required property var modelData
+                required property int index
+                width: taskList.width
+                height: Math.max(42, taskText.implicitHeight + 20)
+                radius: 12
+                color: hover.hovered ? Theme.softAccent : Theme.insetColor
+                HoverHandler { id: hover }
+                AbstractButton {
+                    id: toggle
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 28
+                    Accessible.name: (task.modelData.done ? "Uncheck " : "Complete ") + task.modelData.text
+                    onClicked: root.updateTask(task.index, false)
+                    background: Rectangle {
+                        x: 4; y: 4; width: 20; height: 20; radius: 7
+                        color: task.modelData.done ? Theme.colors.accent : "transparent"
+                        border.width: task.modelData.done ? 0 : 1
+                        border.color: Theme.colors.muted
+                        WidgetSymbol {
+                            anchors.centerIn: parent
+                            width: 13; height: 13
+                            glyph: "check"
+                            ink: Theme.colors.background
+                            visible: task.modelData.done
+                        }
+                    }
+                }
+                Text {
+                    id: taskText
+                    x: 43
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, parent.width - 82)
+                    text: task.modelData.text
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    color: task.modelData.done ? Theme.colors.muted : root.foreground
+                    font.family: root.effectiveFontFamily
+                    font.pixelSize: root.fontSize
+                    font.weight: root.effectiveFontWeight
+                    font.italic: root.italic
+                    font.letterSpacing: root.letterSpacing
+                    font.strikeout: task.modelData.done
+                }
+                WidgetIconButton {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 28
+                    glyph: "close"; hint: "Remove task"
+                    opacity: hover.hovered ? 1 : 0.35
+                    onClicked: root.updateTask(task.index, true)
+                }
+            }
+        },
+        TextField {
+            id: input
+            width: parent.width
+            height: 38
+            placeholderText: "+  Add a task, press Enter"
+            color: Theme.colors.foreground
+            font: root.textFont
+            placeholderTextColor: Theme.colors.muted
+            leftPadding: 12
+            background: Rectangle { color: Theme.insetColor; radius: 12 }
+            maximumLength: 500
+            onAccepted: root.addTask()
+        },
+        Item {
+            width: parent.width
+            height: 34
+            Text {
+                width: parent.width - save.width - 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.dirty ? "Unsaved changes" : store.status
+                color: Theme.colors.muted
+                font.pixelSize: 11
+                font.family: root.effectiveFontFamily
+                elide: Text.ElideRight
+            }
+            WidgetButton {
+                id: save
+                anchors.right: parent.right
+                text: "Save tasks"
+                font.family: root.effectiveFontFamily
+                highlighted: true
+                enabled: store.ready && store.writable
+                onClicked: root.saveTasks()
+            }
+        }
+    ]
+}

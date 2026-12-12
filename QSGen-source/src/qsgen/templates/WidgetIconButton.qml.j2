@@ -1,0 +1,32 @@
+import QtQuick
+import QtQuick.Controls
+
+AbstractButton {
+    id: control
+    property string glyph: ""
+    property string hint: ""
+    property bool prominent: false
+    property bool toggled: false
+    implicitWidth: 34
+    implicitHeight: 34
+    hoverEnabled: true
+    Accessible.name: hint
+    ToolTip.visible: hovered && hint !== ""
+    ToolTip.text: hint
+    ToolTip.delay: 500
+    background: Rectangle {
+        radius: height / 2
+        color: control.prominent ? Theme.colors.accent
+            : control.hovered || control.toggled ? Theme.softAccent : "transparent"
+    }
+    contentItem: Item {
+        WidgetSymbol {
+            anchors.centerIn: parent
+            width: control.prominent ? 21 : 16
+            height: width
+            glyph: control.glyph
+            ink: control.prominent ? Theme.colors.background : control.enabled ? Theme.colors.foreground : Theme.colors.muted
+            opacity: control.enabled ? 1 : 0.4
+        }
+    }
+}

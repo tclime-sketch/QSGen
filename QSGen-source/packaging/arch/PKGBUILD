@@ -1,0 +1,38 @@
+# Local/AUR-ready recipe: replace url/source with the public repository URL before publishing.
+pkgname=qsgen
+pkgver=0.7.0
+pkgrel=1
+pkgdesc='Visual Quickshell configuration generator'
+arch=('any')
+url='https://github.com/YOUR-ORG/QSGen'
+license=('MIT')
+depends=('python' 'pyside6' 'python-jinja')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+optdepends=('quickshell: real shell preview and generated configs'
+            'qt6-declarative: qmllint validation'
+            'brightnessctl: brightness widget'
+            'fuzzel: optional external launcher'
+            'niri: Niri workspaces'
+            'curl: opt-in weather widget'
+            'networkmanager: network status widget'
+            'network-manager-applet: network connection editor'
+            'bluez: Bluetooth service'
+            'blueman: default Bluetooth manager'
+            'copyq: default clipboard manager')
+# For local builds, run `git archive --prefix=QSGen-$pkgver/ -o
+# packaging/arch/QSGen-$pkgver.tar HEAD`, then makepkg in this directory.
+source=("QSGen-$pkgver.tar")
+sha256sums=('SKIP') # Replace with the release tarball checksum when publishing.
+
+build() {
+  cd "QSGen-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "QSGen-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 packaging/qsgen.desktop "$pkgdir/usr/share/applications/qsgen.desktop"
+  install -Dm644 packaging/qsgen.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/qsgen.svg"
+}

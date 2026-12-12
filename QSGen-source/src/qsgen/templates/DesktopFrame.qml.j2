@@ -1,0 +1,179 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+PanelWindow {
+    id: frame
+    required property string widgetId
+    required property string cardTitle
+    required property Component bodyComponent
+    property string layoutRevision: ""
+    property int initialX: 24
+    property int initialY: 72
+    property int initialWidth: 360
+    property int initialHeight: 240
+    property int minimumWidth: 240
+    property int minimumHeight: 160
+    property bool placementLocked: false
+    property string customBackground: ""
+    property string customBorder: ""
+    property int customRadius: -1
+    property int customOpacity: -1
+    property int customBorderWidth: -1
+    property string headerFont: Theme.fontFamily
+    property bool showHeaderIcon: true
+    property real layoutX: initialX
+    property real layoutY: initialY
+    property real layoutWidth: initialWidth
+    property real layoutHeight: initialHeight
+    property bool initialized: false
+    readonly property real screenWidth: screen ? screen.width : Theme.desktopWidth
+    readonly property real screenHeight: screen ? screen.height : Theme.desktopHeight
+    anchors { left: true; top: true }
+    margins.left: Math.max(0, Math.min(Math.round(layoutX), screenWidth - width))
+    margins.top: Math.max(0, Math.min(Math.round(layoutY), screenHeight - height))
+    implicitWidth: Math.min(screenWidth, Math.max(minimumWidth, layoutWidth))
+    implicitHeight: Math.min(screenHeight, Math.max(minimumHeight, layoutHeight))
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    function fitOnScreen() {
+        layoutWidth = Math.min(screenWidth, Math.max(minimumWidth, layoutWidth));
+        layoutHeight = Math.min(screenHeight, Math.max(minimumHeight, layoutHeight));
+        layoutX = Math.max(0, Math.min(layoutX, screenWidth - layoutWidth));
+        layoutY = Math.max(0, Math.min(layoutY, screenHeight - layoutHeight));
+    }
+    Component.onCompleted: { initialized = true; fitOnScreen(); }
+    onScreenWidthChanged: if (initialized) Qt.callLater(fitOnScreen)
+    onScreenHeightChanged: if (initialized) Qt.callLater(fitOnScreen)
+
+    function moveCard(dx, dy) {
+        if (placementLocked) return;
+        layoutX = Math.max(0, Math.min(layoutX + dx, screenWidth - width));
+        layoutY = Math.max(0, Math.min(layoutY + dy, screenHeight - height));
+    }
+    function resizeCard(dx, dy) {
+        if (placementLocked) return;
+        layoutWidth = Math.max(minimumWidth, Math.min(layoutWidth + dx, screenWidth - layoutX));
+        layoutHeight = Math.max(minimumHeight, Math.min(layoutHeight + dy, screenHeight - layoutY));
+    }
+    function savePlacement() {
+        store.save({revision: layoutRevision, x: Math.round(layoutX), y: Math.round(layoutY),
+            width: Math.round(layoutWidth), height: Math.round(layoutHeight), locked: placementLocked});
+    }
+    WidgetStore {
+        id: store
+        key: "desktop-layout-" + frame.widgetId
+        onRestored: value => {
+            if (value.revision !== frame.layoutRevision) return;
+            frame.layoutWidth = Math.max(frame.minimumWidth, Math.min(value.width, frame.screenWidth));
+            frame.layoutHeight = Math.max(frame.minimumHeight, Math.min(value.height, frame.screenHeight));
+            frame.layoutX = Math.max(0, Math.min(value.x, frame.screenWidth - frame.layoutWidth));
+            frame.layoutY = Math.max(0, Math.min(value.y, frame.screenHeight - frame.layoutHeight));
+            frame.placementLocked = value.locked;
+        }
+    }
+    Rectangle {
+        id: surface
+        anchors.fill: parent
+        color: {
+            const c = customBackground ? Qt.color(customBackground) : Theme.cardColor;
+            const alpha = customOpacity >= 0 ? customOpacity / 100 : Theme.desktopStyle === "Outline" ? 0.06
+                : Theme.desktopStyle === "Glass" ? Math.min(0.78, Theme.cardOpacity) : Theme.cardOpacity;
+            return Qt.rgba(c.r, c.g, c.b, c.a * alpha);
+        }
+        radius: customRadius >= 0 ? customRadius : Theme.cardRadius
+        border.width: customBorderWidth >= 0 ? customBorderWidth : 1
+        border.color: customBorder || (Theme.desktopStyle === "Outline" ? Theme.colors.muted : Theme.mix(Theme.cardColor, Theme.colors.foreground, 0.12))
+        HoverHandler { id: cardHover }
+        Item {
+            id: header
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 64
+            Rectangle {
+                visible: frame.showHeaderIcon
+                x: 22
+                anchors.verticalCenter: parent.verticalCenter
+                width: 30; height: 30; radius: 11
+                color: Theme.softAccent
+                WidgetSymbol {
+                    anchors.centerIn: parent
+                    width: 15; height: 15
+                    glyph: frame.widgetId
+                    ink: Theme.colors.accent
+                }
+            }
+            Text {
+                x: frame.showHeaderIcon ? 63 : 24
+                width: Math.max(0, parent.width - 124)
+                anchors.verticalCenter: parent.verticalCenter
+                text: frame.cardTitle
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font.family: frame.headerFont
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                color: Theme.colors.foreground
+            }
+            MouseArea {
+                anchors.left: parent.left
+                anchors.right: lock.left
+                height: parent.height
+                enabled: !frame.placementLocked
+                cursorShape: Qt.SizeAllCursor
+                property real grabX: 0
+                property real grabY: 0
+                onPressed: mouse => { grabX = mouse.x; grabY = mouse.y; }
+                onPositionChanged: mouse => { if (pressed) frame.moveCard(mouse.x - grabX, mouse.y - grabY); }
+                onReleased: frame.savePlacement()
+            }
+            WidgetIconButton {
+                id: lock
+                anchors.right: parent.right
+                anchors.rightMargin: 18
+                anchors.verticalCenter: parent.verticalCenter
+                glyph: frame.placementLocked ? "lock" : "unlock"
+                hint: frame.placementLocked ? "Unlock placement" : "Lock placement"
+                enabled: store.ready
+                opacity: cardHover.hovered || frame.placementLocked ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+                onClicked: { frame.placementLocked = !frame.placementLocked; frame.savePlacement(); }
+            }
+        }
+        Loader {
+            id: content
+            anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: parent.bottom }
+            anchors.leftMargin: 24
+            anchors.rightMargin: 24
+            anchors.bottomMargin: 24
+            sourceComponent: frame.bodyComponent
+            clip: true
+        }
+        Item {
+            visible: !frame.placementLocked
+            opacity: cardHover.hovered ? 0.8 : 0
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            width: 18
+            height: 18
+            Canvas {
+                anchors.fill: parent
+                onPaint: {
+                    const c = getContext("2d"); c.reset(); c.strokeStyle = Theme.colors.muted; c.lineWidth = 1.5;
+                    c.beginPath(); c.moveTo(6, 14); c.lineTo(14, 6); c.moveTo(11, 14); c.lineTo(14, 11); c.stroke();
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.SizeFDiagCursor
+                property real grabX: 0
+                property real grabY: 0
+                onPressed: mouse => { grabX = mouse.x; grabY = mouse.y; }
+                onPositionChanged: mouse => { if (pressed) frame.resizeCard(mouse.x - grabX, mouse.y - grabY); }
+                onReleased: frame.savePlacement()
+            }
+        }
+    }
+}

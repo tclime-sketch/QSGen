@@ -1,0 +1,10 @@
+import QtQuick
+import Quickshell.Services.UPower
+
+WidgetBase {
+    readonly property var battery: UPower.displayDevice
+    symbol: battery && battery.state === UPowerDeviceState.Charging ? "charging" : "battery"
+    text: battery && battery.isLaptopBattery
+        ? Math.round(battery.percentage * 100) + "%"
+        : "AC"
+}

@@ -1,0 +1,96 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+{% if project.compositor == "Hyprland" %}
+import Quickshell.Hyprland
+{% elif project.compositor == "Niri" %}
+import Quickshell.Io
+{% endif %}
+
+WidgetBase {
+    id: root
+{% if project.compositor == "generic Wayland" %}
+    symbol: "workspaces"
+    // Wayland has no universal workspace protocol. Choose Hyprland or Niri for live workspaces.
+    text: "Desktop"
+{% else %}
+    text: ""
+    implicitWidth: preferredWidth > 0 ? preferredWidth : workspaceRow.implicitWidth
+    implicitHeight: Math.max(24, fontSize + 8)
+{% if project.compositor == "Niri" %}
+    property var workspaces: []
+    Process {
+        id: reader
+        command: ["niri", "msg", "--json", "workspaces"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.workspaces = JSON.parse(text).sort((a, b) => a.idx - b.idx); }
+                catch (error) { root.workspaces = []; }
+            }
+        }
+    }
+    Process {
+        id: focusProcess
+        property string workspaceId: ""
+        command: ["niri", "msg", "action", "focus-workspace", "--id", workspaceId]
+    }
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: if (!reader.running) reader.running = true
+    }
+{% endif %}
+    Row {
+        id: workspaceRow
+        anchors.centerIn: parent
+        spacing: 4
+        Repeater {
+{% if project.compositor == "Hyprland" %}
+            model: Hyprland.workspaces
+{% else %}
+            model: root.workspaces
+{% endif %}
+            delegate: Rectangle {
+                id: workspace
+                required property var modelData
+                width: Math.max(26, label.implicitWidth + 12)
+                height: root.implicitHeight
+                radius: 7
+{% if project.compositor == "Hyprland" %}
+                color: modelData.active ? Theme.colors.accent : "transparent"
+{% else %}
+                color: modelData.is_active ? Theme.colors.accent : "transparent"
+{% endif %}
+                Text {
+                    id: label
+                    anchors.centerIn: parent
+{% if project.compositor == "Hyprland" %}
+                    text: workspace.modelData.name
+                    color: workspace.modelData.active ? Theme.colors.background : root.foreground
+{% else %}
+                    text: workspace.modelData.name || String(workspace.modelData.idx)
+                    color: workspace.modelData.is_active ? Theme.colors.background : root.foreground
+{% endif %}
+                    textFormat: Text.PlainText
+                    font: root.textFont
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+{% if project.compositor == "Hyprland" %}
+                    onClicked: workspace.modelData.activate()
+{% else %}
+                    onClicked: {
+                        if (!focusProcess.running) {
+                            focusProcess.workspaceId = String(workspace.modelData.id);
+                            focusProcess.running = true;
+                        }
+                    }
+{% endif %}
+                }
+            }
+        }
+    }
+{% endif %}
+}
