@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "name": "qsgen-darkshadow",
+  "desktopWidth": 1920,
+  "desktopHeight": 1080,
+  "materialTone": "Dark",
+  "darkShadowLyrics": "Shell setting",
+  "widgets": [
+    {"id": "launcher", "zone": "left"},
+    {"id": "clock", "zone": "center"},
+    {"id": "volume", "zone": "right"},
+    {"id": "controlcenter", "zone": "right"}
+  ],
+  "desktopWidgets": [
+    {"id": "dssClock", "x": 84, "y": 139},
+    {"id": "dssMusic", "x": 84, "y": 410, "width": 470, "height": 148},
+    {"id": "dssStorage", "x": 84, "y": 828, "width": 470, "height": 108},
+    {"id": "dssPlayer", "x": 612, "y": 148, "width": 350, "height": 416},
+    {"id": "dssLyrics", "x": 612, "y": 596, "width": 350, "height": 350},
+    {"id": "dssCalendar", "x": 1020, "y": 148, "width": 374, "height": 374},
+    {"id": "dssFocus", "x": 1042, "y": 565, "width": 330, "height": 381},
+    {"id": "dssForecast", "x": 1452, "y": 148, "width": 384, "height": 256},
+    {"id": "dssTrio", "x": 1452, "y": 453, "width": 384, "height": 121},
+    {"id": "dssProgress", "x": 1452, "y": 640, "width": 384, "height": 274},
+    {"id": "dssVisualizer", "x": 0, "y": 960, "width": 1920, "height": 120, "props": {"variant": "liquid"}}
+  ]
+}

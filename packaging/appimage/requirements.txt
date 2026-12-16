@@ -1,0 +1,9 @@
+# Release build inputs. Python 3.12; build on Ubuntu 22.04 (glibc 2.35).
+PySide6==6.8.3
+Jinja2==3.1.6
+MarkupSafe==3.0.2
+pyinstaller==6.12.0
+pyinstaller-hooks-contrib==2025.2
+setuptools==77.0.3
+packaging==24.2
+altgraph==0.17.4

@@ -1,0 +1,35 @@
+{
+  "version": 3,
+  "name": "AfterHours",
+  "desktopWidth": 1280,
+  "desktopHeight": 720,
+  "materialTone": "Dark",
+  "barComposition": "Arrowhead",
+  "barStyle": "islands",
+  "barMaterialSurface": "Surface",
+  "barMaterialShape": "Pointed",
+  "barItemTreatment": "None",
+  "barEmphasis": "None",
+  "barClockPresentation": "Inline",
+  "barWidthPercent": 97,
+  "barPillRadius": 28,
+  "height": 46,
+  "spacing": 2,
+  "margin": 8,
+  "padding": 8,
+  "widgetPadding": 9,
+  "widgets": [
+    {"id": "launcher", "zone": "left"},
+    {"id": "media", "zone": "left", "props": {"lyricsSource": "Auto (LRCLIB)", "maxWidth": 310, "symbolSize": 24}},
+    {"id": "clock", "zone": "center"},
+    {"id": "volume", "zone": "right"},
+    {"id": "battery", "zone": "right"},
+    {"id": "controlcenter", "zone": "right"}
+  ],
+  "desktopWidgets": [
+    {"id": "lyrics", "x": 336, "y": 152, "width": 608, "height": 336, "appearance": "nocturne",
+      "props": {"source": "Auto (LRCLIB)", "highlightWords": true}},
+    {"id": "visualizer", "x": 96, "y": 512, "width": 1088, "height": 200,
+      "props": {"lineWidth": 3, "glow": 18, "waveHeight": 70}}
+  ]
+}

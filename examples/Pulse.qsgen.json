@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "name": "qsgen-pulse",
+  "desktopWidth": 1280,
+  "desktopHeight": 720,
+  "materialTone": "Dark",
+  "materialAmbientPattern": "Double step",
+  "barComposition": "Command deck",
+  "barClockPresentation": "Stacked",
+  "height": 62,
+  "pulseBar": true,
+  "pulseDesktop": true,
+  "pulseStyle": "Equalizer",
+  "pulseGain": 165,
+  "pulseIntensity": 100,
+  "pulseRelease": 95,
+  "widgets": [
+    {"id": "launcher", "zone": "left", "props": {"pulseBand": "Beat"}},
+    {"id": "notes", "zone": "left"},
+    {"id": "visualizer", "zone": "left"},
+    {"id": "clock", "zone": "center", "props": {"pulseBand": "Bass"}},
+    {"id": "focus", "zone": "right"},
+    {"id": "volume", "zone": "right"},
+    {"id": "controlcenter", "zone": "right"}
+  ],
+  "desktopWidgets": [
+    {"id": "clock", "x": 68, "y": 188, "width": 288, "height": 288, "appearance": "extra-rounded", "props": {"pulseBand": "Beat"}},
+    {"id": "lyrics", "x": 380, "y": 188, "width": 520, "height": 288, "appearance": "square", "props": {"source": "Auto (LRCLIB)", "pulseBand": "Mids"}},
+    {"id": "focus", "x": 924, "y": 188, "width": 288, "height": 288, "appearance": "square", "props": {"pulseBand": "Treble"}},
+    {"id": "visualizer", "x": 80, "y": 492, "width": 1120, "height": 200, "props": {"lineWidth": 4, "glow": 32, "smoothing": 32}}
+  ]
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=QSGen
+Comment=Visually build a Quickshell bar configuration
+Exec=qsgen
+Icon=qsgen
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=Quickshell;QML;Wayland;Hyprland;Niri;
+StartupNotify=true
