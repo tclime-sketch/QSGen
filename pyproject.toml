@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qsgen"
+version = "0.34.1"
+description = "A visual Quickshell configuration generator"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["PySide6>=6.8,<7", "Jinja2>=3.1.6,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.11", "pyinstaller>=6.12"]
+
+[project.scripts]
+qsgen = "qsgen.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qsgen = ["schemas/*.json", "templates/*.j2", "templates/desktop/*/*.j2", "assets/*.svg", "assets/*.ttf", "assets/*-OFL.txt",
+         "DarkShadowShell/*.qml", "DarkShadowShell/LICENSE", "DarkShadowShell/source.json", "DarkShadowShell/lang/*.json",
+         "ShadowSettings/*.qml", "ShadowSettings/*.sh", "ShadowSettings/source.json",
+         "DarkShadowShell/bin/rice-*", "DarkShadowShell/previews/*.png", "DarkShadowShell/sounds/sfx/*/*.wav"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
