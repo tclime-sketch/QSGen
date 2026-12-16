@@ -1,0 +1,64 @@
+import QtQuick
+
+// A constant-width cell for each numeral. Only changed digits slide.
+Item {
+    id: clock
+    property string value: ""
+    property font typeface
+    property color ink
+    property color accent
+    property bool motion: Theme.expressiveMotion
+    property int duration: Theme.expressiveDuration
+    readonly property int colon: value.indexOf(":")
+    FontMetrics { id: metrics; font: clock.typeface }
+    // advanceWidth() is a method, so read the font property explicitly when
+    // the typeface resolves or the editor changes the size.
+    readonly property real digit: metrics.font.pixelSize>0
+        ? Math.max(...Array.from("0123456789", n=>metrics.advanceWidth(n))) : 0
+    TextMetrics { id: separator; font: clock.typeface; text: ":" }
+    Row {
+        id: row
+        anchors.centerIn: parent
+        scale: Math.min(1,clock.width/Math.max(1,width),clock.height/Math.max(1,height))
+        Repeater {
+            model: clock.value.length
+            delegate: Item {
+                id: cell
+                required property int index
+                readonly property string glyph: clock.value.charAt(index)
+                property string previous: ""
+                property string last: ""
+                property real phase: 1
+                readonly property color tone: index<clock.colon ? clock.accent : clock.ink
+                width: glyph===":" ? separator.advanceWidth : clock.digit
+                height: metrics.height
+                clip: true
+                onGlyphChanged: {
+                    if (last && glyph!==last && clock.motion) {
+                        previous=last; phase=0; roll.restart();
+                    }
+                    last=glyph;
+                }
+                NumberAnimation {
+                    id: roll; target: cell; property: "phase"; from: 0; to: 1
+                    duration: clock.duration
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: [.05,.7,.1,1,1,1]
+                }
+                Connections {
+                    target: clock
+                    function onMotionChanged() { if (!clock.motion) { roll.stop(); cell.phase=1; } }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: -parent.height*cell.phase; opacity: 1-cell.phase
+                    font: clock.typeface; text: cell.previous; color: cell.tone
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: parent.height*(1-cell.phase); opacity: cell.phase
+                    font: clock.typeface; text: cell.glyph; color: cell.tone
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,111 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+// Lay out a page once. During playback only the active word's reveal changes;
+// a seek is an immediate position change, never a queued color animation.
+Item {
+    id: line
+    required property var reader
+    required property font typeface
+    required property color ink
+    property int first: 0
+    property int last: reader?.karaokeSpans.length || 0
+    property int alignment: Text.AlignHCenter
+    property bool single: false
+    property string prefix: ""
+    readonly property color sung: reader ? reader.sungInk(ink) : ink
+    readonly property var parts: {
+        const spans=reader ? reader.karaokeSpans.slice(first,last) : [];
+        return prefix ? [{text:prefix}].concat(spans) : spans;
+    }
+    readonly property string text: parts.map(p=>p.text).join("").trim()
+    Text { id: direction; visible: false; text: line.text; textFormat: Text.PlainText }
+    readonly property bool rtl: direction.effectiveHorizontalAlignment===Text.AlignRight
+    Accessible.role: Accessible.StaticText
+    Accessible.name: text
+    FontMetrics { id: metrics; font: line.typeface }
+    readonly property var layout: {
+        const heightPx=Math.ceil(metrics.height), pad=single ? 0 : Math.min(height*.06,5);
+        const room=Math.max(1,height-pad*2);
+        const data=parts.map(part=>{
+            const value=part.text.replace(/\s+$/,"");
+            return {value,w:metrics.advanceWidth(value),advance:metrics.advanceWidth(part.text)};
+        });
+        const available=Math.max(1,width-2);
+        // Wrap at word boundaries, then fit the complete set of rows. Space
+        // belongs to the previous word but is not part of its sung interval.
+        let zoom=Math.min(1,room/Math.max(1,heightPx)), rows=[];
+        for(let attempt=0;attempt<12;attempt++) {
+            let x=0, row={items:[],width:0}; rows=[row];
+            for(let i=0;i<data.length;i++) {
+                const word=data[i];
+                if(!single && x && (x+word.w)*zoom>available) {
+                    row={items:[],width:0};rows.push(row);x=0;
+                }
+                row.items.push({value:word.value,x,w:word.w});
+                row.width=x+word.w;
+                x+=word.advance;
+            }
+            const fit=Math.min(1,room/Math.max(1,rows.length*heightPx),
+                               available/Math.max(1,...rows.map(row=>row.width)));
+            if(fit>=zoom || single || attempt===11){zoom=Math.min(zoom,fit);break;}
+            zoom=Math.max(fit,zoom*.91);
+        }
+        const cells=[];
+        for(let i=0;i<rows.length;i++){
+            const row=rows[i], gap=width/zoom-row.width;
+            const lead=alignment===Text.AlignHCenter ? gap/2 : alignment===Text.AlignRight ? gap-1 : 1;
+            for(const word of row.items) {
+                const left=rtl ? row.width-word.x-word.w : word.x;
+                cells.push({value:word.value,x:lead+left,y:i*heightPx,w:word.w,h:heightPx});
+            }
+        }
+        return {cells,zoom,top:(height-rows.length*heightPx*zoom)/2};
+    }
+    Item {
+        y: line.layout.top; scale: line.layout.zoom; transformOrigin: Item.TopLeft
+        Repeater {
+            model: line.layout.cells
+            delegate: Item {
+                id: piece
+                required property int index
+                required property var modelData
+                readonly property int word: line.first+index-(line.prefix ? 1 : 0)
+                readonly property bool label: line.prefix!=="" && index===0
+                readonly property real fraction: label || !line.reader ? 0 : line.reader.wordFill(word)
+                objectName: "lyric-span-"+word
+                x: modelData.x; y: modelData.y
+                width: modelData.w; height: modelData.h
+                readonly property bool active: fraction>0 && fraction<1
+                property real arrival: 1
+                opacity: .48+.52*arrival
+                transform: Translate {
+                    y: line.single ? 0 : (1-piece.arrival)*4 - (piece.active ? 1.5 : 0)
+                    Behavior on y { enabled: piece.arrival===1; NumberAnimation { duration: 110 } }
+                }
+                SequentialAnimation {
+                    id: enter
+                    PauseAnimation { duration: Math.min(piece.index,5)*24 }
+                    NumberAnimation { target: piece; property: "arrival"; to: 1; duration: 180; easing.type: Easing.OutCubic }
+                }
+                Component.onCompleted: if(!line.single && line.reader?.player?.isPlaying && !fraction){arrival=0;enter.start();}
+                Text {
+                    text: piece.modelData.value; textFormat: Text.PlainText
+                    font: line.typeface
+                    color: piece.fraction>=1 ? line.sung : line.ink
+                    opacity: piece.label || piece.fraction>=1 ? 1 : Math.max(.54,(line.reader?.inactiveOpacity || 35)/100)
+                }
+                Item {
+                    visible: piece.active; clip: true
+                    width: piece.width*piece.fraction; height: piece.height
+                    x: line.rtl ? piece.width-width : 0
+                    Text {
+                        x: -parent.x
+                        text: piece.modelData.value; textFormat: Text.PlainText
+                        color: line.sung; font: line.typeface
+                    }
+                }
+            }
+        }
+    }
+}

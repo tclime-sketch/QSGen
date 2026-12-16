@@ -1,0 +1,57 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    symbol: "usercard"
+    property bool embedded: false
+    property string profileStyle: "classic"
+    property string displayName: ""
+    property string portrait: ""
+    readonly property string portraitUrl: portrait.startsWith("/") || portrait.startsWith("~/")
+        ? "file://" + (portrait.startsWith("~/") ? Quickshell.env("HOME")+portrait.slice(1) : portrait).split("/").map(encodeURIComponent).join("/") : ""
+    symbolSource: barItem ? portraitUrl : ""
+    description: greeting + ", " + name + (showUptime ? "\n"+uptimeLabel : "")
+    property bool showUptime: true
+    property real uptimeSeconds: -1
+    readonly property string name: displayName || Quickshell.env("USER") || "You"
+    readonly property int hour: Number(Qt.formatDateTime(clock.date,"H"))
+    readonly property string greeting: hour<12 ? "Good morning" : hour<18 ? "Good afternoon" : "Good evening"
+    readonly property string uptimeLabel: uptimeSeconds<0 ? "Uptime unavailable" : "Up "+Math.floor(uptimeSeconds/3600)+"h "+Math.floor(uptimeSeconds/60)%60+"m"
+    showCaption: !embedded
+    text: name
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    FileView {
+        id: uptime
+        path: "/proc/uptime"; preload: true; printErrors: false
+        onLoaded: { const value=Number(text().split(" ")[0]); root.uptimeSeconds=Number.isFinite(value) ? value : -1; }
+    }
+    Timer { interval: 60000; running: root.showUptime; repeat: true; onTriggered: uptime.reload() }
+    Column {
+        visible: root.embedded
+        width: parent.width; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+        Rectangle {
+            visible: root.profileStyle==="classic"
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 42; height: 42; radius: 21; color: root.skin.soft
+            Text { anchors.centerIn: parent; text: root.name.slice(0,1).toUpperCase(); color: Theme.colors.accent; font.family: root.effectiveFontFamily; font.pixelSize: 24 }
+        }
+        Text {
+            width: parent.width
+            text: root.profileStyle==="compact" ? root.name : root.greeting+", "+root.name
+            textFormat: Text.PlainText
+            font: root.textFont
+            color: root.foreground
+            horizontalAlignment: root.profileStyle==="compact" ? Text.AlignLeft : Text.AlignHCenter
+            elide: Text.ElideRight
+        }
+        Text {
+            width: parent.width
+            text: root.showUptime ? root.uptimeLabel : Qt.formatDateTime(clock.date,"dddd, d MMMM")
+            textFormat: Text.PlainText; elide: Text.ElideRight
+            font.family: root.effectiveFontFamily; font.pixelSize: 12; color: Theme.colors.muted
+            horizontalAlignment: root.profileStyle==="compact" ? Text.AlignLeft : Text.AlignHCenter
+        }
+    }
+}

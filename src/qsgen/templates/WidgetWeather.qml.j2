@@ -1,0 +1,87 @@
+import QtQuick
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    symbol: /thunder|lightning/i.test(summary) ? "storm" : /rain|drizzle|shower/i.test(summary) ? "rain"
+        : /snow|sleet|ice/i.test(summary) ? "snow" : /clear|sunny/i.test(summary) ? "brightness" : "weather"
+    property string location: ""
+    property string units: "Celsius"
+    property string celsius: ""
+    property string fahrenheit: ""
+    property string weatherError: ""
+    property string summary: ""
+    property string humidity: ""
+    property string wind: ""
+    property var outlook: []
+    readonly property string detail: [summary,humidity,wind].filter(Boolean).join("  ·  ")
+    description: location.trim() ? [location, detail || weatherError,
+        ...outlook.map((day,i)=>forecast(i).replace("\n"," "))].filter(Boolean).join("\n") : "Set a location in QSGen"
+    function forecast(i) {
+        const day=outlook[i];
+        if (!day) return "—";
+        const suffix=units==="Celsius" ? "C" : "F";
+        const hi=day["maxtemp"+suffix],lo=day["mintemp"+suffix];
+        if (!/^-?\d+$/.test(hi) || !/^-?\d+$/.test(lo)) return "—";
+        const date=new Date(day.date+"T12:00:00");
+        const name=i===0 ? "Today" : Number.isFinite(date.getTime()) ? Qt.formatDate(date,"ddd") : "";
+        return name+"\n"+hi+"° / "+lo+"°";
+    }
+    function clearReport(error) {
+        celsius = ""; fahrenheit = ""; weatherError = error;
+        summary = ""; humidity = ""; wind = ""; outlook = [];
+    }
+    readonly property string conditions: celsius !== "" && fahrenheit !== ""
+        ? (units === "Celsius" ? celsius + "°C" : fahrenheit + "°F") : weatherError
+    text: location.trim() ? (conditions || "—") : "Set location"
+    function refreshWeather() {
+        if (reader.running) return;
+        reader.requestLocation = location.trim();
+        if (reader.requestLocation) reader.running = true;
+    }
+    onLocationChanged: {
+        clearReport("");
+        refreshDelay.restart();
+    }
+    Component.onCompleted: refreshDelay.restart()
+    // Explicit location only: no IP geolocation or request before opt-in.
+    Process {
+        id: reader
+        property string requestLocation: ""
+        command: ["curl", "--fail", "--silent", "--show-error", "--max-time", "8",
+            "--", "https://wttr.in/" + encodeURIComponent(requestLocation) + "?format=j1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (reader.requestLocation !== root.location.trim()) return;
+                try {
+                    const report = JSON.parse(text);
+                    const current = report.current_condition[0];
+                    if (!/^-?\d+(\.\d+)?$/.test(String(current.temp_C))
+                        || !/^-?\d+(\.\d+)?$/.test(String(current.temp_F))) throw new Error("Missing temperature");
+                    root.celsius = String(current.temp_C);
+                    root.fahrenheit = String(current.temp_F);
+                    root.weatherError = "";
+                    root.summary = String(current.weatherDesc?.[0]?.value || "").trim();
+                    root.humidity = /^\d+$/.test(current.humidity) ? current.humidity+"%" : "";
+                    root.wind = /^\d+$/.test(current.windspeedKmph) ? current.windspeedKmph+" km/h" : "";
+                    root.outlook = Array.isArray(report.weather) ? report.weather.slice(0,3) : [];
+                } catch (error) {
+                    root.clearReport("Unavailable");
+                }
+            }
+        }
+        onExited: exitCode => {
+            if (requestLocation !== root.location.trim()) refreshDelay.restart();
+            else if (exitCode !== 0) {
+                root.clearReport("Unavailable");
+            }
+        }
+    }
+    Timer { id: refreshDelay; interval: 300; onTriggered: root.refreshWeather() }
+    Timer {
+        interval: 1200000
+        running: root.location.trim().length > 0
+        repeat: true
+        onTriggered: root.refreshWeather()
+    }
+}

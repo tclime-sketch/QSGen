@@ -1,0 +1,21 @@
+import QtQuick
+
+QtObject {
+    property bool active: false
+    property bool spectrum: false
+    property string band: "Auto"
+    property string voice: "Bass"
+    property bool ready: false
+    readonly property bool listening: ready && active && (spectrum || band!=="Off")
+    readonly property string channel: band==="Auto" ? voice : band
+    readonly property var frame: listening && !spectrum ? Pulse.bands : null
+    readonly property real level: !frame ? 0 : Theme.pulseIntensity*(band==="Auto"
+        ? Math.min(1,frame[channel]*.79+frame["Full mix"]*.28+(channel==="Bass" ? frame.Beat*.24 : 0))
+        : frame[channel])
+    onListeningChanged: {
+        if(!spectrum)Pulse.reactive+=listening ? 1 : -1;
+        Pulse.listeners+=listening ? 1 : -1;
+    }
+    Component.onCompleted: ready=true
+    Component.onDestruction: ready=false
+}

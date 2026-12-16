@@ -1,0 +1,52 @@
+import QtQuick
+import "Symbols.js" as Symbols
+
+// Resolution-independent, font-independent line icons shared with QSGen's editor.
+Canvas {
+    id: root
+    property string glyph: ""
+    property color ink: Theme.colors.foreground
+    implicitWidth: 16
+    implicitHeight: 16
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onGlyphChanged: requestPaint()
+    onInkChanged: requestPaint()
+    onPaint: {
+        const ctx = getContext("2d");
+        ctx.reset();
+        ctx.clearRect(0, 0, width, height);
+        const data = Symbols.icons[glyph];
+        if (!data) return;
+        ctx.scale(width / 24, height / 24);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (const circle of data.circles || []) {
+            ctx.beginPath();
+            ctx.arc(circle[0], circle[1], circle[2], 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        for (const rect of data.rects || []) {
+            const x = rect[0], y = rect[1], w = rect[2], h = rect[3], r = rect[4];
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.stroke();
+        }
+        for (const line of data.lines || []) {
+            ctx.beginPath();
+            ctx.moveTo(line[0][0], line[0][1]);
+            for (let i = 1; i < line.length; i++) ctx.lineTo(line[i][0], line[i][1]);
+            ctx.stroke();
+        }
+    }
+}

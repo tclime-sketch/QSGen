@@ -1,0 +1,52 @@
+import QtQuick
+import QtQuick.Controls
+
+AbstractButton {
+    id: tile
+    property string glyph: "controlcenter"
+    property string supportingText: ""
+    property bool toggled: false
+    implicitWidth: 180; implicitHeight: 100
+    hoverEnabled: true
+    Accessible.name: text+" · "+supportingText
+    scale: down ? .96 : 1
+    Behavior on scale { enabled: Theme.expressiveMotion; SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping } }
+    background: Rectangle {
+        radius: 22
+        bottomRightRadius: 8
+        color: tile.toggled ? Theme.material.primary : Theme.material.surfaceContainerHigh
+        opacity: tile.enabled ? 1 : .65
+        Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+        MaterialStateLayer {
+            anchors.fill: parent; corner: parent.radius
+            corners: [corner,corner,parent.bottomRightRadius,corner]
+            hovered: tile.hovered; pressed: tile.down; focused: tile.activeFocus
+            ink: tile.toggled ? Theme.material.onPrimary : Theme.material.onSurface
+        }
+    }
+    contentItem: Item {
+        Rectangle {
+            x: 12; y: 9; width: tile.toggled ? 52 : 34; height: 30
+            radius: 10
+            color: tile.toggled ? Theme.material.primaryContainer : Theme.material.tertiaryContainer
+            Behavior on width { enabled: Theme.expressiveMotion; SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping } }
+            WidgetSymbol {
+                anchors.centerIn: parent; width: 20; height: width; glyph: tile.glyph
+                ink: tile.toggled ? Theme.material.onPrimaryContainer : Theme.material.onTertiaryContainer
+            }
+        }
+        Text {
+            x: 16; y: 44; width: parent.width-32
+            text: tile.text; elide: Text.ElideRight
+            font.family: Theme.fontFamily; font.pixelSize: 16; font.weight: Font.DemiBold
+            color: tile.toggled ? Theme.material.onPrimary : Theme.material.onSurface
+        }
+        Text {
+            x: 16; y: 68; width: parent.width-32
+            text: tile.supportingText; elide: Text.ElideRight
+            font.family: Theme.fontFamily; font.pixelSize: 12
+            color: tile.toggled ? Theme.material.onPrimary : Theme.material.onSurfaceVariant
+            opacity: .85
+        }
+    }
+}

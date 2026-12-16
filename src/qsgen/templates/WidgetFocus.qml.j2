@@ -1,0 +1,71 @@
+import QtQuick
+
+WidgetBase {
+    id: root
+    symbol: active ? "pause" : "focus"
+    description: sessionLabel + " · " + completed + " complete\nClick to start/pause · right-click to reset\nMiddle-click to skip · scroll while paused for ±5 min"
+    property int workMinutes: 25
+    property int breakMinutes: 5
+    property int longBreakMinutes: 15
+    property int longBreakEvery: 4
+    property int completed: 0
+    property bool longBreak: false
+    property int adjustment: 0
+    readonly property string sessionLabel: longBreak ? "Long break" : breakTime ? "Break" : "Focus"
+    readonly property int sessionMinutes: longBreak ? longBreakMinutes : breakTime ? breakMinutes : workMinutes
+    readonly property int durationMinutes: sessionMinutes + adjustment
+    readonly property real progress: 1 - secondsLeft / (durationMinutes * 60)
+    property bool breakTime: false
+    property bool active: false
+    keyboardAction: true
+    panelExpanded: active
+    onKeyboardTriggered: root.toggle()
+    actionPressed: clickArea.pressed
+    actionPosition: Qt.point(clickArea.mouseX,clickArea.mouseY)
+    property int secondsLeft: durationMinutes * 60
+    property real deadline: 0
+    readonly property string countdown: Math.floor(secondsLeft / 60) + ":" + String(secondsLeft % 60).padStart(2, "0")
+    text: (breakTime ? sessionLabel + " " : "") + countdown
+    function toggle() {
+        if (active) { tick(); active = false; }
+        else { deadline = Date.now() + secondsLeft * 1000; active = true; }
+    }
+    function tick() {
+        secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (secondsLeft === 0) advance(true);
+    }
+    function adjust(step) {
+        if (active) return;
+        adjustment = Math.max(1, Math.min(180, durationMinutes + step)) - sessionMinutes;
+        secondsLeft = durationMinutes * 60;
+    }
+    function advance(finished) {
+        active = false;
+        if (!breakTime && finished) completed++;
+        longBreak = !breakTime && finished && longBreakEvery>0 && completed%longBreakEvery===0;
+        breakTime = !breakTime;
+        adjustment = 0;
+        secondsLeft = durationMinutes * 60;
+    }
+    function reset() {
+        active = false;
+        longBreak = false;
+        adjustment = 0;
+        breakTime = false;
+        secondsLeft = workMinutes * 60;
+    }
+    Timer {
+        interval: 250
+        running: root.active
+        repeat: true
+        onTriggered: root.tick()
+    }
+    MouseArea {
+        id: clickArea
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: mouse => mouse.button === Qt.RightButton ? root.reset() : mouse.button === Qt.MiddleButton ? root.advance(false) : root.toggle()
+        onWheel: wheel => { if (wheel.angleDelta.y) root.adjust(wheel.angleDelta.y > 0 ? 5 : -5) }
+    }
+}

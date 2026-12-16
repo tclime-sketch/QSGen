@@ -1,0 +1,195 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".." as Editor
+
+// Host the native WidgetWindow and its own WPal/Look. No QSGen face,
+// animation, bar feedback, or audio decorator surrounds these components.
+Scope {
+    id: root
+    readonly property var scr: Editor.Theme.targetScreen
+    readonly property int sw: scr ? scr.width : {{ project.desktopWidth }}
+    readonly property int sh: scr ? scr.height : {{ project.desktopHeight }}
+    readonly property string home: Quickshell.env("HOME")
+    property string wallpaper: ""
+    property bool autoHide: false
+    property bool busy: false
+    property bool flat: false
+    property bool minimalSolid: false
+    readonly property bool hideWidgets: (autoHide || Look.lite) && busy && !Infinite.here
+    property string wallAccent: ""
+    function pushAccent() {
+        const want = Vibe.active ? Vibe.tint.toString() : root.wallAccent
+        if (want !== "" && Look.accent.toString() !== want) Look.accent = want
+    }
+    Connections {
+        target: Vibe
+        function onActiveChanged() { root.pushAccent() }
+        function onTintChanged() { root.pushAccent() }
+    }
+    Trigger { path: root.home+"/.config/rice/vibe.json"; every:4000
+        onContent: function(t) {
+            let j = {}
+            try { j = t.trim() !== "" ? JSON.parse(t) : {} } catch (e) {}
+            Vibe.apply(j)
+        }
+    }
+    VibeCover { screen: root.scr }
+    Binding { target: Look; property: "covered"; value: root.busy }
+    Binding { target: Look; property: "flat"; value: root.flat || root.minimalSolid }
+    Process {
+        command: ["python3",Bridge.bin+"rice-busy",root.scr ? root.scr.name : ""]
+        running: !!(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || Quickshell.env("NIRI_SOCKET"))
+        stdout: SplitParser { onRead: line => root.busy=line.trim()==="1" }
+        onRunningChanged: if(!running)root.busy=false
+    }
+    FileView { id: flatF; path: root.home+"/.cache/rice/flat"; printErrors:false; watchChanges:true
+        onFileChanged:reload();onLoaded:root.flat=true;onLoadFailed:root.flat=false }
+    FileView { id: liteF; path: root.home+"/.cache/rice/lite"; printErrors:false; watchChanges:true
+        onFileChanged:reload();onLoaded:Look.lite=true;onLoadFailed:Look.lite=false }
+    Timer { interval:60000; running:true; repeat:true; onTriggered:{flatF.reload();liteF.reload()} }
+    Trigger { path: root.home+"/.config/waybar/colors.css"; every:2000
+        onContent: function(t){
+            const r=/@define-color accent *(#[0-9a-fA-F]{6})/.exec(t)
+            if(r){root.wallAccent=r[1].toLowerCase();root.pushAccent();Look.accentReady=true}
+        }
+    }
+    Trigger { path: root.home+"/.config/rice/desktop.json";every:1500
+        onContent:function(t){
+            try{
+                const j=JSON.parse(t)
+                root.autoHide=j.autoHide===true
+                Look.blur=j.widgetBlur!==false
+                Look.widgetAlpha=j.widgetOpacity!==undefined ? Math.max(.2,Math.min(1,Number(j.widgetOpacity))) : 1
+                Look.fps=j.fps!==undefined ? Math.max(0,Number(j.fps)) : 30
+                Look.adapt=j.widgetAdapt!==false
+                Look.xmas=j.xmas===true
+            }catch(e){}
+        }
+    }
+    Trigger { path: root.home+"/.config/rice/settings-app.json";every:4000
+        onContent:function(t){
+            try{
+                const j=JSON.parse(t || "{}")
+                Look.wavy=j.wavy!==false
+                Tr.lang=typeof j.lang==="string" && /^[a-zA-Z-]{2,6}$/.test(j.lang) ? j.lang : "en"
+                if(j.accentShape)Look.shape=j.accentShape
+                Look.waveThick=j.progressThick!==undefined ? Math.max(2,Math.min(8,Number(j.progressThick))) : 4
+            }catch(e){}
+        }
+    }
+    Trigger { path: root.home+"/.config/rice/shadows.json"; every:4000
+        onContent:function(t){
+            try{
+                const j=JSON.parse(t || "{}")
+                Look.shadowsAll=j.enabled!==false;Look.shadowWidgets=j.widgets!==false
+                Look.shadowSize=j.size!==undefined ? j.size : 18
+                Look.shadowStrength=(j.strength!==undefined ? j.strength : 45)/100
+            }catch(e){}
+        }
+    }
+    Trigger { path: root.home+"/.config/rice/minimal.json"; every:3000
+        onContent:function(t){
+            try{
+                const j=JSON.parse(t || "{}")
+                Look.sq=j.on===true;Look.frame=j.frame==="single" || j.frame==="thin" ? j.frame : "double"
+                root.minimalSolid=Look.sq && j.solid===true && (j.v || 1)>=2
+            }catch(e){}
+        }
+    }
+    Trigger { path: root.home+"/.cache/hyprquickpaper-current";every:30000
+        onContent:function(t){if(t.trim())root.wallpaper=t.trim()}
+    }
+    Process {
+        id: wpProc
+        command: ["bash", "-c", "w=$(awww query 2>/dev/null | grep -o 'image: .*' | head -1 | sed 's/^image: //'); [ -z \"$w\" ] && w=$(cat \"$HOME/.cache/hyprquickpaper-current\" 2>/dev/null); echo \"$w\""]
+        stdout: StdioCollector { onStreamFinished: root.wallpaper = text.trim() }
+    }
+    Timer {
+        interval: 180000; running: Look.adapt || Wm.niri; repeat: true; triggeredOnStart: true
+        onTriggered: if (!wpProc.running) wpProc.running = true
+    }
+    WallLum { screen:root.scr;path:root.wallpaper;sw:root.sw;sh:root.sh }
+{% for card in cards %}
+{% set spec = catalog[card.id] %}
+{% set p = card.props %}
+{% set key = card.id[3:] | lower %}
+    WidgetWindow {
+        id: win{{ loop.index }}
+        objectName: {{ card.key | qml }}
+        screen: root.scr
+        wid: {{ key | qml }}
+        bw: root.sw; bh: root.sh
+        hidden: root.hideWidgets
+        wc: ({x:{{ card.x }}, y:{{ card.y }}, scale:{{ card | native_scale }}, w:{{ card.width }}, h:{{ card.height }},
+              opacity:{{ p.opacity/100 }}, bg:{{ p.get("background",100)/100 }}, style:{{ p.get("variant","") | qml }}})
+{% if key == "clock" %}
+        cw: body{{ loop.index }}.natW; ch: body{{ loop.index }}.natH
+{% elif key == "music" %}
+        cw: 420; ch: Math.ceil(body{{ loop.index }}.wantH)
+{% elif key == "datepill" %}
+        cw: Math.max(160,Math.ceil(body{{ loop.index }}.wantW)); ch: 52
+{% elif key == "visualizer" %}
+        free: true; passive: true
+{% else %}
+        cw: {{ spec.width }}; ch: {{ spec.height }}
+{% endif %}
+{% if key in ("todo","notes") %}
+        keys: true; typing: body{{ loop.index }}.typing
+{% endif %}
+        {{ spec.component }} {
+            id: body{{ loop.index }}
+            objectName: {{ ("body-"+card.key) | qml }}
+            pal: win{{ loop.index }}.pal
+{% if key == "visualizer" %}
+            anchors.centerIn: parent
+            readonly property bool side: {{ (p.edge in ("left","right") and p.variant!="orb") | qml }}
+            width: side ? parent.height : parent.width; height: side ? parent.width : parent.height
+            rotation: !side ? 0 : {{ 90 if p.edge=="left" else -90 }}
+            style: {{ p.variant | qml }}; flip: {{ (p.edge=="top") | qml }}
+            colorMode: {{ p.colors | qml }}; nBars: {{ p.bars }}; gain: {{ p.gain }}
+            shape: {{ p.ends | qml }}; spacing: {{ p.gap | qml }}
+            running: !root.hideWidgets && !Look.lite
+{% else %}
+            anchors.fill: parent
+{% if key == "clock" %}
+            clockStyle: {{ p.variant | qml }}; fontKey: {{ p.clockFont | qml }}
+            mode: "draggable"; wallpaper: root.wallpaper; bw: root.sw; bh: root.sh
+{% else %}
+            bg: win{{ loop.index }}.bgv
+{% if key not in ("calendar","usercard","notes","focus") %}
+            running: !root.hideWidgets
+{% endif %}
+{% if key in ("todo","notes","weather","forecast","sky","wpills") %}
+            storeKey: {{ card.key | qml }}
+{% endif %}
+{% if "place" in p %}
+            qsPlace: {{ p.place | qml }}
+{% endif %}
+{% if key == "focus" %}
+            focusMin: {{ p.minutes }}
+            readonly property string store: Bridge.folder({{ card.key | qml }})
+            Trigger {
+                path: body{{ loop.index }}.store + "/minutes"
+                onContent: function(t) {
+                    const [initial, minutes] = t.trim().split(" ").map(Number)
+                    if (initial === {{ p.minutes }} && minutes >= 5 && minutes <= 120)
+                        body{{ loop.index }}.focusMin = minutes
+                }
+            }
+            onSetFocus: function(m){
+                focusMin=m
+                Quickshell.execDetached(["bash","-c","mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$1/minutes\"",
+                                         "_",store,"{{ p.minutes }} "+m])
+            }
+{% elif key == "gauge" %}
+            shape: {{ p.variant | qml }}; metric: {{ p.metric | qml }}
+{% elif key == "date" %}
+            shape: {{ p.variant | qml }}
+{% endif %}
+{% endif %}
+{% endif %}
+        }
+    }
+{% endfor %}
+}

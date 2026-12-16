@@ -1,0 +1,259 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Mpris
+import "Playback.js" as Playback
+
+WidgetBase {
+    id: root
+    symbol: "lyrics"
+    property string source: "Local LRC"
+    property string filePath: ""
+    property int maxWidth: 300
+    property bool animated: true
+    property int timingOffset: 0
+    property string preferredPlayer: ""
+    property bool showMetadata: true
+    allowMetadata: showMetadata
+    metadataText: player?.trackTitle || "LIVE LYRICS"
+    property bool showControls: true
+    property bool showArtwork: true
+    readonly property string albumCover: showArtwork && player
+        ? String(player.trackArtUrl || (player.metadata || {})["mpris:artUrl"] || "").trim() : ""
+    symbolSource: barItem ? albumCover : ""
+    property bool highlightWords: true
+    property int contextLines: 2
+    property int inactiveOpacity: 35
+    property string highlightColor: ""
+    property bool followPlayback: true
+    property var player: Playback.select(Mpris.players.values,preferredPlayer)
+    property var lines: []
+    property string plainLyrics: ""
+    property int currentIndex: -1
+    property string currentLine: ""
+    property real playbackSeconds: 0
+    property real lastSample: -1
+    property double sampledAt: 0
+    readonly property real positionSeconds: playbackSeconds+timingOffset/1000
+    readonly property real trackProgress: player?.length>0 ? Math.max(0,Math.min(1,playbackSeconds/player.length)) : 0
+    property real lineProgress: 0
+    readonly property var currentRecord: currentIndex>=0 && currentIndex<lines.length ? lines[currentIndex] : null
+    readonly property var wordSpans: currentRecord && currentRecord.words ? currentRecord.words : []
+    readonly property bool hasWordTiming: wordSpans.length>0
+    readonly property real phraseEnd: {
+        if(!currentRecord)return 0;
+        const start=currentRecord.time;
+        const next=lines[currentIndex+1];
+        const stop=next ? next.time : player?.length>start ? player.length : Infinity;
+        // Avoid stretching the last syllable through a long instrumental break.
+        return Math.min(stop,start+Math.max(4,(currentLine.match(/\S+/g) || []).length*.75));
+    }
+    // Keep source timing separate: most LRCLIB lines only have a start.
+    // Estimate within that interval; never write guesses back to the LRC.
+    readonly property var karaokeSpans: {
+        if (!currentLine || !currentRecord) return [];
+        if (hasWordTiming) return wordSpans;
+        const parts=currentLine.match(/\S+\s*/g) || [];
+        const weights=parts.map(part=>Math.sqrt(Math.min(12,part.trim().length)));
+        const total=weights.reduce((a,b)=>a+b,0);
+        const start=currentRecord.time;
+        const end=phraseEnd;
+        let used=0;
+        return parts.map((text,i)=>{
+            const time=start+(end-start)*used/total;
+            used+=weights[i];
+            return {text,time};
+        });
+    }
+    readonly property int sungCount: {
+        let i=0;
+        while(i<karaokeSpans.length && karaokeSpans[i].time<=positionSeconds)i++;
+        return i;
+    }
+    function wordFill(index) {
+        const span=karaokeSpans[index];
+        if(!span || positionSeconds<span.time)return 0;
+        const stop=span.end ?? karaokeSpans[index+1]?.time
+            ?? Math.min(lines[currentIndex+1]?.time ?? Infinity,Math.max(span.time+.38,phraseEnd));
+        return stop<=span.time ? 1 : Math.min(1,(positionSeconds-span.time)/(stop-span.time));
+    }
+    function sungInk(base) {
+        if(highlightColor)return highlightColor;
+        const light=Qt.color(base).hslLightness>.5;
+        const hue=Qt.color(Theme.material.tertiary).hslHue;
+        return String(Qt.hsla(hue>=0 ? hue : .48, .85, light ? .73 : .25, 1));
+    }
+    function lyricMarkup(base,first=0,last=karaokeSpans.length) {
+        const sung=sungInk(base);
+        return karaokeSpans.slice(first,last).map((part,i)=>{
+            const text=escapeHtml(part.text);
+            return highlightWords && first+i<sungCount ? "<font color=\""+sung+"\">"+text+"</font>" : text;
+        }).join("").trim();
+    }
+    readonly property string previousLine: currentIndex > 0 && currentIndex-1 < lines.length ? lines[currentIndex-1].text : ""
+    readonly property string nextLine: currentIndex+1 < lines.length ? lines[currentIndex+1].text : ""
+    property string status: "Choose an LRC file"
+    readonly property string apiBase: "https://lrclib.net"
+    property var ticket: null
+    readonly property string songKey: player ? JSON.stringify([player.trackArtist || "",player.trackTitle || "",
+        player.trackAlbum || "",Math.round(player.length || 0)]) : ""
+    readonly property string lookupKey: JSON.stringify([apiBase,source,songKey])
+    trailingWidth: barItem && showControls ? 76 : 0
+    implicitWidth: Math.max(trailingWidth+symbolWidth+barInset*2+32,preferredWidth > 0 ? preferredWidth : maxWidth+barInset*2)
+    readonly property var plainLines: plainLyrics.split("\n").map(line=>line.trim()).filter(Boolean)
+    readonly property string plainLine: plainLines[Math.min(plainLines.length-1,Math.floor(trackProgress*plainLines.length))] || ""
+    readonly property string displayLine: currentLine || (lines.length ? "♪  ♪  ♪" : plainLine || status)
+    text: source === "Off" ? "Lyrics off" : displayLine
+    lyricModel: barItem && source!=="Off" ? root : null
+    Loader {
+        active: root.barItem && root.showControls
+        anchors.right: parent.right; anchors.rightMargin: root.barInset
+        anchors.verticalCenter: parent.verticalCenter
+        sourceComponent: PlaybackControls { host: root }
+    }
+
+    function parseLyrics(synced, plain) {
+        const result=[];
+        const offsetMatch=/\[offset:([+-]?\d+)\]/i.exec(synced);
+        const offset=offsetMatch ? Number(offsetMatch[1])/1000 : 0;
+        for (const line of synced.split("\n")) {
+            const pattern=/\[(\d+):(\d+(?:\.\d+)?)\]/g;
+            const stamps=[];
+            let stamp;
+            while((stamp=pattern.exec(line))!==null)
+                stamps.push(Number(stamp[1])*60+Number(stamp[2])-offset);
+            if(!stamps.length)continue;
+            const content=line.replace(pattern,"").trim();
+            const words=content.replace(/<\d+:\d+(?:\.\d+)?>/g,"").trim();
+            const spans=[];
+            const wordPattern=/<(\d+):(\d+(?:\.\d+)?)>/g;
+            const markers=[];
+            let word;
+            while ((word=wordPattern.exec(content))!==null)
+                markers.push({time:Number(word[1])*60+Number(word[2])-offset,index:word.index,end:wordPattern.lastIndex});
+            if(markers.length && markers[0].index>0)
+                spans.push({time:stamps[0],end:markers[0].time,text:content.slice(0,markers[0].index)});
+            for(let i=0;i<markers.length;i++) {
+                const text=content.slice(markers[i].end,i+1<markers.length ? markers[i+1].index : content.length);
+                if(text.trim())spans.push({time:markers[i].time,end:markers[i+1]?.time,text});
+                else if(text && spans.length)spans[spans.length-1].text+=text;
+            }
+            for(const time of stamps) {
+                const delta=time-stamps[0];
+                result.push({time,text:words,words:spans.map(s=>({text:s.text,time:s.time+delta,
+                    end:s.end===undefined ? undefined : s.end+delta}))});
+            }
+        }
+        lines=result.sort((a,b) => a.time-b.time);
+        plainLyrics=plain || (!lines.length ? synced.trim() : ""); currentIndex=-1; currentLine="";
+        status=lines.length ? "Waiting for playback…" : plainLyrics ? "Unsynced lyrics" : "No lyrics found";
+        updateLine();
+    }
+    function updateLine(tick=false) {
+        // Quickshell's native MPRIS position normally advances on every read.
+        // Bridge only repeated samples, never add elapsed time twice. A seek,
+        // track change or pause immediately replaces the extrapolated value.
+        const sample=Number(player?.position || 0), now=Date.now();
+        if(!tick || sample!==lastSample || !player?.isPlaying) {
+            lastSample=sample; sampledAt=now;
+        }
+        const elapsed=Math.max(0,Math.min(1.5,(now-sampledAt)/1000));
+        const seconds=sample+elapsed*Number(player?.rate ?? 1);
+        playbackSeconds=Math.max(0,player?.length>0 ? Math.min(player.length,seconds) : seconds);
+        if (!player || !lines.length) { lineProgress=0; currentIndex=-1; currentLine=""; return; }
+        const position=positionSeconds;
+        let index=-1,high=lines.length;
+        while(high-index>1) {
+            const mid=Math.floor((index+high)/2);
+            if(lines[mid].time>position)high=mid;else index=mid;
+        }
+        currentIndex=index;
+        const end=index+1<lines.length ? lines[index+1].time : Number(player.length || 0);
+        const record=lines[index], words=record?.words;
+        // An explicit closing marker can precede the next verse by many bars.
+        const finished=words?.length ? words[words.length-1].end : undefined;
+        const rest=finished!==undefined && end-finished>=2 && position>=finished+.35;
+        currentLine=record && !rest ? record.text : "";
+        lineProgress=index>=0 && end>lines[index].time ? Math.max(0,Math.min(1,(position-lines[index].time)/(end-lines[index].time))) : 0;
+    }
+    function escapeHtml(value) {
+        return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function coloredLine() {
+        if (!highlightWords || !hasWordTiming) return escapeHtml(currentLine);
+        return lyricMarkup(foreground);
+    }
+    function seekToLine(index) {
+        if (!player || player.canControl===false || !player.canSeek || index<0 || index>=lines.length) return false;
+        if (!Theme.allowPlayback()) return false;
+        const position=Math.max(0,lines[index].time-timingOffset/1000);
+        player.position=player.length>0 ? Math.min(player.length,position) : position;
+        updateLine(); return true;
+    }
+    function refreshLyrics() {
+        delete LyricLookup.cache[lookupKey];
+        scheduleLookup(); // Still honors the service's Retry-After.
+    }
+    function receiveLyrics(key,record,reason) {
+        if(key!==lookupKey)return;
+        if(!record){status=reason;return;}
+        parseLyrics(typeof record.syncedLyrics === "string" ? record.syncedLyrics : "",
+            typeof record.plainLyrics === "string" ? record.plainLyrics : "");
+        if (record.instrumental) status="Instrumental";
+    }
+    function lookup() {
+        if (source==="Off") { status="Lyrics off"; return; }
+        if (source==="Local LRC") {
+            status=filePath ? "Loading LRC…" : "Choose an LRC file";
+            if (filePath) localFile.reload();
+            return;
+        }
+        if (!player || !player.trackTitle || (!player.trackArtist && (source!=="Auto (LRCLIB)" || !player.length))) {
+            status=player ? "Waiting for track metadata…" : "Nothing playing"; return;
+        }
+        LyricLookup.subscribe(root);
+    }
+    function scheduleLookup() {
+        LyricLookup.unsubscribe(root);
+        lines=[]; plainLyrics=""; currentIndex=-1; currentLine=""; lineProgress=0;
+        updateLine();
+        status=source==="Off" ? "Lyrics off" : "Waiting for track metadata…";
+        if(source==="Off")lookupDelay.stop();
+        else lookupDelay.restart();
+    }
+    onSongKeyChanged: scheduleLookup()
+    onSourceChanged: scheduleLookup()
+    onFilePathChanged: scheduleLookup()
+    onTimingOffsetChanged: updateLine(true)
+    onPlayerChanged: updateLine()
+    Component.onCompleted: scheduleLookup()
+    Component.onDestruction: if(ticket)LyricLookup.unsubscribe(root)
+    FileView {
+        id: localFile
+        path: root.source==="Local LRC" && root.filePath ? root.filePath.startsWith("~/")
+            ? Quickshell.env("HOME")+root.filePath.slice(1) : root.filePath : ""
+        preload: root.source==="Local LRC" && root.filePath.length>0
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: if (root.source==="Local LRC" && root.filePath) {
+            lookupDelay.stop();
+            root.parseLyrics(text(),"");
+        }
+        onLoadFailed: if (root.source==="Local LRC" && root.filePath) {
+            root.parseLyrics("","");root.status="LRC file unavailable";
+        }
+    }
+    Timer { id: lookupDelay; interval: 500; onTriggered: root.lookup() }
+    Connections {
+        target: root.player || null
+        ignoreUnknownSignals: true
+        function onPositionChanged(){root.updateLine();}
+        function onIsPlayingChanged(){root.updateLine();}
+    }
+    Timer {
+        interval: root.lines.length && root.animated && Theme.expressiveMotion ? 33 : 120
+        running: Boolean(root.player?.isPlaying) && (root.source!=="Off" || root.appearanceName==="nocturne")
+        repeat: true; onTriggered: root.updateLine(true)
+    }
+}

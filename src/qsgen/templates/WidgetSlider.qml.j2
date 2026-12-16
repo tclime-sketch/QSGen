@@ -1,0 +1,54 @@
+import QtQuick
+import QtQuick.Controls
+
+Slider {
+    id: control
+    property var material: Theme.material
+    property color activeColor: material.primary
+    property bool expressiveLarge: false
+    implicitHeight: expressiveLarge && Theme.expressive ? 48 : 32
+    implicitWidth: 180
+    padding: 8
+    property real thumbPosition: visualPosition
+    Behavior on thumbPosition {
+        enabled: !control.pressed && Theme.expressiveMotion
+        NumberAnimation { duration: Theme.expressiveDuration; easing.type: Easing.OutCubic }
+    }
+    background: Item {
+        x: control.leftPadding
+        y: control.topPadding+control.availableHeight/2-height/2
+        width: control.availableWidth; height: Math.min(control.height*.65,control.expressiveLarge ? 32 : 12)
+        readonly property real split: control.thumbPosition*(width-control.handle.width)+control.handle.width/2
+        readonly property real gap: control.handle.width/2+4
+        opacity: control.enabled ? 1 : .45
+        Rectangle {
+            width: Math.max(0,parent.split-parent.gap)
+            height: parent.height; radius: Math.min(width,height)/2
+            topRightRadius: Math.min(radius,3); bottomRightRadius: topRightRadius
+            color: control.mirrored ? control.material.secondaryContainer : control.activeColor
+        }
+        Rectangle {
+            x: parent.split+parent.gap
+            width: Math.max(0,parent.width-x)
+            height: parent.height; radius: Math.min(width,height)/2
+            topLeftRadius: Math.min(radius,3); bottomLeftRadius: topLeftRadius
+            color: control.mirrored ? control.activeColor : control.material.secondaryContainer
+            Rectangle {
+                visible: !control.mirrored && parent.width>14 && parent.height>=6
+                anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right
+                anchors.rightMargin: parent.height/2-2
+                width: 4; height: 4; radius: 2; color: control.material.onSecondaryContainer
+            }
+        }
+    }
+    handle: Rectangle {
+        x: control.leftPadding+control.thumbPosition*(control.availableWidth-width)
+        y: control.topPadding+control.availableHeight/2-height/2
+        width: Theme.expressive ? control.pressed ? 6 : 4 : control.pressed ? 20 : 16
+        height: Math.min(control.height,control.expressiveLarge ? 40 : 28); radius: width/2
+        color: Theme.expressive ? control.activeColor : Theme.colors.accent
+        opacity: control.enabled ? 1 : .45
+        border.width: Theme.expressive ? 0 : 2; border.color: Theme.cardColor
+        Behavior on width { NumberAnimation { duration: Theme.expressiveDuration } }
+    }
+}

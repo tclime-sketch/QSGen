@@ -1,0 +1,55 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import "Playback.js" as Playback
+
+Row {
+    id: transport
+    required property var host
+    property bool large: false
+    property color accent: Theme.material.primary
+    spacing: large ? 4 : 2
+    Repeater {
+        model: ["previous","play","next"]
+        delegate: AbstractButton {
+            id: control
+            required property string modelData
+            objectName: "media-"+modelData
+            readonly property bool primary: modelData==="play"
+            readonly property color ink: !transport.large ? transport.host.foreground
+                : !primary ? Theme.material.onSecondaryContainer : transport.accent.hslLightness>.55 ? "#101214" : "white"
+            width: !transport.large ? 24 : primary ? 68 : 46
+            height: transport.large ? 52 : Math.max(20,Math.min(36,transport.host.height))
+            enabled: Playback.supports(transport.host.player,modelData)
+            hoverEnabled: true
+            activeFocusOnTab: true
+            Accessible.name: modelData==="play" ? "Play or pause" : modelData+" track"
+            onClicked: if(Theme.allowPlayback())Playback.perform(transport.host.player,modelData,enabled)
+            Keys.onReturnPressed: click()
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            background: Rectangle {
+                radius: transport.large ? 12 : Theme.barMetrics.sharp ? 0 : 10
+                topLeftRadius: transport.large && control.modelData==="previous" ? height/2 : radius
+                bottomLeftRadius: topLeftRadius
+                topRightRadius: transport.large && control.modelData==="next" ? height/2 : radius
+                bottomRightRadius: topRightRadius
+                color: !transport.large ? "transparent" : control.primary ? transport.accent : Theme.material.secondaryContainer
+                opacity: control.enabled ? 1 : .45
+                Rectangle {
+                    anchors.fill: parent
+                    topLeftRadius: parent.topLeftRadius; bottomLeftRadius: topLeftRadius
+                    topRightRadius: parent.topRightRadius; bottomRightRadius: topRightRadius
+                    color: Theme.alpha(control.ink,control.down ? .22 : control.activeFocus || control.hovered ? .12 : 0)
+                }
+            }
+            contentItem: Item {
+                WidgetSymbol {
+                    anchors.centerIn: parent
+                    width: transport.large ? 24 : 15; height: width
+                    glyph: control.modelData==="play" && transport.host.player && transport.host.player.isPlaying ? "pause" : control.modelData
+                    ink: control.enabled ? control.ink : Theme.alpha(control.ink,.4)
+                }
+            }
+        }
+    }
+}

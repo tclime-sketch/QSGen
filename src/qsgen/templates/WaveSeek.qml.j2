@@ -1,0 +1,67 @@
+import QtQuick
+import QtQuick.Controls
+import "Playback.js" as Playback
+
+// Keep native slider keyboard/drag semantics; the moving wave is paint only.
+Slider {
+    id: rail
+    required property var backend
+    property color ink: Theme.material.primary
+    property bool animate: Theme.expressiveMotion
+    readonly property var player: backend?.player || null
+    Accessible.name: "Playback position"
+    objectName: "music-seek"
+    from: 0; to: player?.length>0 ? player.length : 1
+    // Re-evaluate when a newly selected player's duration arrives after its position.
+    value: Math.min(to,Math.max(0,backend?.playbackSeconds ?? backend?.positionSeconds ?? 0))
+    stepSize: 1
+    live: false
+    enabled: Theme.playbackEnabled && Playback.supports(player,"seek")
+    property var pressedPlayer: null
+    onPressedChanged: {
+        if (pressed) pressedPlayer=player;
+        else {
+            if (enabled && player && player===pressedPlayer) player.position=value;
+            pressedPlayer=null;
+        }
+    }
+    onMoved: if(enabled && !pressed && !pressedPlayer && player)player.position=value
+    padding: 3
+    implicitHeight: 34
+    property real phase: 0
+    NumberAnimation on phase {
+        running: rail.visible && rail.animate && Boolean(rail.player?.isPlaying)
+        from: 0; to: Math.PI*2; duration: 1900; loops: Animation.Infinite
+    }
+    background: Canvas {
+        id: line
+        anchors.fill: parent
+        readonly property real phase: rail.phase
+        readonly property real progress: rail.visualPosition
+        readonly property color ink: rail.ink
+        onPhaseChanged: requestPaint()
+        onProgressChanged: requestPaint()
+        onInkChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const c=getContext("2d"); c.reset(); c.clearRect(0,0,width,height);
+            const middle=height/2, end=width-5, thumb=5+progress*(width-10);
+            c.lineWidth=Math.max(1.5,Math.min(4,height*.11)); c.lineCap="round";
+            c.strokeStyle=ink;
+            c.beginPath();
+            for(let x=5;x<thumb-5;x++){
+                const y=middle+Math.min(height*.16,5)*Math.sin((x-5)*.24-phase);
+                if(x===5)c.moveTo(x,y);else c.lineTo(x,y);
+            }
+            c.stroke(); c.globalAlpha=.27;
+            if (thumb+5<end) { c.beginPath();c.moveTo(thumb+5,middle);c.lineTo(end,middle);c.stroke(); }
+        }
+    }
+    handle: Rectangle {
+        width: 4; height: Math.max(4,Math.min(rail.height-2,rail.pressed ? 32 : 22))
+        x: 3+rail.visualPosition*(rail.width-10); y: (rail.height-height)/2
+        color: rail.ink; radius: 2
+        border.width: rail.visualFocus ? 1 : 0; border.color: Theme.material.onSurface
+    }
+}

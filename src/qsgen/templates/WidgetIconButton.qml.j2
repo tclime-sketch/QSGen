@@ -1,0 +1,44 @@
+import QtQuick
+import QtQuick.Controls
+
+AbstractButton {
+    id: control
+    property string glyph: ""
+    property string hint: ""
+    property bool prominent: false
+    property bool toggled: false
+    property string textColor: ""
+    property string appearanceName: "global"
+    readonly property var skin: Theme.skin(appearanceName)
+    implicitWidth: 34
+    implicitHeight: 34
+    hoverEnabled: true
+    scale: Theme.expressive && down ? .88 : 1
+    Behavior on scale { enabled: Theme.expressiveMotion; SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping } }
+    Accessible.name: hint
+    ToolTip.visible: hovered && hint !== ""
+    ToolTip.text: hint
+    ToolTip.delay: 500
+    background: Rectangle {
+        radius: height/2
+        color: control.prominent ? Theme.colors.accent
+            : control.hovered || control.toggled ? Theme.softAccent : "transparent"
+        Behavior on color { ColorAnimation { duration: Theme.motionDuration } }
+        MaterialStateLayer {
+            anchors.fill: parent; corner: parent.radius
+            hovered: control.hovered; pressed: control.down; focused: control.activeFocus
+            ink: control.prominent ? Theme.material.onPrimary : Theme.material.primary
+            visible: Theme.expressive
+        }
+    }
+    contentItem: Item {
+        WidgetSymbol {
+            anchors.centerIn: parent
+            width: control.prominent ? 21 : 16
+            height: width
+            glyph: control.glyph
+            ink: control.textColor || (control.prominent ? Theme.material.onPrimary : control.toggled || control.hovered ? Theme.material.onSecondaryContainer : control.enabled ? Theme.colors.foreground : Theme.colors.muted)
+            opacity: control.enabled ? 1 : 0.4
+        }
+    }
+}

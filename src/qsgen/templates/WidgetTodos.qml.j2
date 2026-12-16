@@ -1,0 +1,250 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+
+WidgetPanel {
+    id: root
+    symbol: "todos"
+    property string taskStyle: "classic"
+    readonly property string taskDesign: design.tasks || "soft"
+    property string initialTasks: ""
+    property bool autoSave: false
+    property string storageKey: "todos"
+    property var tasks: initialTasks.split("\n").filter(t => t.trim()).map(t => ({text: t.trim(), done: false}))
+    readonly property int remaining: tasks.filter(t => !t.done).length
+    property bool dirty: false
+    readonly property bool canSave: store.ready && store.writable
+    onTasksChanged: {
+        dirty = true;
+        if (autoSave && canSave) saveDelay.restart();
+    }
+    Timer { id: saveDelay; interval: 900; onTriggered: if (root.autoSave && root.dirty) root.saveTasks() }
+    Component.onCompleted: dirty = false
+    panelTitle: "To-dos"
+    panelWidth: 360
+    panelHeight: 400
+    text: String(remaining)
+    function saveTasks() { saveDelay.stop(); store.save(tasks); }
+    property var previousTasks: null
+    function undoTaskChange() {
+        if (previousTasks === null) return;
+        tasks = previousTasks; previousTasks = null;
+    }
+    function clearFinished() {
+        if (remaining === tasks.length) return;
+        previousTasks = tasks;
+        tasks = tasks.filter(task => !task.done);
+    }
+    function updateTask(index, remove) {
+        if (index < 0 || index >= tasks.length) return;
+        previousTasks = tasks;
+        const next = tasks.slice();
+        if (remove) next.splice(index, 1);
+        else next[index] = {text: next[index].text, done: !next[index].done};
+        tasks = next;
+        dirty = true;
+    }
+    function addTask() {
+        if (!input.text.trim()) return;
+        addTaskText(input.text);
+        input.text = "";
+        input.forceActiveFocus();
+        dirty = true;
+    }
+    function addTaskText(text) {
+        const value=String(text).trim().slice(0,500);
+        if(!value)return;
+        previousTasks = tasks;
+        tasks=tasks.concat([{text:value,done:false}]);
+        dirty=true;
+    }
+    WidgetStore {
+        id: store
+        key: root.storageKey
+        onRestored: value => { root.tasks = value; root.dirty = false; }
+        onCommitted: value => root.dirty = JSON.stringify(value) !== JSON.stringify(root.tasks)
+    }
+    panelContent: [
+        Text {
+            id: taskSummary
+            width: parent.width
+            text: root.tasks.length ? root.remaining ? root.remaining + " things left to do" : "All done. Take a breath."
+                : "Make a little room for what matters."
+            color: Theme.colors.muted
+            font.family: root.effectiveFontFamily
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        },
+        Rectangle {
+            id: boardProgress
+            width: parent.width; height: 6
+            visible: root.taskStyle === "board"
+            radius: 3; color: root.skin.inset
+            Rectangle {
+                width: parent.width * (root.tasks.length ? 1 - root.remaining / root.tasks.length : 0)
+                Behavior on width { NumberAnimation { duration: Theme.motionDuration; easing.type: Easing.OutCubic } }
+                height: parent.height; radius: 3; color: Theme.colors.accent
+            }
+        },
+        ListView {
+            id: taskList
+            width: parent.width
+            // Reserve the header, summary, optional progress, entry and Save
+            // row before sizing the scrollable list. The board has one extra gap.
+            height: root.embedded ? Math.max(40, root.height - taskEntry.height - 96 - (root.taskStyle === "board" ? 20 : 0))
+                : Math.max(40,Math.min(180,root.panelHeight-36-40-taskSummary.height-taskEntry.height-footer.height
+                    -4*parent.spacing-(boardProgress.visible ? boardProgress.height+parent.spacing : 0)))
+            clip: true
+            spacing: root.taskDesign==="bare" || root.taskDesign==="ledger" ? 0
+                : root.taskDesign==="bubbles" || root.taskDesign==="timeline" ? 12 : 5
+            model: root.tasks
+            ScrollBar.vertical: ScrollBar {}
+            delegate: Rectangle {
+                id: task
+                required property var modelData
+                required property int index
+                x: root.taskDesign==="timeline" ? 14 : root.taskDesign==="bubbles" ? (index%2 ? 18 : 0) : 0
+                width: taskList.width-x-(root.taskDesign==="bubbles" && index%2===0 ? 18 : 0)
+                height: Math.max(root.taskStyle === "compact" ? 32 : root.taskStyle === "board" ? 52 : 42, taskText.implicitHeight + (root.taskStyle === "compact" ? 10 : 20))
+                radius: root.taskDesign==="pills" || root.taskDesign==="bubbles" ? height/2
+                    : ["block","ledger","terminal","outline"].includes(root.taskDesign) ? 0
+                    : root.taskStyle === "compact" ? Math.min(4,root.skin.radius) : root.skin.radius
+                color: ["bare","ledger","terminal","ghost","timeline"].includes(root.taskDesign) && !hover.hovered ? "transparent"
+                    : hover.hovered ? root.skin.soft : root.skin.inset
+                Behavior on color { ColorAnimation { duration: Theme.motionDuration } }
+                border.width: root.skin.borderWidth
+                border.color: root.skin.border
+                HoverHandler { id: hover }
+                Rectangle {
+                    anchors.left: parent.left; anchors.bottom: parent.bottom
+                    width: parent.width; height: 1
+                    visible: ["ledger","bare","terminal"].includes(root.taskDesign)
+                    color: Theme.alpha(Theme.colors.muted,.2)
+                }
+                Rectangle {
+                    x: -9; y: 0; width: 2; height: parent.height+taskList.spacing
+                    visible: root.taskDesign==="timeline"; color: Theme.alpha(Theme.colors.accent,.35)
+                }
+                AbstractButton {
+                    id: toggle
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 28
+                    Accessible.name: (task.modelData.done ? "Uncheck " : "Complete ") + task.modelData.text
+                    onClicked: root.updateTask(task.index, false)
+                    background: Rectangle {
+                        x: 4; y: 4; width: 20; height: 20
+                        radius: ["bubbles","pills","timeline"].includes(root.taskDesign) ? 10 : ["terminal","ledger","block"].includes(root.taskDesign) ? 0 : Math.min(7,root.skin.radius)
+                        color: task.modelData.done ? Theme.colors.accent : "transparent"
+                        border.width: task.modelData.done ? 0 : 1
+                        border.color: Theme.colors.muted
+                        WidgetSymbol {
+                            anchors.centerIn: parent
+                            width: 13; height: 13
+                            glyph: "check"
+                            ink: Theme.colors.background
+                            visible: task.modelData.done
+                        }
+                    }
+                }
+                Text {
+                    id: taskText
+                    x: 43
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, parent.width - 82)
+                    text: (root.taskDesign==="ledger" ? String(task.index+1).padStart(2,"0")+"  " : root.taskDesign==="terminal" ? "$ " : "")+task.modelData.text
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    color: task.modelData.done ? Theme.colors.muted : root.foreground
+                    font.family: root.effectiveFontFamily
+                    font.pixelSize: root.fontSize
+                    font.weight: root.effectiveFontWeight
+                    font.italic: root.italic
+                    font.letterSpacing: root.letterSpacing
+                    font.strikeout: task.modelData.done
+                }
+                WidgetIconButton {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 28
+                    glyph: "close"; hint: "Remove task"
+                    opacity: hover.hovered ? 1 : 0.35
+                    onClicked: root.updateTask(task.index, true)
+                }
+            }
+        },
+        Row {
+            id: taskEntry
+            width: parent.width
+            height: Math.max(38, input.implicitHeight, addButton.implicitHeight)
+            spacing: 8
+            TextField {
+                id: input
+                width: Math.max(40, parent.width - addButton.width - parent.spacing)
+                height: parent.height
+                placeholderText: "New task…"
+                Accessible.name: "New task"
+                color: root.foreground
+                font: root.textFont
+                placeholderTextColor: Theme.colors.muted
+                leftPadding: 12
+                background: Rectangle { color: root.skin.inset; radius: root.skin.radius; border.width: root.skin.borderWidth; border.color: root.skin.border }
+                maximumLength: 500
+                onAccepted: root.addTask()
+            }
+            WidgetButton {
+                id: addButton
+                appearanceName: root.appearanceName
+                text: "Add"
+                Accessible.name: "Add task"
+                font.family: root.effectiveFontFamily
+                height: parent.height
+                highlighted: true
+                enabled: input.text.trim().length > 0
+                onClicked: root.addTask()
+            }
+        },
+        Item {
+            id: footer
+            width: parent.width
+            height: Math.max(34,save.implicitHeight)
+            Text {
+                width: Math.max(0,actions.x-8)
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.dirty ? "Unsaved" : store.status
+                color: Theme.colors.muted
+                font.pixelSize: 11
+                font.family: root.effectiveFontFamily
+                elide: Text.ElideRight
+            }
+            Row {
+                id: actions
+                anchors.right: parent.right
+                spacing: 4
+                WidgetButton {
+                    text: "Undo"
+                    enabled: root.previousTasks!==null
+                    onClicked: root.undoTaskChange()
+                }
+                WidgetButton {
+                    text: "Clear done"
+                    enabled: root.remaining<root.tasks.length
+                    onClicked: root.clearFinished()
+                }
+                WidgetButton {
+                    id: save
+                    appearanceName: root.appearanceName
+                    text: "Save"
+                    Accessible.name: "Save tasks"
+                    font.family: root.effectiveFontFamily
+                    highlighted: true
+                    enabled: store.ready && store.writable
+                    onClicked: root.saveTasks()
+                }
+            }
+        }
+    ]
+}

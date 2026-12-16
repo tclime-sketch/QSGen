@@ -1,0 +1,33 @@
+.pragma library
+
+// Keep in step with intrinsic_motion.py. Animate each authored shape,
+// never a shared content wobble, added accent or a fabricated data value.
+function tempo(phase,pattern) {
+    if(pattern==="Soft bounce")return phase-.52*Math.sin(phase);
+    if(pattern==="Gentle sway")return phase+.32*Math.sin(phase*2);
+    if(pattern==="Surge")return phase+.88*(1-Math.cos(phase));
+    if(pattern==="Double step")return phase*2-.68*Math.sin(phase*2)+.32*Math.sin(phase);
+    return phase;
+}
+function pose(phase,pattern,strength) {
+    strength=Math.max(0,Math.min(1,strength));
+    phase=((phase%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+    const wave=(1-Math.cos(tempo(phase,pattern)))/2;
+    return {scale:1,x:0,y:0,rotation:0,morph:wave*strength};
+}
+function barPose(phase,strength,pattern) {
+    strength=Math.max(0,Math.min(1,strength));
+    phase=((phase%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+    phase=tempo(phase,pattern);
+    return {scale:1,y:0,rotation:0,tide:.5-.36*Math.cos(phase)*strength,bend:Math.sin(phase)*strength};
+}
+function shapePose(node,phase,strength,spinPhase,pattern) {
+    strength=Math.max(0,Math.min(1,strength));
+    const lobes=({bloom:6,clover:4,scallop:10,flower:8,sun:12})[node.shape] || 0;
+    const beat=tempo(phase-(node.delay || 0),pattern);
+    const x=Math.cos(beat),y=Math.sin(beat);
+    return {spin:lobes && strength>0 ? spinPhase===undefined ? phase/4 : spinPhase : 0,rotating:Boolean(lobes && strength>0),
+        morph:lobes ? 0 : (1-Math.cos(beat))*.5*strength,
+        glideX:(node.rhythm==="fold" ? y : node.rhythm==="cascade" ? -x : x)*strength,
+        glideY:(node.rhythm==="fold" ? -x : y)*strength};
+}

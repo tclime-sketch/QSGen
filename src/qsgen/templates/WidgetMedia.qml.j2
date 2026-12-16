@@ -1,0 +1,91 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Services.Mpris
+import "Playback.js" as Playback
+
+WidgetBase {
+    id: root
+    symbol: "media"
+    property int maxWidth: 260
+    property string preferredPlayer: ""
+    property bool showArtwork: true
+    property bool coverAccent: true
+    property string lyricsSource: "Off"
+    property string lyricFile: ""
+    property bool reading: false
+    readonly property bool canRead: lyricsSource!=="Off"
+    readonly property var lyrics: lyricLoader.item
+    function toggleLyrics() { if (canRead) reading=!reading; }
+    onCanReadChanged: if (!canRead) reading=false
+    Loader {
+        id: lyricLoader
+        visible: false
+        active: root.reading && root.canRead
+        sourceComponent: WidgetLyrics {
+            player: root.player
+            source: root.lyricsSource; filePath: root.lyricFile
+            fontSize: 24; showArtwork: false; showControls: false
+        }
+    }
+    readonly property var player: Playback.select(Mpris.players.values,preferredPlayer)
+    readonly property string albumCover: showArtwork && player
+        ? String(player.trackArtUrl || player.metadata?.["mpris:artUrl"] || "").trim() : ""
+    symbolSource: barItem ? albumCover : ""
+    // Sample the position while playing. MPRIS need not send position changes
+    // for every second, and a paused player may still receive a seek.
+    property real positionSeconds: -1
+    function syncPosition() { positionSeconds=player ? Number(player.position || 0) : -1; }
+    onPlayerChanged: syncPosition()
+    Connections {
+        target: root.player || null
+        ignoreUnknownSignals: true
+        function onPositionChanged() { root.syncPosition() }
+        function onIsPlayingChanged() { root.syncPosition() }
+        function onTrackChanged() { root.syncPosition() }
+    }
+    Timer { interval: 500; repeat: true; running: Boolean(root.player?.isPlaying); onTriggered: root.syncPosition() }
+    readonly property real progress: player?.length>0 ? Math.max(0,Math.min(1,positionSeconds/player.length)) : 0
+    sampleSymbol: coverAccent
+    property url sampledCover: ""
+    property real sampledHue: -1
+    onSymbolAccent: (image,hue)=>{ sampledCover=image; sampledHue=hue; }
+    readonly property url artworkUrl: albumCover
+    readonly property bool tinted: coverAccent && sampledHue>=0 && albumCover!=="" && sampledCover===artworkUrl
+    readonly property color tint: tinted ? Qt.hsla(sampledHue,.72,Theme.material.dark ? .76 : .34,1) : Theme.material.primary
+    text: lyrics ? lyrics.displayLine : player ? player.trackTitle || "Untitled track" : "No media"
+    lyricModel: lyrics
+    allowMetadata: Boolean(player)
+    metadataText: reading ? "LIVE LYRICS" : player?.trackArtist || "NOW PLAYING"
+    property alias largeControls: controls.large
+    trailingWidth: controls.implicitWidth
+    description: (player ? player.identity+" · " : "")+text
+        + (player ? "\n"+(player.trackArtist || "")+"  "+Playback.time(positionSeconds)+" / "+Playback.time(player.length) : "")
+        + (canRead ? "\nClick the cover or title to switch lyrics" : "")
+        + (Theme.playbackEnabled ? "" : "\nEnable music controls in QSGen preview properties.")
+    implicitWidth: Math.max(trailingWidth+symbolWidth+barInset*2+32,preferredWidth > 0 ? preferredWidth : maxWidth+barInset*2)
+    MouseArea {
+        enabled: root.barItem && root.canRead
+        anchors.fill: parent; anchors.rightMargin: root.trailingWidth + root.barInset
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: root.toggleLyrics()
+    }
+    Rectangle {
+        x: root.barInset+root.symbolWidth; y: parent.height-5
+        visible: root.barMetadata && root.player?.length>0
+        height: 2; width: Math.max(0,parent.width-x-root.trailingWidth-root.barInset)
+        radius: 1; color: Theme.alpha(root.foreground,.18)
+        Rectangle {
+            height: parent.height; width: parent.width*root.progress
+            radius: 1; color: root.tinted ? root.tint : root.foreground
+            Behavior on width { enabled: Theme.barMotionEnabled; NumberAnimation { duration: 360 } }
+        }
+    }
+    PlaybackControls {
+        id: controls
+        host: root
+        accent: root.tint
+        anchors.right: parent.right
+        anchors.rightMargin: root.barInset
+        anchors.verticalCenter: parent.verticalCenter
+    }
+}

@@ -1,0 +1,38 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+
+Item {
+    id: root
+    WidgetClock { id: clock; visible: false
+{% include "DesktopProps.j2" %}
+    }
+    SystemClock { id: time; precision: SystemClock.Minutes }
+    Row {
+        anchors.centerIn: parent
+        spacing: 10
+        Repeater {
+            model: [Qt.formatDateTime(time.date, "HH"), Qt.formatDateTime(time.date, "mm")]
+            delegate: Rectangle {
+                required property string modelData
+                width: (root.width - 10) / 2
+                height: root.height
+                radius: clock.skin.radius
+                color: clock.skin.inset
+                border.width: clock.skin.borderWidth
+                border.color: clock.skin.border
+                Text {
+                    anchors.fill: parent
+                    text: modelData
+                    color: clock.foreground
+                    font: clock.textFont
+                    fontSizeMode: Text.Fit
+                    minimumPixelSize: 8
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
+    }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: clock.openCalendar(root) }
+}

@@ -1,0 +1,190 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+QtObject {
+    property var activePopover: null
+    readonly property var clockDials: ({{ clock_dials | qml }})
+    readonly property var dialPalettes: ({{ dial_palettes | qml }})
+    readonly property var appearancePresets: ({{ appearance_presets | qml }})
+    readonly property var widgetFaces: ({{ widget_faces | qml }})
+    readonly property var contours: ({{ contours | qml }})
+    readonly property var material: ({{ material_tokens | qml }})
+    readonly property var paletteMaterial: ({{ palette_material_tokens | qml }})
+    // Original is accepted when reading old JSON, never a visual bypass.
+    readonly property bool expressive: true
+    property FontLoader expressiveTypeface: FontLoader { source: Qt.resolvedUrl("RobotoFlex.ttf") }
+    readonly property string expressiveFamily: expressiveTypeface.status===FontLoader.Ready ? expressiveTypeface.name : "Sans Serif"
+    readonly property bool customFont: {{ (project.font not in ("Sans Serif","Roboto Flex")) | qml }}
+    readonly property real spatialSpring: 3+materialMotion/20
+    readonly property real spatialDamping: .34-materialMotion*.001
+    readonly property int effectsDuration: expressiveMotion ? Math.round(motionDuration*.8) : 0
+    readonly property int materialRoundness: {{ project.materialRoundness }}
+    readonly property int materialMotion: {{ project.materialMotion }}
+    readonly property bool expressiveMotion: expressive && motionEnabled && materialMotion>0
+    readonly property bool ambientMotion: expressiveMotion && {{ project.materialAmbientMotion | qml }}
+    readonly property bool pulseDesktop: ambientMotion && {{ project.pulseDesktop | qml }}
+    readonly property bool pulseBar: barAmbientMotion && {{ project.pulseBar | qml }}
+    readonly property string pulseStyle: {{ project.pulseStyle | qml }}
+    readonly property real pulseIntensity: {{ project.pulseIntensity }}/100*(motion==="Calm" ? .55 : 1)
+    readonly property string ambientPattern: {{ motion_pattern | qml }}
+    readonly property int ambientStrength: {{ project.materialAmbientStrength }}
+    readonly property int ambientDuration: {{ project.materialAmbientDuration }}
+    readonly property int expressiveDuration: expressiveMotion ? Math.round(motionDuration*1.35) : 0
+    readonly property string barMaterialSurface: {{ project.barMaterialSurface | qml }}
+    readonly property string barMaterialShape: {{ project.barMaterialShape | qml }}
+    readonly property string barItemTreatment: {{ project.barItemTreatment | qml }}
+    readonly property string barEmphasis: {{ project.barEmphasis | qml }}
+    readonly property string barComposition: {{ project.barComposition | qml }}
+    readonly property var barDesign: ({{ bar_design | qml }})
+    readonly property var barMetrics: ({{ bar_geometry | qml }})
+    readonly property var barPaths: ({{ bar_paths | qml }})
+    readonly property var barRadii: ({{ bar_radii | qml }})
+    readonly property string barAccentEdge: {{ project.barAccentEdge | qml }}
+    readonly property int barAccentThickness: {{ project.barAccentThickness }}
+    readonly property string barClockPresentation: {{ project.barClockPresentation | qml }}
+    readonly property var barPetalPath: ({{ bar_petal_path | qml }})
+    readonly property var barPetalMorph: ({{ bar_petal_morph | qml }})
+    readonly property bool barModern: barComposition!=="Classic"
+    readonly property bool barGroupSurface: barMetrics.grouped
+    readonly property bool barFullSurface: barMetrics.plate
+    readonly property int barGroupInset: barMetrics.inset
+    readonly property int barHeaderHeight: barMetrics.header
+    readonly property bool barAmbientMotion: barMotionEnabled && ambientStrength>0 && {{ project.barAmbientMotion | qml }}
+    readonly property bool barMotionEnabled: expressiveMotion && {{ project.barMotion | qml }}
+    readonly property int barMotionDuration: barMotionEnabled ? expressiveDuration : 0
+    readonly property real barCorner: barMetrics.corner
+    readonly property int barItemPadding: barMetrics.itemPadding
+    readonly property string barSurfaceRole: ({Tonal:"surfaceContainer",Surface:"surface",Primary:"primaryContainer",Secondary:"secondaryContainer",Tertiary:"tertiaryContainer"})[barMaterialSurface]
+    readonly property color barContentColor: !expressive ? colors.foreground
+        : material[({Primary:"onPrimaryContainer",Secondary:"onSecondaryContainer",Tertiary:"onTertiaryContainer"})[barMaterialSurface] || "onSurface"]
+    function prominent(role) {
+        return role==="clock" && barEmphasis.includes("Clock") || role==="launcher" && barEmphasis.toLowerCase().includes("launcher");
+    }
+    function barZoneRole(zone) {
+        return barGroupSurface ? barDesign.roles[zone==="left" ? 0 : zone==="center" ? 1 : 2] : "base";
+    }
+    function barZoneColor(zone) {
+        const role=barZoneRole(zone);
+        return {{ project.barBackgroundColor | qml }} || role==="base" ? barColor : alpha(material[role],opacity);
+    }
+    function barZoneInk(zone) {
+        if({{ project.barBackgroundColor | qml }})return barColor.hslLightness>.5 ? "#171717" : "#ffffff";
+        const role=barZoneRole(zone);
+        return role==="base" ? barContentColor : material[({primaryContainer:"onPrimaryContainer",secondaryContainer:"onSecondaryContainer",tertiaryContainer:"onTertiaryContainer"})[role] || "onSurface"];
+    }
+    function barFilled(role,expanded) {
+        return expanded || barItemTreatment==="Filled" || prominent(role) && (!barModern || role==="launcher");
+    }
+    readonly property var itemRoles: ({{ item_roles | qml }})
+    function barItemColor(role,expanded,zone) {
+        if(expanded)return material.primary;
+        const pair=itemRoles[role];
+        return pair && pair[0] ? material[pair[0]] : "transparent";
+    }
+    function barItemInk(role,expanded,zone) {
+        if(expanded)return material.onPrimary;
+        const pair=itemRoles[role];
+        return pair && pair[0] ? material[pair[1]] : barZoneInk(zone || "left");
+    }
+    function barControlHeight(role) {
+        return role==="clock" ? barMetrics.clock : barMetrics.button;
+    }
+    function barItemCorner(role) {
+        return role==="clock" ? barRadii.clock : barRadii.button;
+    }
+    readonly property string screenName: {{ project.screenName | qml }}
+    readonly property var targetScreen: Quickshell.screens.find(s => s.name === screenName)
+        || Quickshell.screens[0] || null
+    // Hex colors use Qt's #AARRGGBB convention when an alpha channel is supplied.
+    readonly property var originalColors: ({
+        background: {{ project.colors.background | qml }},
+        foreground: {{ project.colors.foreground | qml }},
+        accent: {{ project.colors.accent | qml }},
+        muted: {{ project.colors.muted | qml }}
+    })
+    readonly property var colors: expressive ? ({
+        background:material.surface,foreground:material.onSurface,accent:material.primary,muted:material.onSurfaceVariant
+    }) : originalColors
+    readonly property string fontFamily: {{ project.font | qml }}==="Sans Serif" ? expressiveFamily : {{ project.font | qml }}
+    readonly property int fontSize: {{ project.fontSize }}
+    readonly property string motion: {{ project.motion | qml }}
+    readonly property bool motionEnabled: motion !== "Off"
+    readonly property int motionDuration: motionEnabled ? {{ project.motionDuration }} : 0
+    readonly property bool desktopHoverAccent: {{ project.desktopHoverAccent | qml }}
+    readonly property int desktopPadding: {{ project.desktopPadding }}
+    readonly property bool compactCards: {{ (project.desktopDensity == "Compact") | qml }}
+    readonly property real opacity: {{ project.opacity / 100 }}
+    readonly property int radius: {{ project.radius }}
+    readonly property int spacing: {{ project.spacing }}
+    readonly property int padding: {{ project.padding }}
+    readonly property string barStyle: {{ project.barStyle | qml }}
+    readonly property int barHeight: {{ project.height }}
+    readonly property string barPosition: {{ project.position | qml }}
+    readonly property int borderWidth: {{ project.borderWidth }}
+    readonly property int widgetPadding: {{ project.widgetPadding }}
+    readonly property int barWidthPercent: {{ project.barWidthPercent }}
+    readonly property string barAlignment: {{ project.barAlignment | qml }}
+    readonly property int barVerticalPadding: {{ project.barVerticalPadding }}
+    readonly property int barPillRadius: {{ project.barPillRadius }}
+    readonly property bool barHoverHighlights: {{ project.barHoverHighlights | qml }}
+    readonly property int desktopWidth: {{ project.desktopWidth }}
+    readonly property int desktopHeight: {{ project.desktopHeight }}
+    readonly property bool desktopAllowOverflow: {{ project.desktopAllowOverflow | qml }}
+    readonly property bool previewMode: {{ preview | qml }}
+    property bool playbackEnabled: !previewMode || {{ preview_playback | qml }}
+    property bool playbackRequested: false
+    function allowPlayback() {
+        if(!playbackEnabled)playbackRequested=true;
+        return playbackEnabled;
+    }
+    readonly property string dataDirectory: previewMode
+        ? decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, ""))
+        : (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share")
+            + "/qsgen/" + {{ project.name | qml }}
+    readonly property color panelColor: Qt.lighter(colors.background, 1.15)
+    function mix(a, b, weight) {
+        const x = Qt.color(a), y = Qt.color(b);
+        return Qt.rgba(x.r * (1-weight) + y.r * weight, x.g * (1-weight) + y.g * weight,
+            x.b * (1-weight) + y.b * weight, 1);
+    }
+    function alpha(value, opacity) {
+        const c = Qt.color(value);
+        return Qt.rgba(c.r, c.g, c.b, opacity);
+    }
+    function skin(name) {
+        if(expressive)return {foreground:material.onSurface,muted:material.onSurfaceVariant,accent:material.primary,
+            inset:material.surfaceContainerHigh,soft:material.secondaryContainer,radius:materialRoundness,
+            border:material.outlineVariant,borderWidth:0,weight:500,header:"badge",open:false};
+        const p = appearancePresets[name];
+        if (!p) return {foreground: colors.foreground, muted: colors.muted, accent: colors.accent,
+            inset: insetColor, soft: softAccent, radius: 12, border: "transparent", borderWidth: 0,
+            weight: 600, header: "badge", open: false};
+        const open = ["ghost", "outline", "square-outline", "terminal", "cut-corner", "editorial"].includes(name);
+        return {foreground: colors.foreground, muted: colors.muted, accent: colors.accent,
+            inset: open ? alpha(colors.accent, name === "ghost" ? 0.025 : 0.055)
+                : name === "borderless" ? mix(insetColor, colors.foreground, 0.04)
+                : ["glass", "frosted", "accent-outline"].includes(name) ? alpha(cardColor, 0.35)
+                : name === "accent" ? mix(cardColor, colors.accent, 0.16) : insetColor,
+            soft: open ? alpha(colors.accent, 0.1) : softAccent,
+            radius: p.insetRadius, border: name === "brutalist" ? colors.accent : open || name === "accent-outline" ? alpha(colors.accent, 0.25) : "transparent",
+            borderWidth: name === "brutalist" ? 2 : open && name !== "ghost" || name === "accent-outline" ? 1 : 0,
+            weight: p.weight, header: p.header, open: open};
+    }
+    readonly property bool light: Qt.color(colors.background).hslLightness > 0.6
+    readonly property color cardColor: expressive ? material.surfaceContainer : mix(colors.background, colors.accent, light ? 0.025 : 0.065)
+    readonly property color insetColor: expressive ? material.surfaceContainerHigh : mix(cardColor, light ? "#ffffff" : "#000000", light ? 0.48 : 0.15)
+    readonly property color softAccent: expressive ? material.secondaryContainer : mix(cardColor, colors.accent, light ? 0.16 : 0.18)
+    readonly property int cardRadius: {{ project.desktopRadius }}
+    readonly property string desktopStyle: {{ project.desktopStyle | qml }}
+    readonly property real cardOpacity: {{ project.desktopOpacity / 100 }}
+    readonly property color barOutlineColor: {{ project.barBorderColor | qml }} || outlineColor
+    readonly property color outlineColor: {
+        const c = Qt.color(colors.muted);
+        return Qt.rgba(c.r, c.g, c.b, 0.22);
+    }
+    readonly property color barColor: {
+        const c = Qt.color({{ project.barBackgroundColor | qml }} || (expressive ? material[barSurfaceRole] : colors.background));
+        return Qt.rgba(c.r, c.g, c.b, c.a * opacity);
+    }
+}

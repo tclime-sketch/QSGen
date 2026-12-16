@@ -1,0 +1,324 @@
+import QtQuick
+
+// Original renderer: a decorative projection of cava frequency levels, not
+// a literal PCM/phase oscilloscope and never a time-driven fake waveform.
+WidgetBase {
+    id: root
+    symbol: "visualizer"
+    property bool embedded: false
+    property string visualizerStyle: "classic"
+    property bool captureAudio: true
+    property int sensitivity: 100
+    property int lineWidth: 3
+    property string waveShape: "Preset"
+    property int smoothing: 55
+    property int decay: 72
+    property int bassBoost: 100
+    property int responseCurve: 85
+    property int waveHeight: 86
+    property int glow: 20
+    property int fillOpacity: 12
+    property string secondaryColor: ""
+    property bool fadeSilence: true
+    property bool reverseSpectrum: false
+    readonly property string effectiveShape: waveShape!=="Preset" ? waveShape.toLowerCase()
+        : waveFace ? waveFace.wave : visualizerStyle==="mirror" ? "mirror" : visualizerStyle==="dots" ? "dots" : "silk"
+    readonly property real energy: displayLevels.reduce((sum,v) => sum+v*v,0)/24
+    property var levels: Array(24).fill(0)
+    property var displayLevels: Array(24).fill(0)
+    property bool ready: false
+    property string status: "Install cava to show live audio"
+    readonly property var preset: Theme.appearancePresets[appearanceName] || null
+    readonly property var waveFace: Theme.widgetFaces.visualizer[appearanceName] || null
+    readonly property var patterns: {{ spectra | qml }}
+    readonly property var material: useThemeColors ? Theme.paletteMaterial : Theme.material
+    readonly property color waveInk: textColor || (Theme.expressive ? material.primary
+        : waveFace && !useThemeColors ? waveFace.accent : Theme.colors.accent)
+    readonly property real strokeWidth: lineWidth*(preset ? preset.weight/600 : 1)
+        +(preset ? preset.borderWidth*0.12 : 0)
+    readonly property real waveOpacity: preset ? 0.6+0.4*preset.opacity/100 : 1
+    showCaption: false
+    description: status
+    Accessible.name: "Audio spectrum wave"
+    Accessible.description: status
+    implicitWidth: preferredWidth>0 ? preferredWidth : 180
+    function acceptFrame(line) {
+        const values=Pulse.parse(line);
+        if(!values)return;
+        levels=values;
+        status="Live audio";
+    }
+    onLevelsChanged: {
+        if (!ready || !Theme.motionEnabled) displayLevels=levels.slice();
+        else if (!smoothing.running) smoothing.start();
+    }
+    onDisplayLevelsChanged: if (waveform) waveform.requestPaint()
+    onWaveInkChanged: if (waveform) waveform.requestPaint()
+    onStrokeWidthChanged: if (waveform) waveform.requestPaint()
+    onWaveOpacityChanged: if (waveform) waveform.requestPaint()
+    onSensitivityChanged: if (waveform) waveform.requestPaint()
+    onVisualizerStyleChanged: if (waveform) waveform.requestPaint()
+    onWaveShapeChanged: if (waveform) waveform.requestPaint()
+    onEffectiveShapeChanged: if (waveform) waveform.requestPaint()
+    onWaveHeightChanged: if (waveform) waveform.requestPaint()
+    onGlowChanged: if (waveform) waveform.requestPaint()
+    onFillOpacityChanged: if (waveform) waveform.requestPaint()
+    onSecondaryColorChanged: if (waveform) waveform.requestPaint()
+    onBassBoostChanged: if (waveform) waveform.requestPaint()
+    onResponseCurveChanged: if (waveform) waveform.requestPaint()
+    onFadeSilenceChanged: if (waveform) waveform.requestPaint()
+    onReverseSpectrumChanged: if (waveform) waveform.requestPaint()
+    onCaptureAudioChanged: if (!captureAudio) { levels=Array(24).fill(0); status="Audio capture off"; }
+    onStatusChanged: if (ready && status!=="Live audio" && status!=="Waiting for audio…")
+        console.log("QSGen visualizer: "+status)
+    Component.onCompleted: { ready=true; displayLevels=levels.slice(); }
+    Connections {
+        target: Theme
+        function onMotionEnabledChanged() {
+            if (!Theme.motionEnabled) { smoothing.stop(); root.displayLevels=root.levels.slice(); }
+        }
+    }
+    Timer {
+        id: smoothing
+        interval: 16; repeat: true
+        onTriggered: {
+            const next=root.displayLevels.map((value,i) => {
+                const rate=(root.levels[i]>value ? 100-root.smoothing : 100-root.decay)/100;
+                return value+(root.levels[i]-value)*(1-Math.pow(1-rate,16/33));
+            });
+            if (next.every((value,i) => Math.abs(root.levels[i]-value)<0.004)) {
+                root.displayLevels=root.levels.slice(); stop();
+            } else root.displayLevels=next;
+        }
+    }
+    PulseTap {
+        id: audio
+        spectrum: true
+        active: root.captureAudio && root.visible
+        onListeningChanged: if(listening){root.levels=Pulse.raw;root.status=Pulse.status;}
+    }
+    Connections {
+        target: Pulse
+        enabled: audio.listening
+        function onRawChanged(){root.levels=Pulse.raw;}
+        function onStatusChanged(){root.status=Pulse.status;}
+    }
+    Canvas {
+        id: waveform
+        objectName: "audio-wave"
+        anchors.fill: parent
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const c=getContext("2d"); c.reset(); c.clearRect(0,0,width,height);
+            const pad=Math.max(3,root.strokeWidth*(root.glow>0 ? 2 : 1)+2), middle=height/2;
+            const amplitude=Math.max(0,middle-pad)*root.waveHeight/100;
+            const count=root.displayLevels.length;
+            if (width<=pad*2 || height<=pad*2 || count<2) return;
+            if (root.fadeSilence && root.energy<0.000004) return;
+            let values=root.displayLevels.map((v,i) => Math.pow(Math.max(0,Math.min(1,
+                v*root.sensitivity/100*(i<6 ? root.bassBoost/100 : 1))),root.responseCurve/100));
+            if (root.reverseSpectrum) values.reverse();
+            const shape=root.effectiveShape;
+            function points(mirrored, sign) {
+                const result=[{x:pad,y:middle}];
+                for (let i=0;i<count;i++) result.push({
+                    x:pad+(i+1)*(width-pad*2)/(count+1),
+                    y:middle+(mirrored ? sign : i%2 ? -1 : 1)*values[i]*amplitude
+                });
+                result.push({x:width-pad,y:middle});
+                return result;
+            }
+            function curve(points,step) {
+                c.beginPath(); c.moveTo(points[0].x,points[0].y);
+                for (let i=0;i<points.length-1;i++) {
+                    const p0=points[Math.max(0,i-1)],p1=points[i],p2=points[i+1],p3=points[Math.min(points.length-1,i+2)];
+                    if (step) { c.lineTo((p1.x+p2.x)/2,p1.y); c.lineTo((p1.x+p2.x)/2,p2.y); c.lineTo(p2.x,p2.y); }
+                    else c.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,
+                        p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y);
+                }
+                const last=points[points.length-1]; c.lineTo(last.x,last.y);
+            }
+            const ink=Theme.alpha(root.waveInk,root.waveOpacity*root.waveInk.a);
+            const gradient=c.createLinearGradient(pad,0,width-pad,height);
+            gradient.addColorStop(0,ink);
+            gradient.addColorStop(1,root.secondaryColor || (root.textColor ? ink : Theme.alpha(root.material.tertiary,ink.a)));
+            function stroke() {
+                if (root.glow>0) {
+                    c.strokeStyle=Theme.alpha(root.waveInk,root.glow/100*0.16);
+                    c.lineWidth=root.strokeWidth*3.5; c.stroke();
+                    c.lineWidth=root.strokeWidth*2; c.stroke();
+                }
+                c.lineWidth=root.strokeWidth; c.strokeStyle=gradient; c.stroke();
+            }
+            c.lineWidth=root.strokeWidth; c.lineCap="round"; c.lineJoin="round";
+            c.strokeStyle=gradient;
+            const pattern=root.patterns[shape];
+            if(pattern){
+                const ry=Math.min(middle-pad,pattern.radial ? width/2-pad : middle);
+                const rx=pattern.radial ? ry : width/2-pad;
+                c.beginPath();
+                for(const path of pattern.paths){
+                    for(let i=1;i<path.length;i++){
+                        const p=path[i],v=values[p[0]]*root.waveHeight/100;
+                        const x=width/2+rx*(p[1]+p[3]*v), y=middle+ry*(p[2]+p[4]*v);
+                        if(i===1)c.moveTo(x,y);else c.lineTo(x,y);
+                    }
+                    if(path[0])c.closePath();
+                }
+                if(pattern.paths[0][0] && root.fillOpacity>0){
+                    c.fillStyle=Theme.alpha(root.waveInk,root.fillOpacity/100*ink.a);c.fill();
+                }
+                stroke();
+            } else if (shape==="petal-fan" || shape==="petals") {
+                // One rounded petal per adjacent pair of bins; the low end
+                // controls the first petal, never an independent idle clock.
+                const fan=shape==="petal-fan",radius=Math.max(0,Math.min(width,height)/2-pad);
+                for(let i=0;i<count;i+=2){
+                    const a=fan ? Math.PI*(.65+i/(count-2)*1.7) : Math.PI*(2*i/count-.5);
+                    const level=Math.max(values[i],values[i+1]);
+                    const tip=radius*(.29+level*.68), base=radius*(fan ? .33 : .20);
+                    c.save();c.translate(width/2,middle);c.rotate(a);
+                    c.beginPath();c.moveTo(base,0);
+                    if(fan)c.quadraticCurveTo(tip*.72,radius*.14,Math.max(base,tip),0);
+                    else {
+                        c.bezierCurveTo(tip*.64,-tip*.25,tip,-tip*.19,tip,0);
+                        c.bezierCurveTo(tip,tip*.19,tip*.64,tip*.25,base,0);
+                        c.closePath();
+                    }
+                    stroke();c.restore();
+                }
+            } else if (["comet","orbit-rings"].includes(shape)) {
+                const radius=Math.max(0,Math.min(width,height)/2-pad),copies=shape==="orbit-rings" ? 3 : 1;
+                for(let layer=0;layer<copies;layer++){
+                    c.beginPath();
+                    for(let i=0;i<=count*4;i++){
+                        const t=i/(count*4),k=Math.floor(t*count)%count,v=values[k];
+                        const a=(shape==="comet" ? t*Math.PI*1.65 : t*Math.PI*2)-Math.PI/2;
+                        const r=radius*(shape==="orbit-rings" ? .22+layer*.23+v*.17 : .34+t*.25+v*.30);
+                        const x=width/2+Math.cos(a)*r,y=height/2+Math.sin(a)*r;
+                        if(i)c.lineTo(x,y);else c.moveTo(x,y);
+                    }
+                    if(shape==="orbit-rings")c.closePath();
+                    stroke();
+                }
+            } else if(shape==="harp"){
+                // Pair adjacent real bins; 24 glowing strings merge into a
+                // filled slab at minimum size. Twelve remain distinct.
+                for(let i=0;i<count;i+=2){
+                    const value=Math.max(values[i],values[Math.min(i+1,count-1)]);
+                    const x=pad+(i+1)*(width-pad*2)/count,y=middle-value*amplitude;
+                    c.beginPath();c.moveTo(x,height-pad);c.bezierCurveTo(x-value*12,height*.62,x+value*12,y,x,y);stroke();
+                }
+            } else if(shape==="stair-mirror"){
+                curve(points(true,-1),true);stroke();curve(points(true,1),true);stroke();
+            } else if(shape==="envelope"){
+                const upper=points(true,-1),lower=points(true,1).map(p=>({x:p.x,y:middle+(p.y-middle)*.28})).reverse();
+                curve(upper);
+                for(const p of lower)c.lineTo(p.x,p.y);
+                c.closePath();c.fillStyle=Theme.alpha(root.waveInk,root.fillOpacity/100);c.fill();stroke();
+            } else if (["orbit","spiral","fan"].includes(shape)) {
+                const radius=Math.max(0,Math.min(width,height)/2-pad);
+                c.beginPath();
+                for (let i=0;i<=count*4;i++) {
+                    const t=i/(count*4)*count,index=Math.floor(t)%count,blend=t%1;
+                    const value=values[index]*(1-blend)+values[(index+1)%count]*blend;
+                    const progress=i/(count*4);
+                    const r=radius*(shape==="spiral" ? .12+progress*.45+value*.3 : .5+value*.45);
+                    const angle=shape==="fan" ? progress*Math.PI*1.6+Math.PI*.7 : progress*Math.PI*(shape==="spiral"?4:2)-Math.PI/2;
+                    const x=width/2+Math.cos(angle)*r,y=height/2+Math.sin(angle)*r;
+                    if(shape==="fan") {c.moveTo(width/2,height/2);c.lineTo(x,y);}
+                    else if (i===0)c.moveTo(x,y);else c.lineTo(x,y);
+                }
+                if(shape==="orbit")c.closePath(); stroke();
+            } else if (["beads","rail","led"].includes(shape)) {
+                c.fillStyle=gradient;
+                for(let i=0;i<count;i++){
+                    const x=pad+(i+.5)*(width-pad*2)/count;
+                    if(shape==="led") {
+                        for(let j=0;j<Math.ceil(values[i]*10);j++)
+                            c.fillRect(x-root.strokeWidth,middle-j*amplitude/10,root.strokeWidth*2,Math.max(1,amplitude/14));
+                    } else {
+                        const y=shape==="rail" ? middle : middle+Math.sin(i/count*Math.PI*2)*values[i]*amplitude;
+                        c.beginPath();c.arc(x,y,Math.max(1,root.strokeWidth*(.3+values[i]*1.3)),0,Math.PI*2);c.fill();
+                        if(shape==="rail"){c.beginPath();c.arc(x,height*.32,Math.max(1,root.strokeWidth*values[i]),0,Math.PI*2);c.fill();}
+                    }
+                }
+            } else if (["threads","cascade","double","braid","wing"].includes(shape)) {
+                const copies=shape==="threads" ? 5 : shape==="cascade" ? 4 : 2;
+                for(let j=0;j<copies;j++){
+                    const base=points(false,1).map((p,i)=>{
+                        let x=p.x,y=p.y;
+                        if(shape==="wing") { x=width/2+(j ? 1 : -1)*(p.x-pad)/2; y=middle-Math.abs(p.y-middle); }
+                        else if(shape==="cascade"){y=height*(j+1)/5-Math.abs(p.y-middle)*.29;}
+                        else if(shape==="braid"){y=middle+(j ? -1 : 1)*(p.y-middle);}
+                        else y=height*(j+1)/(copies+1)+(p.y-middle)/(copies+1);
+                        return {x:x,y:y};
+                    });
+                    curve(base);stroke();
+                }
+            } else if (["ridge","shore","saw","zigzag","scope","barcode"].includes(shape)) {
+                if(shape==="barcode") {
+                    c.beginPath();
+                    for(let i=0;i<count;i++){
+                        const x=pad+(i+.5)*(width-pad*2)/count;
+                        c.moveTo(x,height*.75);c.lineTo(x,height*.75-values[i]*amplitude*1.25);
+                    }
+                    stroke();
+                }else {
+                    const pts=points(true,-1).map((p,i)=>{
+                        const value=i>0 && i<=count ? values[i-1] : 0;
+                        return {x:p.x,y:shape==="zigzag" ? middle+(i%2 ? -1 : 1)*value*amplitude
+                            : shape==="shore" ? height*.6-value*amplitude*.85
+                            : shape==="scope" ? middle-value*amplitude*.45
+                            : height-pad-value*amplitude*(shape==="ridge"?1.5:1)};
+                    });
+                    if(shape==="saw" || shape==="zigzag"){
+                        c.beginPath();c.moveTo(pts[0].x,pts[0].y);
+                        for(let i=1;i<pts.length;i++){
+                            const p=pts[i];c.lineTo(p.x,p.y);
+                            if(shape==="saw" && i%3===0)c.lineTo(p.x,height-pad);
+                        }
+                    }
+                    else curve(pts);
+                    stroke();
+                    if(shape==="shore"){
+                        c.setLineDash([2,Math.max(6,root.strokeWidth*3)]);
+                        curve(pts.map(p=>({x:p.x,y:height*.64+(height*.60-p.y)*.65})));stroke();
+                    }
+                    if(shape==="scope"){c.beginPath();c.moveTo(pad,middle);c.lineTo(width-pad,middle);stroke();}
+                }
+            } else if (shape==="dots") {
+                c.fillStyle=gradient;
+                for (const point of points(false,1)) {
+                    c.beginPath(); c.arc(point.x,point.y,root.strokeWidth*0.85,0,Math.PI*2); c.fill();
+                }
+            } else if (shape==="mirror" || shape==="ribbon") {
+                if (shape==="ribbon" && root.fillOpacity>0) {
+                    const upper=points(true,-1),lower=points(true,1).reverse();
+                    curve(upper);
+                    for (const p of lower) c.lineTo(p.x,p.y);
+                    c.closePath(); c.fillStyle=Theme.alpha(root.waveInk,root.fillOpacity/100);c.fill();
+                }
+                if(shape==="ribbon"){
+                    for(const k of [-.85,-.28,.28,.85]){
+                        curve(points(false,1).map(p=>({x:p.x,y:middle+(p.y-middle)*k*.65+k*amplitude*.26})));stroke();
+                    }
+                }else{curve(points(true,-1));stroke();curve(points(true,1));stroke();}
+            } else if (shape==="spikes") {
+                c.beginPath();
+                for (let i=0;i<count;i++) {
+                    const x=pad+(i+.5)*(width-pad*2)/count;
+                    c.moveTo(x,middle-values[i]*amplitude);c.lineTo(x,middle+values[i]*amplitude);
+                }
+                stroke();
+            } else if (shape==="contour") {
+                for(const k of [.45,1.05,1.7]){
+                    curve(points(true,-1).map(p=>({x:p.x,y:height-pad-(middle-p.y)*k})));stroke();
+                }
+            } else {
+                curve(points(false,1),shape==="steps"); stroke();
+            }
+        }
+    }
+}

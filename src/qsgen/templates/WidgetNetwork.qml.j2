@@ -1,0 +1,30 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    actionPressed: clickArea.pressed
+    actionPosition: Qt.point(clickArea.mouseX,clickArea.mouseY)
+    symbol: "network"
+    property string settingsProgram: "nm-connection-editor"
+    property string connectionState: "—"
+    text: connectionState
+    Process {
+        id: reader
+        command: ["nmcli", "-t", "-f", "STATE", "general"]
+        environment: ({"LC_ALL": "C"})
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: root.connectionState = text.trim().startsWith("connected") ? "Online"
+                : text.trim() ? "Offline" : "—"
+        }
+    }
+    Timer { interval: 5000; running: true; repeat: true; onTriggered: if (!reader.running) reader.running = true }
+    MouseArea {
+        id: clickArea
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: if (root.settingsProgram) Quickshell.execDetached([root.settingsProgram])
+    }
+}

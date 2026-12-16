@@ -1,0 +1,113 @@
+import QtQuick
+import QtQuick.Controls
+
+WidgetPanel {
+    id: root
+    symbol: "notes"
+    property string initialText: ""
+    property bool autoSave: false
+    property string storageKey: "notes"
+    property string noteText: initialText
+    readonly property string paper: design.notes || "plain"
+    property bool dirty: false
+    readonly property bool canSave: store.ready && store.writable
+    readonly property string saveStatus: store.status
+    onNoteTextChanged: {
+        dirty = true;
+        if (autoSave && canSave) saveDelay.restart();
+    }
+    Timer { id: saveDelay; interval: 900; onTriggered: if (root.autoSave && root.dirty) root.saveNote() }
+    Component.onCompleted: dirty = false
+    panelTitle: "Quick notes"
+    panelWidth: 340
+    panelHeight: 360
+    text: "Notes"
+    function saveNote() { saveDelay.stop(); store.save(noteText); }
+    WidgetStore {
+        id: store
+        key: root.storageKey
+        onRestored: value => { root.noteText = value; root.dirty = false; }
+        onCommitted: value => root.dirty = value !== root.noteText
+    }
+    panelContent: [
+        ScrollView {
+            id: noteScroll
+            width: parent.width
+            height: root.embedded ? Math.max(50, root.height - 66) : 204
+            clip: true
+            background: Item {
+                Canvas {
+                    id: paperLines
+                    anchors.fill: parent
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: {
+                        const c=getContext("2d");c.reset();c.clearRect(0,0,width,height);
+                        const p=root.paper;
+                        c.strokeStyle=Theme.alpha(Theme.colors.accent,["grid","blueprint","technical"].includes(p)?.18:.12);c.lineWidth=1;
+                        if (["ruled","letter","receipt","terminal","folio","editorial"].includes(p))
+                            for(let y=24;y<height;y+=root.fontSize*1.65) {c.beginPath();c.moveTo(0,y);c.lineTo(width,y);c.stroke();}
+                        if (["grid","blueprint","technical","console"].includes(p))
+                            for(let x=6;x<width;x+=18)for(let y=8;y<height;y+=18)c.fillRect(x,y,1,1);
+                        if(["editorial","folio","sidebar","split","book"].includes(p)){
+                            c.beginPath();c.moveTo(width*.08,0);c.lineTo(width*.08,height);c.stroke();
+                        }
+                        if(p==="receipt"){for(let y=0;y<height;y+=12){c.beginPath();c.moveTo(width-12,y);c.lineTo(width-4,y);c.stroke();}}
+                    }
+                }
+                Rectangle {
+                    visible: ["island","capsule","glass","aurora","poster","block","split"].includes(root.paper)
+                    anchors.fill: parent; anchors.margins: 1
+                    radius: root.paper==="capsule" ? 30 : root.paper==="island" ? 24 : root.skin.radius
+                    color: Theme.alpha(Theme.colors.accent,root.paper==="poster" || root.paper==="block" ? .13 : .055)
+                }
+            }
+            TextArea {
+                id: editor
+                text: root.noteText
+                wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                placeholderText: "A little space for your thoughts…"
+                placeholderTextColor: Theme.colors.muted
+                color: root.foreground
+                font: root.textFont
+                topPadding: ["poem","letter","scrapbook"].includes(root.paper) ? 26 : root.design.primary ? Math.max(8,root.design.primary[1]*noteScroll.height*.35) : 8
+                bottomPadding: 8
+                leftPadding: ["editorial","folio","sidebar","split","book"].includes(root.paper) ? Math.min(24,noteScroll.width*.1) : ["island","capsule","poster","block"].includes(root.paper) ? 16 : 0
+                rightPadding: ["receipt","letter","poem"].includes(root.paper) ? 18 : 4
+                horizontalAlignment: ["letter","poem","capsule"].includes(root.paper) ? TextEdit.AlignHCenter : TextEdit.AlignLeft
+                selectionColor: Theme.colors.accent
+                selectedTextColor: Theme.colors.background
+                background: Rectangle { color: "transparent" }
+                onTextChanged: {
+                    if (root.noteText !== text) { root.noteText = text; root.dirty = true; }
+                }
+            }
+        },
+        Item {
+            width: parent.width
+            height: 38
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width - save.width - 10)
+                text: root.dirty ? "Unsaved changes" : store.status.startsWith("Saved") ? "Saved on this device" : store.status
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: Theme.colors.muted
+                font.family: root.effectiveFontFamily
+                font.pixelSize: 11
+            }
+            WidgetButton {
+                id: save
+                anchors.right: parent.right
+                text: "Save note"
+                appearanceName: root.appearanceName
+                font.family: root.effectiveFontFamily
+                highlighted: true
+                enabled: store.ready && store.writable
+                onClicked: root.saveNote()
+            }
+        }
+    ]
+}

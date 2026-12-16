@@ -1,0 +1,95 @@
+pragma Singleton
+import QtQuick
+import Quickshell.Io
+
+// One monitor per shell. Visualizers consume raw bins; decorations consume
+// envelopes, so their gain and release never change the spectrum widgets.
+QtObject {
+    id: bus
+    property int listeners: 0
+    property int reactive: 0
+    property string status: "Install cava to show live audio"
+    property var raw: Array(24).fill(0)
+    property var bands: null
+    property double lastFrame: 0
+    property double lastStep: 0
+    property double lastHit: 0
+    property real previousBass: 0
+    property real meanRise: 0
+    readonly property real gain: {{ project.pulseGain }}/100
+    readonly property int releaseMs: {{ project.pulseRelease }}
+    function parse(line) {
+        const parts=line.trim().replace(/;$/,"").split(";");
+        if(parts.length!==24 || parts.some(v=>!v.trim() || !Number.isFinite(Number(v))))return null;
+        return parts.map(v=>Math.max(0,Math.min(1,Number(v)/100)));
+    }
+    function acceptFrame(line) {
+        const levels=parse(line);
+        if(!levels)return;
+        lastFrame=Date.now();
+        status="Live audio";
+        if(!bands && !levels.some(v=>v>0) && !raw.some(v=>v>0)){
+            previousBass=0;meanRise=0;lastStep=0;return;
+        }
+        if(listeners>reactive || raw.some(v=>v>0))raw=levels;
+        if(reactive)advance(levels,lastFrame);
+    }
+    function advance(levels,now) {
+        const dt=Math.max(1,Math.min(250,lastStep ? now-lastStep : 25));
+        lastStep=now;
+        const old=bands;
+        const attack=Math.exp(-dt/28),release=Math.exp(-dt/releaseMs);
+        const bins=levels.map((v,i)=>{
+            const target=Math.min(1,Math.max(0,v-.015)*gain),prev=old ? old.bins[i] : 0;
+            const next=target+(prev-target)*(target>prev ? attack : release);
+            return next<.005 ? 0 : next;
+        });
+        function power(begin,end) {
+            let sum=0;
+            for(let i=begin;i<end;i++)sum+=bins[i]*bins[i];
+            return Math.min(1,1.55*Math.sqrt(sum/(end-begin)));
+        }
+        const low=power(0,7),mid=power(7,16),high=power(16,24);
+        // Detect onsets before smoothing/clipping so long visual tails don't
+        // swallow the next kick. The threshold tracks recent positive changes.
+        let energy=0;
+        for(let i=0;i<7;i++)energy+=levels[i]*levels[i];
+        const bass=Math.sqrt(energy/7),rise=Math.max(0,bass-previousBass);
+        previousBass=bass;
+        let hit=old ? old.Beat*Math.exp(-dt/(releaseMs*.65)) : 0;
+        if(rise>meanRise*1.35+.095/gain && bass*gain>.105 && now-lastHit>145){
+            hit=Math.min(1,.42+rise*gain*2.7);lastHit=now;
+        }
+        meanRise+=(rise-meanRise)*(1-Math.exp(-dt/340));
+        if(hit<.005)hit=0;
+        bands=hit || bins.some(v=>v>0) ? {
+            bins:bins,Bass:low,Mids:mid,Treble:high,Beat:hit,
+            "Full mix":Math.min(1,Math.max(low,mid,high)*.78+(low+mid+high)*.12+hit*.18)
+        } : null;
+    }
+    function reset() {
+        raw=Array(24).fill(0);bands=null;previousBass=0;meanRise=0;lastStep=0;lastHit=0;lastFrame=0;
+    }
+    onReactiveChanged: if(!reactive){bands=null;previousBass=0;meanRise=0;lastStep=0;lastHit=0;}
+    property Timer watchdog: Timer {
+        running: bus.listeners>0 && (bus.bands!==null || bus.raw.some(v=>v>0))
+        repeat: true; interval: 100
+        onTriggered: {
+            const now=Date.now();
+            if(now-bus.lastFrame<200)return;
+            if(bus.raw.some(v=>v>0))bus.raw=Array(24).fill(0);
+            if(bus.bands)bus.advance(Array(24).fill(0),now);
+        }
+    }
+    property Process monitor: Process {
+        running: bus.listeners>0
+        command: ["cava","-p",decodeURIComponent(Qt.resolvedUrl("cava.conf").toString().replace(/^file:\/\//,""))]
+        onStarted: bus.status="Waiting for audio…"
+        onExited: {
+            bus.reset();
+            bus.status="Audio stopped · check cava/input backend";
+            if(bus.listeners)console.warn("QSGen Pulse: "+bus.status);
+        }
+        stdout: SplitParser { onRead: data => bus.acceptFrame(data) }
+    }
+}

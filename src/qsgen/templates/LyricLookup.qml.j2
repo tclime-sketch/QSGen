@@ -1,0 +1,159 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import QtQuick
+
+// One in-memory request per recording. A reader can leave without aborting
+// the other readers' work. Timing, player selection and styling stay local.
+QtObject {
+    id: service
+    property var pending: ({})
+    property var cache: ({})
+    property double blockedUntil: 0
+
+    function subscribe(reader) {
+        const key=reader.lookupKey;
+        const hit=cache[key];
+        if(hit && hit.expires>Date.now()) {
+            reader.receiveLyrics(key,hit.record,hit.message);
+            return;
+        }
+        let job=pending[key];
+        if(!job) {
+            job=factory.createObject(service,{key,track:JSON.parse(reader.songKey),
+                base:reader.apiBase,automatic:reader.source==="Auto (LRCLIB)"});
+            pending[key]=job;
+        }
+        job.readers.push(reader);
+        reader.ticket=job;
+        reader.status=job.message;
+        if(job.readers.length===1)job.start();
+    }
+    function unsubscribe(reader) {
+        const job=reader.ticket;
+        if(!job)return;
+        reader.ticket=null;
+        job.readers=job.readers.filter(r=>r && r!==reader);
+        if(!job.readers.length)job.close();
+    }
+    function clean(value) {
+        return String(value || "").replace(/\s*[\[(][^\])]*\b(official|video|audio|lyrics?|visuali[sz]er|4k|hd|feat|ft)\b[^\])]*[\])]/gi,"")
+            .replace(/\s+(feat|ft)\.?\s+.*$/i,"").trim();
+    }
+    function normalize(value) {
+        return clean(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s()[\]{}.,!?'"’:_–—-]+/g,"");
+    }
+    function searchNames(artist,title,album) {
+        const pieces=!album && /^(.+?)\s+[-–—]\s+(.+)$/.exec(title);
+        return pieces ? [pieces[1].trim(),clean(pieces[2])]
+            : [artist.replace(/(\s*-\s*Topic|\s*VEVO)$/i,"").trim(),clean(title)];
+    }
+    function bestMatch(records,artist,title,album,length) {
+        let best=null, score=-Infinity;
+        for(const record of records) {
+            if(!record || !(record.syncedLyrics || record.plainLyrics)
+               || normalize(record.trackName)!==normalize(title)
+               || (artist && normalize(record.artistName)!==normalize(artist)))continue;
+            const delta=length>0 ? Math.abs(Number(record.duration || 0)-length) : 0;
+            if(!Number.isFinite(delta) || delta>(artist ? 8 : 5) || (!artist && !length))continue;
+            const rank=(record.syncedLyrics ? 20 : 0)+(album && normalize(record.albumName)===normalize(album) ? 5 : 0)-delta;
+            if(rank>score){best=record;score=rank;}
+        }
+        return best;
+    }
+    property Component factory: Component {
+        QtObject {
+            id: job
+            required property string key
+            required property var track
+            required property string base
+            required property bool automatic
+            property var readers: []
+            property var request: null
+            property int retries: 0
+            property bool search: !track[0]
+            property string message: "Looking up lyrics…"
+            property Timer delay: Timer { onTriggered: job.start() }
+            property Timer timeout: Timer {
+                interval: 8000
+                onTriggered: { job.cancel(); job.retry("Lyrics request timed out"); }
+            }
+            function cancel() {
+                const xhr=request;
+                request=null;
+                timeout.stop();
+                if(xhr)xhr.abort();
+            }
+            function close() {
+                delete service.pending[key];
+                delay.stop(); cancel(); destroy();
+            }
+            function finish(record,reason="",ttl=0) {
+                if(ttl) {
+                    const keys=Object.keys(service.cache);
+                    if(keys.length>=32)delete service.cache[keys[0]];
+                    service.cache[key]={record,message:reason,expires:Date.now()+ttl};
+                }
+                for(const reader of readers) {
+                    if(!reader || reader.ticket!==job)continue;
+                    reader.ticket=null;
+                    reader.receiveLyrics(key,record,reason);
+                }
+                close();
+            }
+            function wait(ms,reason) {
+                message=reason;
+                for(const reader of readers)if(reader)reader.status=reason;
+                delay.interval=Math.max(1,Math.min(2147483647,ms));
+                delay.restart();
+            }
+            function retry(reason) {
+                if(retries>=3){finish(null,reason);return;}
+                retries++;
+                wait(Math.max(1000*2**(retries-1),service.blockedUntil-Date.now()),reason+" · retrying");
+            }
+            function start() {
+                const remaining=service.blockedUntil-Date.now();
+                if(remaining>0){wait(remaining,"Lyrics service busy · waiting to retry");return;}
+                const [artist,title,album,length]=track;
+                const names=search ? service.searchNames(artist,title,album) : [artist,title];
+                let url=base+(search ? "/api/search?" : "/api/get?")
+                    +(names[0] ? "artist_name="+encodeURIComponent(names[0])+"&" : "")
+                    +"track_name="+encodeURIComponent(names[1]);
+                if(!search)url+=(album ? "&album_name="+encodeURIComponent(album) : "")
+                    +(length>=1 && length<=3600 ? "&duration="+length : "");
+                const xhr=new XMLHttpRequest();
+                request=xhr;
+                xhr.open("GET",url);
+                xhr.setRequestHeader("X-User-Agent","QSGen/{{ version }} (Quickshell desktop lyrics)");
+                xhr.onreadystatechange=function() {
+                    if(job.request!==xhr || xhr.readyState!==XMLHttpRequest.DONE)return;
+                    job.timeout.stop(); job.request=null;
+                    if(xhr.status===429 || xhr.status===503) {
+                        const raw=xhr.getResponseHeader("Retry-After") || "";
+                        const ms=raw && Number.isFinite(Number(raw)) ? Number(raw)*1000 : Date.parse(raw)-Date.now() || 60000;
+                        service.blockedUntil=Math.max(service.blockedUntil,Date.now()+Math.max(1000,ms)+120);
+                        job.retry("Lyrics service busy"); return;
+                    }
+                    if(!xhr.status || xhr.status>=500) {job.retry("Lyrics unavailable · offline");return;}
+                    let record=null;
+                    if(xhr.status===200) {
+                        try {
+                            if(!(xhr.getResponseHeader("Content-Type") || "").toLowerCase().includes("json")
+                               || xhr.responseText.length>2000000)throw new Error("Invalid response");
+                            const data=JSON.parse(xhr.responseText);
+                            record=job.search ? service.bestMatch(Array.isArray(data) ? data : [],names[0],names[1],album,length) : data;
+                        } catch(error) {job.finish(null,"Invalid lyrics response");return;}
+                    }
+                    if(record && (record.instrumental || record.syncedLyrics || record.plainLyrics)) {
+                        job.finish(record,"",3600000);
+                    } else if(job.automatic && !job.search && [200,404].includes(xhr.status)) {
+                        job.search=true;
+                        job.wait(300,"Searching for lyrics…");
+                    } else job.finish(null,"No lyrics available",300000);
+                };
+                timeout.start();
+                xhr.send();
+            }
+        }
+    }
+}

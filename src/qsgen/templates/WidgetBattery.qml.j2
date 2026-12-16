@@ -1,0 +1,15 @@
+import QtQuick
+import Quickshell.Services.UPower
+
+WidgetBase {
+    readonly property var battery: UPower.displayDevice
+    readonly property bool laptop: Boolean(battery && battery.isLaptopBattery)
+    readonly property real eta: !laptop ? 0 : symbol==="charging" ? battery.timeToFull : battery.timeToEmpty
+    readonly property string estimate: !laptop ? "Plugged in" : battery.percentage>=.995 ? "Full"
+        : eta>0 ? Math.floor(eta/3600)+"h "+Math.floor(eta/60)%60+"m "+(symbol==="charging" ? "to full" : "left") : "No estimate"
+    description: text+" · "+estimate
+    symbol: battery && battery.state === UPowerDeviceState.Charging ? "charging" : "battery"
+    text: battery && battery.isLaptopBattery
+        ? Math.round(battery.percentage * 100) + "%"
+        : "AC"
+}

@@ -1,0 +1,100 @@
+import QtQuick
+import Quickshell
+
+WidgetBase {
+    id: root
+    symbol: "clock"
+    property string format: "HH:mm"
+    property string dialDisplay: "Automatic"
+    property string dialTheme: "Material"
+    property string dialFinish: "Enamel"
+    property string dialHands: "Capsule"
+    property string dialMarkers: "Signature"
+    property string dialMotion: "Clockwise"
+    property string dialPace: "Standard"
+    property string dialSeconds: "Sweep"
+    property string dialDate: "Day & date"
+    property real petalPhase: 0
+    fontWeight: Font.DemiBold
+    keyboardAction: true
+    panelExpanded: calendar.panelOpen
+    onKeyboardTriggered: root.openCalendar()
+    actionPressed: clickArea.pressed
+    actionPosition: Qt.point(clickArea.mouseX,clickArea.mouseY)
+    description: "Click for calendar"
+    text: Qt.formatDateTime(clock.date, format)
+    readonly property bool richClock: barItem && Theme.barClockPresentation!=="Inline" && height>=36
+        && (!preferredWidth || preferredWidth>=barInset*2+46)
+    showCaption: !richClock
+    implicitWidth: preferredWidth>0 ? preferredWidth : richClock ? Math.max(Theme.barClockPresentation==="Orbit" ? 160 : 118,richTime.implicitWidth+barInset*2+(Theme.barClockPresentation==="Orbit" ? 38 : 0)) : captionMetrics.advanceWidth((showIcon && icon ? icon+" " : "")+text)+symbolWidth+barInset*2
+    FontMetrics { id: captionMetrics; font: root.textFont }
+    Item {
+        anchors.fill: parent; visible: root.richClock
+        Item {
+            id: orbit
+            visible: Theme.barClockPresentation==="Orbit" && parent.width>=root.barInset*2+width+50
+            x: root.barInset; anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(40,parent.height-8); height: width
+            FaceDrawing {
+                anchors.fill: parent
+                definition: ({type:"form",shape:"flower",circle:true,path:Theme.barPetalPath,morphPath:Theme.barPetalMorph})
+                paper: Theme.alpha(root.foreground,.18)
+                rotationPhase: root.petalPhase
+                motionStrength: Theme.barAmbientMotion ? Theme.ambientStrength/100 : 0
+            }
+            WidgetSymbol { anchors.centerIn: parent; width: 17; height: 17; glyph: "clock"; ink: root.foreground }
+        }
+        Column {
+            x: root.barInset+(orbit.visible ? orbit.width+5 : 0)
+            width: Math.max(0,parent.width-x-root.barInset)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 1
+            Item {
+                id: timeBox
+                width: parent.width; height: Math.max(19,root.height*.43)
+                readonly property bool rolling: root.richClock && /^\d{1,2}:\d\d(:\d\d)?$/.test(root.text)
+                Text {
+                    id: richTime
+                    visible: !timeBox.rolling
+                    anchors.fill: parent
+                    text: root.text; textFormat: Text.PlainText
+                    font.family: root.effectiveFontFamily; font.pixelSize: root.fontSize+6
+                    font.weight: root.effectiveFontWeight; font.italic: root.italic; font.letterSpacing: root.letterSpacing
+                    color: root.foreground; fontSizeMode: Text.Fit; minimumPixelSize: 9
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                }
+                Loader {
+                    anchors.fill: parent
+                    active: timeBox.rolling
+                    sourceComponent: RollingTime {
+                        value: root.text; typeface: richTime.font
+                        ink: root.foreground; accent: root.foreground
+                        motion: Theme.barMotionEnabled; duration: Theme.barMotionDuration
+                    }
+                }
+            }
+            Text {
+                width: parent.width; height: 12
+                text: Qt.formatDate(clock.date,"ddd · d MMM"); textFormat: Text.PlainText
+                font.family: root.effectiveFontFamily; font.pixelSize: 9; font.weight: 500
+                color: root.foreground; opacity: .72
+                horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            }
+        }
+    }
+    SystemClock {
+        id: clock
+        precision: SystemClock.Seconds
+    }
+    WidgetCalendar { id: calendar; visible: false; popupAnchor: root }
+    function openCalendar(item) {
+        calendar.popupAnchor = item || root;
+        calendar.panelOpen = !calendar.panelOpen;
+    }
+    MouseArea {
+        id: clickArea
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.openCalendar()
+    }
+}

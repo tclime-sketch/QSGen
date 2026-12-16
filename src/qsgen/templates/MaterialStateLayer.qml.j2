@@ -1,0 +1,115 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import "PulsePaint.js" as PulsePaint
+import "BarPath.js" as BarPath
+
+// Passive visual feedback. Never consumes input or runs an action.
+Item {
+    id: state
+    property bool hovered: false
+    property bool pressed: false
+    property bool focused: false
+    property bool selected: false
+    property bool motionEnabled: Theme.expressiveMotion
+    property color ink: Theme.material.primary
+    property real corner: height/2
+    property var corners: [corner,corner,corner,corner]
+    property var vertices: []
+    property bool sheen: false
+    property real pressX: width/2
+    property real pressY: height/2
+    property real ripple: 1
+    property real rippleAlpha: 0
+    property var flow: null
+    property real pulse: 0
+    property int pulseOffset: 0
+    property string flowStyle: "wave"
+    readonly property int duration: motionEnabled ? Theme.expressiveDuration : 0
+    Rectangle {
+        visible: !state.vertices.length
+        anchors.fill: parent; radius: state.corner; color: state.ink
+        topLeftRadius: state.corners[0]; topRightRadius: state.corners[1]
+        bottomRightRadius: state.corners[2]; bottomLeftRadius: state.corners[3]
+        opacity: state.pressed ? .16 : state.hovered || state.focused ? .08 : state.selected ? .1 : 0
+        Behavior on opacity { NumberAnimation { duration: state.duration } }
+    }
+    Rectangle {
+        visible: !state.vertices.length
+        anchors.fill: parent; anchors.margins: -2
+        radius: state.corner+2; color: "transparent"
+        topLeftRadius: state.corners[0]+2; topRightRadius: state.corners[1]+2
+        bottomRightRadius: state.corners[2]+2; bottomLeftRadius: state.corners[3]+2
+        border.width: state.focused ? 2 : 0; border.color: state.ink
+    }
+    Loader {
+        anchors.fill: parent
+        active: state.vertices.length>0
+        sourceComponent: BarSurface {
+            vertices: state.vertices
+            fill: Theme.alpha(state.ink,state.pressed ? .16 : state.hovered || state.focused ? .08 : state.selected ? .1 : 0)
+            stroke: state.focused ? 2 : 0; outline: state.ink
+        }
+    }
+    onPressedChanged: {
+        if(pressed && motionEnabled){wave.stop();ripple=0;rippleAlpha=.16;wave.start();}
+    }
+    onMotionEnabledChanged: if(!motionEnabled){wave.stop();ripple=1;rippleAlpha=0;}
+    ParallelAnimation {
+        id: wave
+        NumberAnimation { target: state; property: "ripple"; to: 1; duration: state.duration*1.6; easing.type: Easing.OutCubic }
+        NumberAnimation { target: state; property: "rippleAlpha"; to: 0; duration: state.duration*1.6; easing.type: Easing.InCubic }
+    }
+    Canvas {
+        id: splash; anchors.fill: parent
+        visible: state.flow!==null || state.rippleAlpha>0 || state.pulse>0
+        property var spectrum: state.pulse>0 ? Pulse.bands?.bins : null
+        onSpectrumChanged: requestPaint()
+        onVisibleChanged: if(visible)requestPaint()
+        Connections {
+            target: state
+            function onFlowChanged(){splash.requestPaint();}
+            function onPulseChanged(){splash.requestPaint();}
+            function onInkChanged(){splash.requestPaint();}
+            function onRippleChanged(){splash.requestPaint();}
+            function onRippleAlphaChanged(){splash.requestPaint();}
+        }
+        onPaint: {
+            const c=getContext("2d");c.reset();c.clearRect(0,0,width,height);
+            BarPath.trace(c,width,height,state.corners,state.vertices,Theme.barMetrics.depth);
+            c.clip();
+            c.fillStyle=state.ink;
+            if(state.flow && state.sheen){
+                c.save();
+                const x=width*state.flow.tide;
+                const glow=c.createLinearGradient(x-width*.4,0,x+width*.4,0);
+                glow.addColorStop(0,Theme.alpha(state.ink,0));
+                glow.addColorStop(.5,Theme.alpha(state.ink,.065));
+                glow.addColorStop(1,Theme.alpha(state.ink,0));
+                c.fillStyle=glow;
+                c.fillRect(0,0,width,height);
+                c.restore();
+            } else if(state.flow){
+                c.save();
+                const rise=state.flowStyle==="rise",split=state.flowStyle==="split",fold=state.flowStyle==="fold";
+                const w=rise ? height : split ? width/2 : width,h=rise ? width : height;
+                if(rise){c.translate(0,height);c.rotate(-Math.PI/2);}
+                const x=w*state.flow.tide,d=Math.min(w*.24,h*.72),b=fold ? d : state.flow.bend*d;
+                for(let side=0;side<(split ? 2 : 1);side++){
+                    if(side){c.translate(width,0);c.scale(-1,1);}
+                    for(const offset of [d*.45,0]){
+                        c.globalAlpha=offset ? .024 : .055;
+                        c.beginPath();c.moveTo(0,0);c.lineTo(x+offset-b*.4,0);
+                        if(fold)c.lineTo(x+offset+b*.4,h);
+                        else c.bezierCurveTo(x+offset+d,h*.28,x+offset-d,h*.72,x+offset+b*.4,h);
+                        c.lineTo(0,h);c.closePath();c.fill();
+                    }
+                }
+                c.restore();
+            }
+            PulsePaint.wash(c,width,height,Theme.pulseStyle,state.pulse,spectrum,state.ink,state.pulseOffset);
+            if(!state.rippleAlpha)return;
+            c.globalAlpha=state.rippleAlpha;
+            c.beginPath();c.arc(state.pressX,state.pressY,Math.hypot(width,height)*state.ripple,0,Math.PI*2);c.fill();
+        }
+    }
+}

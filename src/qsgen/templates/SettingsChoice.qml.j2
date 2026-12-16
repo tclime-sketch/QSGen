@@ -1,0 +1,49 @@
+import QtQuick
+import QtQuick.Controls as Controls
+
+Controls.ComboBox {
+    id: picker
+    property var choices: []
+    property var labels: choices
+    property string current: ""
+    property string prompt: "Choose…"
+    signal chosen(string value)
+    model: labels
+    currentIndex: choices.indexOf(current)
+    displayText: currentIndex < 0 ? (current || prompt) : labels[currentIndex]
+    onActivated: i => chosen(choices[i])
+    width: 238; height: 40
+    leftPadding: 16; rightPadding: 32
+    background: Rectangle {
+        radius: 20; color: picker.hovered ? M3.surfaceHighest : M3.surfaceHigh
+        border.color: picker.visualFocus ? M3.primary : M3.outlineVariant
+    }
+    contentItem: T {
+        text: picker.displayText; font.pixelSize: 13; color: M3.ink
+        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+    }
+    indicator: T { text: "▾"; color: M3.primary; x: picker.width - 24; anchors.verticalCenter: parent.verticalCenter }
+    delegate: Controls.ItemDelegate {
+        required property int index
+        required property string modelData
+        width: picker.width; height: 38
+        contentItem: T {
+            text: modelData; elide: Text.ElideRight; font.pixelSize: 13
+            color: index === picker.currentIndex ? M3.primary : M3.ink
+        }
+        background: Rectangle {
+            radius: 14; color: parent.hovered || picker.highlightedIndex === parent.index ? M3.surfaceHighest : "transparent"
+        }
+    }
+    popup: Controls.Popup {
+        y: picker.height + 4; width: picker.width + 12
+        implicitHeight: Math.min(290, list.contentHeight + 12)
+        padding: 6; margins: 12
+        background: Rectangle { radius: 18; color: M3.surfaceHigh; border.color: M3.outlineVariant }
+        contentItem: ListView {
+            id: list; clip: true
+            model: picker.delegateModel; currentIndex: picker.highlightedIndex
+            Controls.ScrollIndicator.vertical: Controls.ScrollIndicator {}
+        }
+    }
+}

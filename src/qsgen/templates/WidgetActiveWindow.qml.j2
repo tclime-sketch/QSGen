@@ -1,0 +1,26 @@
+import QtQuick
+{% if project.compositor == "Hyprland" %}
+import Quickshell.Hyprland
+{% else %}
+import Quickshell.Wayland
+{% endif %}
+
+WidgetBase {
+    id: root
+    symbol: "activeWindow"
+    property int maxWidth: 240
+    implicitWidth: preferredWidth > 0 ? preferredWidth : Math.min(maxWidth,Math.max(barMetadata ? 104 : 0,titleMeasure.implicitWidth + symbolWidth))+barInset*2
+{% if project.compositor == "Hyprland" %}
+    text: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : "Desktop"
+{% else %}
+    // Requires the compositor's foreign-toplevel protocol.
+    text: ToplevelManager.activeToplevel ? ToplevelManager.activeToplevel.title : "Desktop"
+{% endif %}
+    Text {
+        id: titleMeasure
+        visible: false
+        text: (root.showIcon && root.icon ? root.icon + " " : "") + root.text
+        textFormat: Text.PlainText
+        font: root.textFont
+    }
+}

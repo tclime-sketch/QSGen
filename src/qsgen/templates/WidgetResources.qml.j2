@@ -1,0 +1,73 @@
+import QtQuick
+import Quickshell.Io
+
+WidgetBase {
+    id: root
+    symbol: "resources"
+    property int interval: 2
+    property real previousTotal: 0
+    property real previousIdle: 0
+    property real previousBytes: 0
+    property real previousSent: 0
+    property var cpuHistory: []
+    property var ramHistory: []
+    property string upload: "—"
+    property string memoryUsage: ""
+    description: "CPU "+cpu+" · RAM "+ram+" "+memoryUsage+"\n↓ "+network+"    ↑ "+upload
+    property real previousTime: 0
+    property string cpu: "—"
+    property string ram: "—"
+    property string network: "—"
+    text: "CPU " + cpu + " RAM " + ram + " ↓ " + network
+
+    function acceptCpu(source) {
+        const values = source.split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
+        if (values.length < 4 || !values.every(Number.isFinite)) return;
+        // guest/guest_nice are already included in user/nice.
+        const total = values.slice(0, 8).reduce((a, b) => a + b, 0);
+        const idle = values[3] + (values[4] || 0);
+        if (previousTotal && total > previousTotal && idle >= previousIdle)
+            cpu = Math.round(Math.max(0, Math.min(100,
+                100 * (1 - (idle - previousIdle) / (total - previousTotal))))) + "%";
+        else cpu = "—";
+        if (cpu !== "—") cpuHistory = cpuHistory.slice(-29).concat([parseFloat(cpu)/100]);
+        previousTotal = total;
+        previousIdle = idle;
+    }
+    function acceptMemory(source) {
+        const total = /MemTotal:\s+(\d+)/.exec(source);
+        const available = /MemAvailable:\s+(\d+)/.exec(source);
+        if (total && available && Number(total[1]) > 0) {
+            ram = Math.round(Math.max(0, Math.min(100,
+                100 * (1 - Number(available[1]) / Number(total[1]))))) + "%";
+            ramHistory = ramHistory.slice(-29).concat([parseFloat(ram)/100]);
+            memoryUsage = ((total[1]-available[1])/1048576).toFixed(1)+" / "+(total[1]/1048576).toFixed(1)+" GiB";
+        }
+    }
+    function acceptNetwork(source, now) {
+        let sent = 0;
+        const bytes = source.split("\n").slice(2).reduce((sum, line) => {
+            const parts = line.trim().split(/[:\s]+/);
+            if (parts[0]!=="lo" && Number.isFinite(Number(parts[9]))) sent+=Number(parts[9]);
+            const received = parts.length > 2 && parts[0] !== "lo" ? Number(parts[1]) : 0;
+            return sum + (Number.isFinite(received) && received >= 0 ? received : 0);
+        }, 0);
+        if (previousTime && now > previousTime) {
+            network = Math.max(0, (bytes - previousBytes) / (now - previousTime)).toFixed(1) + "K/s";
+            upload = Math.max(0, (sent - previousSent) / (now - previousTime)).toFixed(1) + "K/s";
+        }
+        previousSent = sent;
+        previousBytes = bytes;
+        previousTime = now;
+    }
+    // Load baselines immediately, not at the first polling interval.
+    FileView { id: cpuFile; path: "/proc/stat"; preload: true; onLoaded: root.acceptCpu(text()) }
+    FileView { id: ramFile; path: "/proc/meminfo"; preload: true; onLoaded: root.acceptMemory(text()) }
+    FileView { id: netFile; path: "/proc/net/dev"; preload: true; onLoaded: root.acceptNetwork(text(), Date.now()) }
+    Timer {
+        interval: root.interval * 1000
+        running: true
+        repeat: true
+        onTriggered: { cpuFile.reload(); ramFile.reload(); netFile.reload(); }
+    }
+}

@@ -1,0 +1,188 @@
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Dialogs as Dialogs
+
+SettingRow {
+    id: row
+    required property var ctl
+    required property var spec
+    property string prefix: ""
+    readonly property string path: prefix + spec.key
+    readonly property var value: ctl.geometry[path] ?? ctl.draft[path]
+    readonly property var fallback: prefix ? spec.default : ctl.defaults[path]
+    readonly property bool locked: !!prefix && !!ctl.draft[prefix+"locked"] && ["x","y","width","height"].includes(spec.key)
+    objectName: "setting-"+path
+    label: spec.label
+    desc: locked ? "Unlock placement to move or resize" : spec.desc || ""
+    opacity: locked ? 0.6 : 1
+    enabled: !locked
+    changed: JSON.stringify(value) !== JSON.stringify(fallback)
+    onResetAsked: { ctl.inputError(path,""); ctl.edit(path, fallback) }
+    reserved: control.width + 42
+    cardHeight: ["multiline","stringList"].includes(spec.type) ? 128 : (desc ? 72 : 62)
+    Loader {
+        id: control
+        anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+        sourceComponent: {
+            switch (row.spec.type) {
+            case "boolean": return toggle
+            case "integer": return range
+            case "enum": return row.spec.choices.length <= 3 && row.spec.choices.join("").length <= 16 ? segment : choice
+            case "font": return fontPicker
+            case "shortcut": return binding
+            case "multiline": case "stringList": return lines
+            default: return input
+            }
+        }
+    }
+    Component {
+        id: toggle
+        Tog { checked: row.value; onToggled: v => row.ctl.edit(row.path, v) }
+    }
+    Component {
+        id: segment
+        Seg {
+            current: row.value
+            options: row.spec.choices.map((v,i) => ({value:v, label: (row.spec.labels || row.spec.choices)[i]}))
+            onChosen: v => row.ctl.edit(row.path, v)
+        }
+    }
+    Component {
+        id: choice
+        SettingsChoice {
+            current: row.value; choices: row.spec.choices; labels: row.spec.labels || choices
+            onChosen: v => row.ctl.edit(row.path, v)
+        }
+    }
+    Component {
+        id: fontPicker
+        SettingsChoice {
+            current: row.value; choices: (row.prefix ? [""] : []).concat(["Sans Serif"], Fonts.fams)
+            labels: row.prefix ? ["Inherit"].concat(choices.slice(1)) : choices
+            onChosen: v => row.ctl.edit(row.path, v)
+        }
+    }
+    Component {
+        id: range
+        Row {
+            readonly property bool fit: row.prefix.startsWith("desktop.") && !row.ctl.draft.desktopAllowOverflow
+            readonly property bool offset: ["x","y"].includes(row.spec.key)
+            readonly property int limit: ["x","width"].includes(row.spec.key) ? row.ctl.draft.desktopWidth : row.ctl.draft.desktopHeight
+            spacing: 10
+            Controls.TextField {
+                id: amount
+                objectName: row.objectName+"-number"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 84; height: 34
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                rightPadding: unit.width + 10; leftPadding: 8
+                color: M3.ink; font.family: Fonts.family("body"); font.pixelSize: 13
+                text: String(slide.shown); selectByMouse: true
+                onActiveFocusChanged: {
+                    if (activeFocus) Qt.callLater(selectAll)
+                    else if (!acceptableInput) text = Qt.binding(() => String(slide.shown))
+                }
+                validator: IntValidator { bottom: slide.from; top: slide.to }
+                onTextEdited: if (acceptableInput) row.ctl.edit(row.path, Number(text))
+                onAccepted: focus = false
+                Keys.onUpPressed: row.ctl.edit(row.path, Math.min(slide.to,row.value+1))
+                Keys.onDownPressed: row.ctl.edit(row.path, Math.max(slide.from,row.value-1))
+                background: Rectangle {
+                    radius: 12; color: M3.surfaceHigh
+                    border.color: amount.activeFocus ? M3.primary : "transparent"
+                }
+                T {
+                    id: unit; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: 12; color: M3.inkDim; text: (row.spec.unit || "").trim()
+                }
+            }
+            Slide {
+                id: slide
+                from: parent.fit && parent.offset ? 0 : row.spec.min
+                to: parent.fit && (parent.offset || ["width","height"].includes(row.spec.key)) ? Math.min(parent.limit,row.spec.max) : row.spec.max
+                value: row.value; step: 1
+                width: Math.min(200, row.width * 0.29)
+                onReleased: v => row.ctl.edit(row.path, Math.round(v))
+            }
+        }
+    }
+    Component {
+        id: input
+        Row {
+            spacing: 8
+            Rectangle {
+                width: 36; height: 36; radius: 18; visible: row.spec.type === "color"
+                color: /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(row.value) ? row.value : M3.surfaceHighest
+                border.color: M3.outlineVariant
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: { picker.selectedColor = parent.color; picker.open() }
+                }
+                Dialogs.ColorDialog {
+                    id: picker; title: row.label
+                    options: Dialogs.ColorDialog.DontUseNativeDialog | (row.path === "materialSeed" ? 0 : Dialogs.ColorDialog.ShowAlphaChannel)
+                    onAccepted: row.ctl.edit(row.path, selectedColor.toString())
+                }
+            }
+            Controls.TextField {
+                width: row.spec.type === "color" ? 192 : Math.min(row.width*0.52, 420); height: 38
+                objectName: row.objectName+"-text"
+                color: M3.ink; font.family: Fonts.family("body"); font.pixelSize: 13
+                leftPadding: 14; rightPadding: 14; selectByMouse: true
+                background: Rectangle {
+                    radius: 14; color: M3.surfaceHigh
+                    border.color: parent.activeFocus ? M3.primary : M3.outlineVariant
+                }
+                text: row.value
+                onTextEdited: row.ctl.edit(row.path, text)
+            }
+        }
+    }
+    Component {
+        id: lines
+        Controls.ScrollView {
+            width: Math.min(row.width*0.58, 510); height: 104; clip: true
+            Controls.TextArea {
+                color: M3.ink; font.family: Fonts.family("body"); font.pixelSize: 13
+                wrapMode: TextEdit.Wrap; selectByMouse: true; padding: 10
+                background: Rectangle { radius: 14; color: M3.surfaceHigh }
+                text: row.spec.type === "stringList" ? JSON.stringify(row.value) : row.value
+                Component.onDestruction: if (row.ctl && row.ctl.errors[row.path]) row.ctl.inputError(row.path, "")
+                onTextChanged: if (activeFocus) {
+                    let v = text
+                    if (row.spec.type === "stringList") {
+                        try { v = JSON.parse(text) } catch (_) { v = null }
+                        if (!Array.isArray(v) || !v.every(t => typeof t === "string")) {
+                            row.ctl.inputError(row.path, row.label+": use a JSON array of strings")
+                            return
+                        }
+                        row.ctl.inputError(row.path, "")
+                    }
+                    row.ctl.edit(row.path, v)
+                }
+            }
+        }
+    }
+    Component {
+        id: binding
+        Row {
+            spacing: 6
+            Btn {
+                id: record
+                objectName: row.objectName+"-record"
+                text: activeFocus ? "Press keys…" : row.value || "Unassigned"
+                primary: activeFocus
+                onClicked: forceActiveFocus()
+                Keys.onShortcutOverride: event => event.accepted = true
+                Keys.onPressed: event => {
+                    event.accepted = true
+                    if (event.isAutoRepeat) return
+                    if (event.key === Qt.Key_Escape) { focus = false; return }
+                    const binding = row.ctl.capture(event)
+                    if (binding) { row.ctl.edit(row.path, binding); focus = false }
+                }
+            }
+            Btn { text: "Clear"; variant: "text"; onClicked: { record.focus = false; row.ctl.edit(row.path, "") } }
+        }
+    }
+}

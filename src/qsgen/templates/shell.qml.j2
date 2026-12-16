@@ -1,0 +1,52 @@
+// QSGen entry point. Run with: quickshell -p /path/to/this/folder
+import Quickshell
+{% if native %}
+import "DarkShadowShell" as DarkShadow
+{% endif %}
+{% if preview and not preview_playback %}
+import QtQuick
+{% endif %}
+
+ShellRoot {
+    // One bar and optional draggable cards on the default screen.
+    Bar {}
+{% if native %}
+    DarkShadow.Widgets {}
+{% endif %}
+{% if desktop %}
+    Desktop {}
+{% endif %}
+{% if preview and not preview_playback %}
+    LazyLoader {
+        active: Theme.playbackRequested
+        FloatingWindow {
+            title: "QSGen · Preview playback"
+            implicitWidth: 350; implicitHeight: 158
+            color: Theme.material.surface
+            onClosed: Theme.playbackRequested=false
+            Column {
+                anchors.centerIn: parent; spacing: 12
+                Text {
+                    text: "Control your music?"
+                    font.family: Theme.fontFamily; font.pixelSize: 21; font.bold: true
+                    color: Theme.material.onSurface
+                }
+                Text {
+                    width: 306; wrapMode: Text.WordWrap
+                    text: "Allow the widgets to control your real player until this preview restarts."
+                    font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.material.onSurfaceVariant
+                }
+                Row {
+                    anchors.right: parent.right; spacing: 8
+                    WidgetButton { text: "Cancel"; onClicked: Theme.playbackRequested=false }
+                    WidgetButton {
+                        objectName: "enable-preview-music"
+                        text: "Enable controls"; highlighted: true
+                        onClicked: {Theme.playbackEnabled=true;Theme.playbackRequested=false;}
+                    }
+                }
+            }
+        }
+    }
+{% endif %}
+}

@@ -1,0 +1,23 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import ".." as Editor
+
+QtObject {
+    readonly property bool preview: Editor.Theme.previewMode
+    readonly property string directory: decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//,"").replace(/\/$/,""))
+    readonly property string bin: directory+"/bin/"
+    readonly property string settings: Quickshell.env("HOME")+"/.config/rice"
+    function allowPlayback() { return Editor.Theme.allowPlayback() }
+    function folder(key) { return Editor.Theme.dataDirectory+"/darkshadow/"+key }
+    function command(name,key,place) {
+        const tool=bin+"rice-"+name;
+        if(name==="stats" || name==="battery")return ["python3",tool];
+        if(name==="cava")return ["env","QS_CACHE="+folder(name),"bash",tool];
+        const args=["env","HOME="+folder(key || name)];
+        if(name==="todo")return args.concat(["python3",tool]);
+        args.push("QS_SETTINGS="+settings);
+        if(name==="lyrics")return args.concat(["QS_LYRICS="+{{ project.darkShadowLyrics | qml }},"python3",tool]);
+        return args.concat(["QS_PLACE="+(place || ""),"bash",tool]);
+    }
+}

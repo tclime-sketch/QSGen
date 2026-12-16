@@ -1,0 +1,320 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import "Playback.js" as Playback
+
+WidgetPanel {
+    id: root
+    symbol: "controlcenter"
+    property string label: "Center"
+    property int centerWidth: 480
+    property int centerHeight: 720
+    property string startPage: "Dashboard"
+    property string preferredPlayer: ""
+    property string networkProgram: "nm-connection-editor"
+    property string bluetoothProgram: "blueman-manager"
+    property string page: startPage
+    property var visited: [startPage]
+    onStartPageChanged: page=startPage
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var microphone: Pipewire.defaultAudioSource
+    property real brightness: -1
+    property int wifiEnabled: -1
+    text: label
+    panelTitle: "Control center"
+    panelWidth: centerWidth
+    panelHeight: centerHeight
+    // Resizing an open Wayland popup between tabs can stretch the previous
+    // frame. Keep the tab strip stationary and scroll long pages inside it.
+    fitPanelToContent: false
+    description: "Audio · display · connectivity · music · agenda · notes · power"
+    onPanelOpenChanged: {
+        if (panelOpen) { page=startPage; brightnessReader.running=true; wifiReader.running=true; }
+        else if (powerPage && powerPage.item) powerPage.item.pendingAction="";
+    }
+    onPageChanged: {
+        if (!visited.includes(page)) visited=visited.concat([page]);
+        if (powerPage && powerPage.item) powerPage.item.pendingAction="";
+    }
+    PwObjectTracker { objects: root.panelOpen ? [root.sink,root.microphone].filter(Boolean) : [] }
+    function setBrightness(value) {
+        if (Theme.previewMode || brightnessWriter.running || brightness<0) return;
+        brightnessWriter.command=["brightnessctl","set",Math.round(Math.max(1,Math.min(100,value)))+"%"];
+        brightnessWriter.running=true;
+    }
+    Process {
+        id: brightnessReader
+        command: ["brightnessctl","-m"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const match=/^.*?,.*?,.*?,(\d+)%,/.exec(text.trim());
+                root.brightness=match ? Math.max(0,Math.min(100,Number(match[1]))) : -1;
+            }
+        }
+    }
+    Process { id: brightnessWriter; onExited: brightnessReader.running=true }
+    Process {
+        id: wifiReader; command: ["nmcli","radio","wifi"]; environment: ({"LC_ALL":"C"})
+        stdout: StdioCollector { onStreamFinished: root.wifiEnabled=text.trim()==="enabled" ? 1 : text.trim()==="disabled" ? 0 : -1 }
+    }
+    Process {
+        id: wifiWriter
+        command: ["nmcli","radio","wifi",root.wifiEnabled===1 ? "off" : "on"]
+        onExited: wifiReader.running=true
+    }
+    property string settingsError: ""
+    readonly property string projectFolder: decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, "").replace(/\/$/, ""))
+{% if preview %}
+    FileView {
+        id: requestSettings
+        path: root.projectFolder + "/open-settings.json"
+        atomicWrites: true; blockWrites: true; printErrors: false
+        onSaved: root.panelOpen = false
+        onSaveFailed: root.settingsError = "Open Settings in the QSGen editor."
+    }
+{% else %}
+    Process {
+        id: editor
+        readonly property string executable: Quickshell.env("QSGEN_EXECUTABLE") || "qsgen"
+        command: [executable, "--settings", root.projectFolder + "/qsgen-project.json"]
+        onStarted: { root.panelOpen = false; root.settingsError = "" }
+        onExited: code => { if (code !== 0) root.settingsError = "Open qsgen-project.json with QSGen 0.33 or later." }
+    }
+    Process {
+        id: findEditor
+        command: ["which", "--", editor.executable]
+        onExited: code => {
+            if (code === 0) editor.running = true
+            else root.settingsError = "Open qsgen-project.json in QSGen or set QSGEN_EXECUTABLE to your AppImage path."
+        }
+    }
+{% endif %}
+    Timer { interval: 5000; running: root.panelOpen; repeat: true; onTriggered: if (!brightnessReader.running) brightnessReader.running=true }
+    panelContent: [
+        Flow {
+            width: parent.width; spacing: 5
+            Repeater {
+                model: ["Dashboard","Media","Agenda","Notes","Power"]
+                delegate: WidgetButton {
+                    required property string modelData
+                    text: modelData; highlighted: root.page===modelData
+                    font.pixelSize: 11
+                    onClicked: root.page=modelData
+                }
+            }
+        },
+        Item {
+            id: pages
+            width: parent.width
+            property real reveal: 1
+            opacity: reveal
+            transform: Translate { y: 12*(1-pages.reveal) }
+            Connections { target: root; function onPageChanged(){if(Theme.expressiveMotion){pageArrival.stop();pages.reveal=0;pageArrival.start();}} }
+            NumberAnimation { id: pageArrival; target: pages; property: "reveal"; to: 1; duration: Theme.expressiveDuration; easing.type: Easing.OutCubic }
+            height: root.page==="Media" ? mediaPage.implicitHeight : root.page==="Agenda" ? agendaPage.implicitHeight
+                : root.page==="Notes" ? notesPage.implicitHeight : root.page==="Power" ? powerPage.implicitHeight : dashboardPage.implicitHeight
+            Loader { id: dashboardPage; width: parent.width; active: root.visited.includes("Dashboard"); visible: root.page==="Dashboard"; sourceComponent: dashboard }
+            Loader { id: mediaPage; width: parent.width; active: root.visited.includes("Media"); visible: root.page==="Media"; sourceComponent: music }
+            Loader { id: agendaPage; width: parent.width; active: root.visited.includes("Agenda"); visible: root.page==="Agenda"; sourceComponent: agenda }
+            Loader { id: notesPage; width: parent.width; active: root.visited.includes("Notes"); visible: root.page==="Notes"; sourceComponent: scratchpad }
+            Loader { id: powerPage; width: parent.width; active: root.visited.includes("Power"); visible: root.page==="Power"; sourceComponent: power }
+        }
+    ]
+    Component {
+        id: dashboard
+        Column {
+            spacing: 14
+            Row {
+                width: parent.width; spacing: 8
+                Text {
+                    width: parent.width - settingsButton.width - 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatDateTime(new Date(),"dddd, d MMMM"); elide: Text.ElideRight
+                    color: Theme.colors.foreground; font.pixelSize: 24; font.family: root.effectiveFontFamily
+                }
+                WidgetButton {
+                    id: settingsButton
+                    objectName: "center-settings"
+                    text: "Settings"
+                    Accessible.name: "QSGen project settings"
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 450
+{% if preview %}
+                    ToolTip.text: "Edit this preview in QSGen"
+                    onClicked: requestSettings.setText(String(Date.now()))
+{% else %}
+                    ToolTip.text: "Open this project in QSGen"
+                    enabled: !editor.running && !findEditor.running
+                    onClicked: findEditor.running = true
+{% endif %}
+                }
+            }
+            Text { visible: !!root.settingsError; text: root.settingsError; width: parent.width; color: Theme.colors.muted; wrapMode: Text.WordWrap }
+            Text { visible: Theme.previewMode; width: parent.width; text: "Preview · device controls are read-only"; color: Theme.colors.muted; wrapMode: Text.WordWrap }
+            Grid {
+                visible: Theme.expressive
+                width: parent.width; columns: 2; spacing: 8
+                MaterialTile {
+                    objectName: "center-wifi-tile"
+                    width: (parent.width-8)/2
+                    text: "Wi-Fi"; glyph: "network"; toggled: root.wifiEnabled===1
+                    supportingText: root.wifiEnabled===1 ? "On · tap to turn off" : root.wifiEnabled===0 ? "Off" : "Unavailable"
+                    enabled: !Theme.previewMode && root.wifiEnabled>=0 && !wifiWriter.running
+                    onClicked: wifiWriter.running=true
+                }
+                MaterialTile {
+                    objectName: "center-bluetooth-tile"
+                    width: (parent.width-8)/2
+                    text: "Bluetooth"; glyph: "bluetooth"; toggled: bt.adapter && bt.adapter.enabled || false
+                    supportingText: bt.adapter ? bt.adapter.enabled ? "On" : "Off" : "Unavailable"
+                    enabled: !Theme.previewMode && bt.adapter
+                    onClicked: bt.adapter.enabled=!bt.adapter.enabled
+                }
+            }
+            Text { text: "OUTPUT"; color: Theme.colors.muted; font.pixelSize: 10; font.letterSpacing: 2 }
+            Row {
+                width: parent.width; spacing: 8
+                WidgetButton {
+                    text: root.sink && root.sink.audio ? root.sink.audio.muted ? "Unmute" : "Mute" : "No audio device"
+                    enabled: !Theme.previewMode && root.sink && root.sink.audio
+                    onClicked: root.sink.audio.muted=!root.sink.audio.muted
+                }
+                WidgetSlider {
+                    expressiveLarge: true
+                    objectName: "center-output-volume"
+                    width: Math.max(80,parent.width-150)
+                    from: 0; to: 1
+                    value: root.sink && root.sink.audio ? root.sink.audio.volume : 0
+                    enabled: !Theme.previewMode && root.sink && root.sink.audio
+                    Accessible.name: "Output volume"
+                    onMoved: root.sink.audio.volume=value
+                }
+                Text { text: root.sink && root.sink.audio ? Math.round(root.sink.audio.volume*100)+"%" : "—"; color: Theme.colors.foreground }
+            }
+            Text { text: "MICROPHONE"; color: Theme.colors.muted; font.pixelSize: 10; font.letterSpacing: 2 }
+            Row {
+                spacing: 8
+                WidgetButton {
+                    text: root.microphone && root.microphone.audio ? root.microphone.audio.muted ? "Enable microphone" : "Mute microphone" : "No microphone"
+                    enabled: !Theme.previewMode && root.microphone && root.microphone.audio
+                    onClicked: root.microphone.audio.muted=!root.microphone.audio.muted
+                }
+                Text { text: root.microphone ? root.microphone.description : ""; width: 180; elide: Text.ElideRight; color: Theme.colors.muted }
+            }
+            Text { text: "DISPLAY"; color: Theme.colors.muted; font.pixelSize: 10; font.letterSpacing: 2 }
+            WidgetSlider {
+                expressiveLarge: true
+                objectName: "center-brightness"
+                width: parent.width; from: 1; to: 100; stepSize: 1
+                value: root.brightness<0 ? 1 : root.brightness
+                enabled: !Theme.previewMode && root.brightness>=0
+                Accessible.name: "Display brightness"
+                onPressedChanged: if (!pressed) root.setBrightness(value)
+            }
+            Text { text: root.brightness<0 ? "Brightness unavailable · brightnessctl/device permissions" : Math.round(root.brightness)+"% brightness"; color: Theme.colors.muted; width: parent.width; wrapMode: Text.WordWrap }
+            Row {
+                spacing: 12
+                WidgetNetwork { id: network; height: 32; preferredWidth: 180; settingsProgram: Theme.previewMode ? "" : root.networkProgram }
+                WidgetBluetooth { id: bt; height: 32; preferredWidth: 150; settingsProgram: Theme.previewMode ? "" : root.bluetoothProgram }
+            }
+            Row {
+                visible: !Theme.expressive
+                spacing: 8
+                WidgetButton {
+                    text: root.wifiEnabled===1 ? "Turn Wi-Fi off" : root.wifiEnabled===0 ? "Turn Wi-Fi on" : "Wi-Fi unavailable"
+                    enabled: !Theme.previewMode && root.wifiEnabled>=0 && !wifiWriter.running
+                    onClicked: wifiWriter.running=true
+                }
+                WidgetButton {
+                    text: bt.adapter ? bt.adapter.enabled ? "Bluetooth off" : "Bluetooth on" : "No Bluetooth adapter"
+                    enabled: !Theme.previewMode && bt.adapter
+                    onClicked: bt.adapter.enabled=!bt.adapter.enabled
+                }
+            }
+            Text { text: "Click connectivity status to open its settings app."; width: parent.width; wrapMode: Text.WordWrap; color: Theme.colors.muted; font.pixelSize: 11 }
+            WidgetResources { width: parent.width; height: 32 }
+            WidgetBattery { height: 32 }
+        }
+    }
+    Component {
+        id: music
+        Column {
+            spacing: 12
+            Item {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(272,parent.width); height: width
+                Rectangle {
+                    anchors.fill: parent; radius: width*.16
+                    color: Theme.alpha(media.tint,.2)
+                    WidgetSymbol {
+                        anchors.centerIn: parent
+                        width: parent.width*.4; height: width
+                        glyph: "media"; ink: media.tint
+                        visible: !jacket.ready
+                    }
+                }
+                AlbumCover {
+                    id: jacket
+                    anchors.fill: parent; anchors.margins: 7
+                    source: media.albumCover; sampleAccent: media.coverAccent
+                    onAccentFound: (image,hue)=>media.symbolAccent(image,hue)
+                }
+            }
+            Text {
+                text: media.player ? media.player.trackTitle || "Untitled track" : "Start an MPRIS player"
+                textFormat: Text.PlainText; width: parent.width; wrapMode: Text.WordWrap
+                maximumLineCount: 2; elide: Text.ElideRight
+                color: Theme.colors.foreground; font.pixelSize: 24; horizontalAlignment: Text.AlignHCenter
+            }
+            Text {
+                text: media.player?.trackArtist || ""; textFormat: Text.PlainText
+                width: parent.width; elide: Text.ElideRight; color: Theme.colors.muted; horizontalAlignment: Text.AlignHCenter
+            }
+            WaveSeek {
+                width: parent.width; backend: media; ink: media.tint
+                animate: root.panelOpen && root.page==="Media" && Theme.barAmbientMotion
+            }
+            Item {
+                width: parent.width; height: 60
+                Text {
+                    anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.colors.muted; text: Playback.time(media.positionSeconds)
+                }
+                WidgetMedia {
+                    id: media; anchors.centerIn: parent
+                    width: trailingWidth; height: 52; largeControls: true
+                    showCaption: false; preferredPlayer: root.preferredPlayer
+                }
+                Text {
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.colors.muted; text: Playback.time(media.player?.length)
+                }
+            }
+        }
+    }
+    Component {
+        id: agenda
+        Column {
+            spacing: 18
+            WidgetCalendar { embedded: true; width: parent.width; height: 350 }
+            Text { text: "PANEL TASKS"; color: Theme.colors.muted; font.pixelSize: 11; font.letterSpacing: 2 }
+            WidgetTodos { embedded: true; width: parent.width; height: 290; storageKey: "controlcenter-todos"+root.barKey.slice("controlcenter".length) }
+        }
+    }
+    Component {
+        id: scratchpad
+        Column {
+            spacing: 12
+            Text { text: "Panel scratchpad"; font.pixelSize: 22; color: Theme.colors.foreground }
+            Text { text: "Separate from your desktop notes. Save explicitly."; color: Theme.colors.muted; width: parent.width; wrapMode: Text.WordWrap }
+            WidgetNotes { embedded: true; width: parent.width; height: 360; storageKey: "controlcenter-notes"+root.barKey.slice("controlcenter".length) }
+        }
+    }
+    Component {
+        id: power
+        WidgetSession { embedded: true; width: root.panelWidth-36; height: 300; implicitHeight: 300 }
+    }
+}

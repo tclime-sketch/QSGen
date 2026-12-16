@@ -1,0 +1,91 @@
+import QtQuick
+
+PageScroll {
+    id: view
+    required property var ctl
+    required property string surface
+    readonly property bool bar: surface === "bar"
+    readonly property var catalog: ctl.catalog[surface]
+    readonly property string current: bar ? ctl.barWidget : ctl.desktopWidget
+    readonly property string role: current.split("_")[0]
+    readonly property var active: ctl.activeWidgets(surface)
+    readonly property string prefix: surface+"."+current+"."
+    function choose(key) { ctl.pick(bar ? 9 : 10, key); body.contentY = 0 }
+    SectionTitle {
+        text: view.bar ? "On the bar" : "On the desktop"
+        sub: "Select an active copy, or choose any widget below and turn on Show this copy."
+        icon: "▦"; sym: "widgets"
+    }
+    Flow {
+        width: parent.width; spacing: 6
+        Repeater {
+            model: view.active
+            delegate: Btn {
+                required property string modelData
+                readonly property var parts: modelData.split("_")
+                text: view.catalog[parts[0]].label + (parts[1] ? " · "+parts[1] : "")
+                primary: modelData === view.current
+                variant: primary ? "filled" : "tonal"
+                height: 34
+                onClicked: view.choose(modelData)
+            }
+        }
+    }
+    SettingRow {
+        label: "Widget"; desc: view.bar ? "Bar library" : "QSGen and DarkShadow’s Shell"; reserved: 338
+        SettingsChoice {
+            objectName: view.surface+"-roles"
+            anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+            width: 300; choices: Object.keys(view.catalog)
+            labels: choices.map(role => view.catalog[role].label)
+            current: view.role
+            onChosen: v => view.choose(v)
+        }
+    }
+    SegRow {
+        label: "Independent copy"; reserved: 272
+        current: view.current
+        options: ["","_2","_3"].map((suffix,i) => ({
+            label: String(i+1)+(view.active.includes(view.role+suffix) ? " •" : ""),
+            value: view.role+suffix
+        }))
+        onChosen: v => view.choose(v)
+    }
+    SettingRow {
+        visible: view.bar && view.active.includes(view.current)
+        label: "Order in zone"; reserved: 300
+        readonly property var peers: view.active.filter(k => view.ctl.draft["bar."+k+".zone"] === view.ctl.draft[view.prefix+"zone"])
+        readonly property int index: peers.indexOf(view.current)
+        desc: view.ctl.draft[view.prefix+"zone"] + " · " + (index+1) + " of " + peers.length
+        Row {
+            id: actions
+            anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            Btn {
+                text: "← Earlier"; enabled: order.index > 0; opacity: enabled ? 1 : .35
+                onClicked: view.ctl.swap(view.current, order.peers[order.index-1])
+            }
+            Btn {
+                text: "Later →"; enabled: order.index >= 0 && order.index < order.peers.length-1; opacity: enabled ? 1 : .35
+                onClicked: view.ctl.swap(view.current, order.peers[order.index+1])
+            }
+        }
+        id: order
+    }
+    Repeater {
+        model: [view.current]
+        delegate: Column {
+            id: group
+            required property string modelData
+            width: parent.width; spacing: 10
+            Repeater {
+                model: view.catalog[group.modelData.split("_")[0]].fields
+                delegate: SettingField {
+                    required property var modelData
+                    ctl: view.ctl; spec: modelData
+                    prefix: view.surface+"."+group.modelData+"."
+                }
+            }
+        }
+    }
+}

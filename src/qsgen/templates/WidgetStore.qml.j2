@@ -1,0 +1,73 @@
+import QtQuick
+import Quickshell.Io
+
+// Manual save or opt-in autosave. Preserve corrupt or unreadable data.
+// Preview points at its temporary directory, not the user's persistent data.
+Item {
+    id: root
+    required property string key
+    property bool ready: false
+    property bool writable: true
+    property string status: "Loading…"
+    property string pending: ""
+    property string inFlight: ""
+    signal restored(var value)
+    signal committed(var value)
+
+    function save(value) {
+        if (!ready || !writable) return;
+        pending = JSON.stringify(value, null, 2);
+        status = "Saving…";
+        if (!makeDirectory.running) makeDirectory.running = true;
+    }
+    FileView {
+        id: file
+        path: Theme.dataDirectory + "/" + root.key + ".json"
+        preload: true
+        printErrors: false
+        atomicWrites: true
+        blockWrites: true
+        onLoaded: {
+            if (root.ready) return;
+            try {
+                const value = JSON.parse(text());
+                const kind=root.key.replace(/_[23]$/,"").replace(/^(desktop|controlcenter)-/,"");
+                if (kind==="notes" && typeof value !== "string") throw new Error("Invalid note");
+                if (kind==="todos" && (!Array.isArray(value) || !value.every(
+                    item => item && typeof item.text === "string" && typeof item.done === "boolean")))
+                    throw new Error("Invalid task list");
+                if (root.key.startsWith("desktop-layout-") && (!value || typeof value !== "object"
+                    || typeof value.revision !== "string" || !["x", "y", "width", "height"].every(
+                        key => typeof value[key] === "number" && Number.isFinite(value[key]) && value[key] >= 0)
+                    || typeof value.locked !== "boolean")) throw new Error("Invalid desktop placement");
+                root.restored(value);
+                root.status = "Loaded";
+            } catch (error) {
+                root.writable = false;
+                root.status = "Saved data is invalid; preserved on disk.";
+            }
+            root.ready = true;
+        }
+        onLoadFailed: error => {
+            root.ready = true;
+            root.writable = error === FileViewError.FileNotFound;
+            root.status = root.writable ? "Not saved yet" : "Cannot read saved data; writes disabled.";
+        }
+        onSaved: {
+            root.status = Theme.previewMode ? "Saved in preview (temporary)" : "Saved locally";
+            root.committed(JSON.parse(root.inFlight));
+        }
+        onSaveFailed: root.status = "Save failed. Your previous data is unchanged."
+    }
+    Process {
+        id: makeDirectory
+        command: ["mkdir", "-p", "--", Theme.dataDirectory]
+        onExited: exitCode => {
+            if (exitCode === 0) {
+                root.inFlight = root.pending;
+                file.setText(root.inFlight);
+            }
+            else root.status = "Cannot create data directory.";
+        }
+    }
+}

@@ -1,0 +1,42 @@
+.pragma library
+
+function time(seconds) {
+    if (!Number.isFinite(seconds) || seconds<0) return "—";
+    return Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
+}
+
+// Read each candidate so QML observes playback changes on all players.
+function select(players, preferred) {
+    const name=preferred.trim().toLowerCase();
+    let best=null, score=-1;
+    for (const player of players) {
+        const match=name && String(player.identity || "").toLowerCase().includes(name);
+        const rank=(match ? 16 : 0)+(player.isPlaying ? 8 : 0)
+            +(player.canControl!==false && (player.canPlay || player.canTogglePlaying) ? 4 : 0)
+            +(player.trackTitle ? 2 : 0)+(player.canControl ? 1 : 0);
+        if (rank>score) { best=player; score=rank; }
+    }
+    return best;
+}
+
+function supports(player, action) {
+    if (!player || player.canControl===false) return false;
+    switch(action) {
+    case "previous": return !!player.canGoPrevious;
+    case "next": return !!player.canGoNext;
+    case "play": return !!(player.canTogglePlaying || (player.isPlaying ? player.canPause : player.canPlay));
+    case "seek": return !!player.canSeek && player.length>0;
+    default: return false;
+    }
+}
+
+function perform(player, action, enabled) {
+    if (!enabled || !supports(player,action)) return;
+    if (action==="previous") player.previous();
+    else if (action==="next") player.next();
+    else if (action==="play") {
+        if (player.canTogglePlaying) player.togglePlaying();
+        else if (player.isPlaying) player.pause();
+        else player.play();
+    }
+}

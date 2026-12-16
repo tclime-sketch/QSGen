@@ -1,0 +1,35 @@
+.pragma library
+
+// The caller clips to its own contour. Keep high contrast detail near the
+// perimeter and leave the centre clear for labels and controls.
+function wash(c,w,h,style,level,bins,ink,offset) {
+    if(level<=0 || !bins || w<4 || h<4)return;
+    c.save();
+    c.fillStyle=ink;c.strokeStyle=ink;
+    const n=Math.max(6,Math.min(36,Math.floor(w/7))),pitch=w/n;
+    const sample=i=>bins[(Math.floor(i*23/n)+offset)%24];
+    if(style==="Equalizer"){
+        c.lineCap="round";c.lineWidth=Math.max(1,pitch*.68);
+        c.globalAlpha=.12+.19*level;
+        for(let i=0;i<n;i++){
+            const x=(i+.5)*pitch,top=h*(1-level*(.13+.61*sample(i)));
+            c.beginPath();c.moveTo(x,h+pitch);c.lineTo(x,top+pitch*.34);c.stroke();
+        }
+    }else if(style==="Halo"){
+        const x=w*(.28+level*.44),r=Math.hypot(w*.5,h)*(.27+.66*level);
+        for(let i=3;i>0;i--){
+            c.globalAlpha=level*(.06+i*.022);
+            c.beginPath();c.arc(x,h*1.05,r*(i/3),0,Math.PI*2);c.fill();
+        }
+    }else{
+        for(let layer=0;layer<2;layer++){
+            const y=i=>h*(1-level*(.13+.16*layer+.52*sample(layer ? n-i : i)));
+            c.beginPath();c.moveTo(0,h);c.lineTo(0,y(0));
+            for(let i=1;i<=n;i++)
+                c.quadraticCurveTo(i*pitch,y(i),i===n ? w : (i+.5)*pitch,(y(i)+y(Math.min(n,i+1)))/2);
+            c.lineTo(w,h);c.closePath();c.globalAlpha=.06+.12*level;c.fill();
+            c.globalAlpha=.12+.2*level;c.lineWidth=Math.max(1,Math.min(2,h*.025));c.stroke();
+        }
+    }
+    c.restore();
+}

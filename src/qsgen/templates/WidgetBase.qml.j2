@@ -1,0 +1,186 @@
+import QtQuick
+import QtQuick.Controls
+
+// Shared typography and optional fixed width; all widgets inherit these schema properties.
+Item {
+    id: root
+    property string appearanceName: "global"
+    property bool barItem: false
+    property bool compactIcon: false
+    property string barRole: ""
+    property string barKey: barRole
+    property string barZone: "left"
+    property bool allowMetadata: true
+    readonly property bool metadataRoom: barItem && allowMetadata && Theme.barModern && !Theme.barMetrics.minimal
+        && height>=Math.max(40,fontSize+24) && ["media","lyrics"].includes(barRole)
+    readonly property bool barMetadata: metadataRoom && width-symbolWidth-trailingWidth-2*barInset>=80
+    property bool panelExpanded: false
+    property bool keyboardAction: false
+    activeFocusOnTab: barItem && keyboardAction
+    signal keyboardTriggered()
+    Keys.onSpacePressed: if(keyboardAction)keyboardTriggered()
+    Keys.onReturnPressed: if(keyboardAction)keyboardTriggered()
+    readonly property bool interactionHovered: hover.hovered
+    property bool actionPressed: false
+    property point actionPosition: Qt.point(width/2,height/2)
+    readonly property bool interactionDown: actionPressed || feedbackPoint.active
+    readonly property real pressX: actionPressed ? actionPosition.x : feedbackPoint.point.position.x
+    readonly property real pressY: actionPressed ? actionPosition.y : feedbackPoint.point.position.y
+    readonly property int barInset: !barItem ? 0 : preferredWidth>0 ? Math.min(Theme.barItemPadding,Math.floor(preferredWidth/4)) : Theme.barItemPadding
+    property bool useThemeColors: false
+    property string pulseBand: "Auto"
+    readonly property var skin: Theme.skin(appearanceName)
+    readonly property var design: Theme.appearancePresets[appearanceName] || ({})
+    property int fontSize: Theme.fontSize
+    property string fontFamily: ""
+    property string textStyle: "Default"
+    property bool italic: false
+    property int letterSpacing: 0
+    readonly property int effectiveLetterSpacing: letterSpacing || (Theme.expressive ? 0 : design.tracking) || 0
+    property bool showIcon: true
+    property int symbolSize: 16
+    readonly property string effectiveFontFamily: fontFamily || (Theme.expressive ? Theme.fontFamily : design.font) || Theme.fontFamily
+    readonly property int effectiveFontWeight: textStyle === "Regular" ? Font.Normal
+        : textStyle === "Medium" ? Font.Medium : textStyle === "Demi-bold" ? Font.DemiBold
+        : textStyle === "Bold" ? Font.Bold : Theme.expressive ? fontWeight : design.weight || fontWeight
+    readonly property font textFont: Qt.font({family: effectiveFontFamily, pixelSize: fontSize,
+        weight: effectiveFontWeight, italic: italic, letterSpacing: effectiveLetterSpacing})
+    property string textColor: ""
+    property string icon: ""
+    property int preferredWidth: 0
+    property string alignment: "center"
+    property string text: ""
+    property var lyricModel: null
+    readonly property string prefix: showIcon && icon ? icon+" " : ""
+    FontMetrics { id: captionMetrics; font: root.textFont }
+    readonly property var captionPages: {
+        if(!barItem || !lyricModel?.currentLine)return [];
+        const available=Math.max(1,caption.width-captionMetrics.advanceWidth(prefix)-4);
+        const starts=[0];
+        let length=0;
+        const spans=lyricModel.karaokeSpans;
+        for(let i=0;i<spans.length;i++){
+            const part=spans[i].text;
+            if(length && length+captionMetrics.advanceWidth(part.trim())>available){
+                starts.push(i);length=0;
+            }
+            length+=captionMetrics.advanceWidth(part);
+        }
+        starts.push(spans.length);
+        return starts;
+    }
+    readonly property int captionPage: {
+        let page=0;
+        while(page+2<captionPages.length && captionPages[page+1]<lyricModel.sungCount)page++;
+        return page;
+    }
+    property string styledCaption: !captionPages.length ? "" : lyricModel.escapeHtml(prefix)+
+        lyricModel.lyricMarkup(foreground,captionPages[captionPage],captionPages[captionPage+1])
+    readonly property bool sweep: captionPages.length>1 && lyricModel.highlightWords && lyricModel.animated && Theme.barMotionEnabled
+    property string metadataText: barRole==="activeWindow" ? "ACTIVE WINDOW" : barRole==="media" ? "NOW PLAYING" : "LIVE LYRICS"
+    property string symbol: ""
+    property url symbolSource: ""
+    property bool sampleSymbol: false
+    signal symbolAccent(url image, real hue)
+    property bool showCaption: true
+    property string description: ""
+    property int fontWeight: Font.Medium
+    property int trailingWidth: 0
+    readonly property int barSymbolSize: !barItem ? symbolSize : Math.max(0,Math.min(symbolSize,
+        height-(metadataRoom ? 14 : 4),preferredWidth>0 ? preferredWidth-2*barInset : symbolSize))
+    readonly property real symbolWidth: showIcon && symbol && !icon ? barSymbolSize + (text ? 6 : 0) : 0
+    readonly property color foreground: textColor || (barItem && Theme.expressive ? Theme.barItemInk(barKey,panelExpanded,barZone) : Theme.colors.foreground)
+    implicitWidth: preferredWidth > 0 ? preferredWidth : caption.implicitWidth + symbolWidth + trailingWidth + barInset*2
+    implicitHeight: Math.max(20, caption.implicitHeight)
+    HoverHandler { id: hover }
+    PointHandler { id: feedbackPoint; target: null; acceptedButtons: Qt.LeftButton | Qt.RightButton }
+    Rectangle {
+        anchors.fill: parent; anchors.margins: -3
+        z: -1; radius: Math.min(Theme.barPillRadius,height/2)
+        color: Theme.alpha(Theme.colors.accent,0.12)
+        visible: root.barItem && Theme.barHoverHighlights && !Theme.expressive
+        opacity: hover.hovered ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionDuration } }
+    }
+    ToolTip.visible: hover.hovered && root.showCaption
+    ToolTip.delay: 600
+    ToolTip.text: root.compactIcon && root.description ? root.text+" · "+root.description : root.description || root.text
+
+    Item {
+        visible: root.showCaption && root.symbolWidth > 0
+        width: root.barSymbolSize
+        height: width
+        anchors.left: parent.left
+        anchors.leftMargin: root.compactIcon ? (root.width-width)/2 : root.barInset
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: root.barMetadata ? 5 : 0
+        Accessible.name: root.compactIcon ? root.text : ""
+        WidgetSymbol {
+            anchors.fill: parent
+            glyph: root.symbol
+            ink: root.foreground
+            visible: !cover.item || !cover.item.ready
+        }
+        Loader {
+            id: cover
+            anchors.fill: parent
+            active: parent.visible && root.symbolSource.toString()!==""
+            sourceComponent: AlbumCover {
+                source: root.symbolSource; decodeSize: 128
+                disc: root.barRole==="usercard"
+                sampleAccent: root.sampleSymbol
+                onAccentFound: (image,hue)=>root.symbolAccent(image,hue)
+            }
+        }
+    }
+    Text {
+        visible: root.barMetadata && root.showCaption
+        x: root.barInset+root.symbolWidth; y: 3
+        width: Math.max(0,root.width-x-root.trailingWidth-root.barInset); height: 11
+        text: root.metadataText
+        textFormat: Text.PlainText
+        color: root.foreground; opacity: .65
+        font.family: root.effectiveFontFamily; font.pixelSize: 8; font.weight: 650; font.letterSpacing: .8
+        elide: Text.ElideRight
+    }
+    Text {
+        id: caption
+        property bool textReady: false
+        property real changeProgress: 1
+        Component.onCompleted: textReady=true
+        onTextChanged: {
+            if(textReady && root.barItem && !root.lyricModel && Theme.barMotionEnabled){valueArrival.stop();changeProgress=0;valueArrival.start();}
+        }
+        scale: .92+.08*changeProgress
+        opacity: .65+.35*changeProgress
+        NumberAnimation { id: valueArrival; target: caption; property: "changeProgress"; to: 1; duration: Theme.barMotionDuration; easing.type: Easing.OutCubic }
+        Connections { target: Theme; function onBarMotionEnabledChanged(){if(!Theme.barMotionEnabled){valueArrival.stop();caption.changeProgress=1;}} }
+        visible: root.showCaption && !root.sweep && !root.compactIcon
+        x: root.symbolWidth+root.barInset
+        y: root.barMetadata ? 11 : 0
+        width: Math.max(0,parent.width-x-root.trailingWidth-root.barInset)
+        height: Math.max(0,parent.height-y)
+        clip: root.barItem
+        text: root.styledCaption || (root.showIcon && root.icon ? root.icon + " " : "") + root.text
+        textFormat: root.styledCaption ? Text.StyledText : Text.PlainText
+        color: root.foreground
+        Behavior on color { ColorAnimation { duration: Theme.barMotionDuration } }
+        font: root.textFont
+        fontSizeMode: root.barItem ? Text.VerticalFit : Text.FixedSize
+        minimumPixelSize: 8
+        verticalAlignment: Text.AlignVCenter
+        horizontalAlignment: root.alignment === "left" ? Text.AlignLeft
+            : root.alignment === "right" ? Text.AlignRight : Text.AlignHCenter
+        elide: Text.ElideRight
+    }
+    Loader {
+        active: root.showCaption && root.sweep
+        anchors.fill: caption
+        sourceComponent: KaraokeLine {
+            reader: root.lyricModel; typeface: root.textFont; ink: root.foreground
+            first: root.captionPages[root.captionPage] || 0
+            last: root.captionPages[root.captionPage+1] || 0
+            prefix: root.prefix; single: true; alignment: caption.horizontalAlignment
+        }
+    }
+}
