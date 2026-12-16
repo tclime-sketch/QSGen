@@ -1,0 +1,197 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+// A content composition, not another card. Each identity specifies its own
+// typographic grid, mark/art position, data visualization and reading order.
+Item {
+    id: scene
+    property string appearanceName: "global"
+    property string role: "clock"
+    property string contentStyle: "classic"
+    property string primary: ""
+    property string secondary: ""
+    property string caption: ""
+    property string glyph: role
+    property string imageSource: ""
+    property real fraction: -1
+    property var metrics: []
+    property var typography
+    property date clockDate: new Date()
+    readonly property var design: Theme.appearancePresets[appearanceName] || ({})
+    readonly property string identity: design.scene || "zen"
+    readonly property var p: design.primary || [0,.15,1,.5]
+    readonly property var s: design.secondary || [0,.75,1,.2]
+    readonly property var m: design.mark || [.8,0,.2,.2]
+    readonly property string meter: contentStyle==="ring" || contentStyle==="dial" ? "orbit"
+        : contentStyle==="segments" || contentStyle==="meter" ? "segments" : design.meter || "line"
+    readonly property color ink: typography ? typography.foreground : Theme.colors.foreground
+    readonly property color accent: typography && typography.textColor ? typography.textColor : Theme.colors.accent
+    readonly property string family: typography ? typography.effectiveFontFamily : design.font || Theme.fontFamily
+    readonly property bool standardClock: role==="clock" && /^\d\d:\d\d$/.test(primary)
+    readonly property bool analog: role==="clock" && (contentStyle==="analog"
+        || contentStyle==="classic" && standardClock && ["orbit","radar"].includes(identity))
+    readonly property bool splitClock: role==="clock" && contentStyle==="split"
+    readonly property bool blockClock: standardClock && contentStyle==="classic"
+        && ["studio","hardware","brutal","metro","bauhaus"].includes(identity)
+    readonly property bool wordClock: standardClock && contentStyle==="classic" && identity==="poetry"
+    function numberWords(value) {
+        const small=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+        return value<20 ? small[value] : ["","","twenty","thirty","forty","fifty"][Math.floor(value/10)]+(value%10 ? " "+small[value%10] : "");
+    }
+    readonly property int alignment: design.align==="right" ? Text.AlignRight : design.align==="left" ? Text.AlignLeft : Text.AlignHCenter
+    Canvas {
+        id: diagram
+        anchors.fill: parent
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Connections {
+            target: scene
+            function onFractionChanged() { diagram.requestPaint(); }
+            function onMetricsChanged() { diagram.requestPaint(); }
+            function onAppearanceNameChanged() { diagram.requestPaint(); }
+            function onContentStyleChanged() { diagram.requestPaint(); }
+            function onClockDateChanged() { diagram.requestPaint(); }
+        }
+        onPaint: {
+            const c=getContext("2d");c.reset();c.clearRect(0,0,width,height);
+            c.strokeStyle=Theme.alpha(scene.accent,.25);c.fillStyle=Theme.alpha(scene.accent,.1);c.lineWidth=1;
+            const id=scene.identity;
+            if (["instrument","blueprint","mecha"].includes(id)) {
+                for (let x=2;x<width;x+=width/12) { c.beginPath();c.moveTo(x,0);c.lineTo(x,5);c.stroke(); }
+                c.beginPath();c.moveTo(0,height*.93);c.lineTo(width,height*.93);c.stroke();
+            } else if (["folio","magazine","journal","boarding"].includes(id)) {
+                c.beginPath();c.moveTo(width*.01,height*.7);c.lineTo(width*.99,height*.7);c.stroke();
+                if (id==="magazine") {c.beginPath();c.moveTo(0,height*.72);c.lineTo(width,height*.72);c.stroke();}
+            } else if (["orbit","radar","aurora","bauhaus"].includes(id)) {
+                c.beginPath();c.arc(width/2,height*.43,Math.min(width*.35,height*.44),0,Math.PI*2);c.stroke();
+                if (id==="radar") {c.beginPath();c.moveTo(width/2,0);c.lineTo(width/2,height*.8);c.moveTo(width*.15,height*.4);c.lineTo(width*.85,height*.4);c.stroke();}
+            }
+            if (scene.analog) {
+                const x=(scene.p[0]+scene.p[2]/2)*width,y=(scene.p[1]+scene.p[3]/2)*height;
+                const r=Math.min(scene.p[2]*width,scene.p[3]*height)/2-2;
+                if (r<=0)return;
+                c.strokeStyle=scene.accent;c.lineWidth=1.5;
+                for(let i=0;i<60;i++) {
+                    const a=i/60*Math.PI*2,inner=r*(i%5===0?.8:.93);
+                    c.beginPath();c.moveTo(x+Math.sin(a)*inner,y-Math.cos(a)*inner);c.lineTo(x+Math.sin(a)*r,y-Math.cos(a)*r);c.stroke();
+                }
+                const minute=scene.clockDate.getMinutes(),hour=scene.clockDate.getHours()%12+minute/60;
+                for(const hand of [{v:hour/12,length:.55,w:3},{v:minute/60,length:.8,w:1.5}]) {
+                    c.lineWidth=hand.w;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(hand.v*Math.PI*2)*r*hand.length,y-Math.cos(hand.v*Math.PI*2)*r*hand.length);c.stroke();
+                }
+                return;
+            }
+            if (scene.fraction<0)return;
+            const f=Math.max(0,Math.min(1,scene.fraction)),meter=scene.meter;
+            c.strokeStyle=scene.accent;c.fillStyle=scene.accent;
+            if (["orbit","radar","arc"].includes(meter)) {
+                const r=Math.max(4,Math.min(width*.39,height*.4));
+                c.lineWidth=meter==="arc"?5:2;
+                c.beginPath();c.arc(width/2,height*.43,r,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke();
+            } else if (["vertical","led"].includes(meter)) {
+                c.fillRect(width*.975,height*(1-f),Math.max(2,width*.02),height*f);
+            } else if (["ticks","dots","segments","ruler","barcode","slanted","ascii"].includes(meter)) {
+                const n=meter==="barcode"?36:meter==="dots"?12:20;
+                for(let i=0;i<n;i++) {
+                    c.fillStyle=Theme.alpha(scene.accent,i/n<f?.9:.1);
+                    const x=(i+.2)*width/n,y=height*.96;
+                    if(meter==="dots") {c.beginPath();c.arc(x,y,Math.max(1,width/n*.16),0,Math.PI*2);c.fill();}
+                    else { c.save();c.translate(x,y);if(meter==="slanted")c.rotate(-.35);c.fillRect(0,-(meter==="barcode"?12:5),Math.max(1,width/n*.55),meter==="ruler"&&i%5===0?10:5);c.restore();}
+                }
+            } else {
+                c.fillStyle=Theme.alpha(scene.accent,.12);c.fillRect(0,height*.94,width,meter==="block"?8:2);
+                c.fillStyle=scene.accent;c.fillRect(0,height*.94,width*f,meter==="block"?8:2);
+            }
+        }
+    }
+    Rectangle {
+        x: scene.m[0]*scene.width; y: scene.m[1]*scene.height
+        width: scene.m[2]*scene.width; height: scene.m[3]*scene.height
+        radius: ["orbit","transit","aurora","bauhaus","airmail"].includes(scene.identity) ? Math.min(width,height)/2
+            : ["instrument","blueprint","tty","brutal","mecha"].includes(scene.identity) ? 0 : 8
+        color: ["poster","brutal","bauhaus","transit","studio"].includes(scene.identity) ? Theme.alpha(scene.accent,.18) : "transparent"
+        border.width: ["radar","hardware","blueprint"].includes(scene.identity) ? 1 : 0
+        border.color: scene.accent
+        visible: (!scene.typography || scene.typography.showIcon) && scene.contentStyle!=="compact"
+        Image {
+            anchors.fill: parent; anchors.margins: 2
+            source: scene.imageSource; asynchronous: true; fillMode: Image.PreserveAspectFit
+            visible: status===Image.Ready
+        }
+        WidgetSymbol {
+            anchors.centerIn: parent
+            width: Math.min(parent.width,parent.height)*.65; height: width
+            glyph: scene.glyph; ink: scene.accent
+            visible: !scene.imageSource
+        }
+    }
+    Text {
+        id: headline
+        objectName: "identity-primary"
+        x: scene.p[0]*scene.width; y: scene.p[1]*scene.height
+        width: scene.p[2]*scene.width; height: scene.p[3]*scene.height
+        visible: !scene.analog && !scene.blockClock
+        text: scene.wordClock ? scene.numberWords(scene.clockDate.getHours())+"\n"+scene.numberWords(scene.clockDate.getMinutes())
+            : scene.splitClock ? scene.primary.replace(":","\n") : scene.primary
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        font.family: scene.family
+        font.pixelSize: (scene.typography ? scene.typography.fontSize : 32)*(scene.typography && scene.typography.fontFamily ? 1 : scene.design.scale || 1)
+        font.weight: scene.typography ? scene.typography.effectiveFontWeight : Font.DemiBold
+        font.italic: scene.typography ? scene.typography.italic : false
+        font.letterSpacing: scene.typography && scene.typography.letterSpacing ? scene.typography.letterSpacing : scene.design.tracking || 0
+        fontSizeMode: Text.Fit; minimumPixelSize: 8
+        horizontalAlignment: scene.alignment
+        verticalAlignment: Text.AlignVCenter
+        color: scene.ink
+        elide: Text.ElideRight
+    }
+    Item {
+        x: scene.p[0]*scene.width; y: scene.p[1]*scene.height
+        width: scene.p[2]*scene.width; height: scene.p[3]*scene.height
+        visible: scene.blockClock
+        readonly property bool vertical: scene.identity==="brutal" || scene.identity==="metro"
+        Repeater {
+            model: 2
+            delegate: Rectangle {
+                required property int index
+                width: parent.vertical ? parent.width : (parent.width-8)/2
+                height: parent.vertical ? (parent.height-5)/2 : parent.height
+                x: parent.vertical ? 0 : index*(width+8)
+                y: parent.vertical ? index*(height+5) : 0
+                radius: scene.identity==="bauhaus" ? Math.min(width,height)/2 : scene.design.insetRadius || 0
+                color: scene.identity==="metro" ? "transparent" : Theme.skin(scene.appearanceName).inset
+                border.width: scene.identity==="hardware" || scene.identity==="studio" ? 1 : 0
+                border.color: Theme.alpha(scene.accent,.3)
+                Text {
+                    anchors.fill: parent; anchors.margins: 2
+                    text: scene.primary.split(":")[parent.index] || ""
+                    textFormat: Text.PlainText
+                    font.family: scene.family
+                    font.pixelSize: scene.typography ? scene.typography.fontSize : 64
+                    font.weight: scene.typography ? scene.typography.effectiveFontWeight : Font.Bold
+                    font.italic: scene.typography ? scene.typography.italic : false
+                    fontSizeMode: Text.Fit; minimumPixelSize: 8
+                    horizontalAlignment: scene.identity==="metro" ? Text.AlignLeft : Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: parent.index===0 ? scene.accent : scene.ink
+                }
+                Rectangle {
+                    visible: scene.identity==="studio"
+                    y: parent.height/2; width: parent.width; height: 1
+                    color: Theme.alpha(Theme.colors.muted,.25)
+                }
+            }
+        }
+    }
+    Text {
+        objectName: "identity-secondary"
+        x: scene.s[0]*scene.width; y: scene.s[1]*scene.height
+        width: scene.s[2]*scene.width; height: scene.s[3]*scene.height
+        text: scene.secondary+(scene.caption ? "\n"+scene.caption : "")
+        textFormat: Text.PlainText; wrapMode: Text.WordWrap
+        font.family: scene.family; font.pixelSize: 12; fontSizeMode: Text.Fit; minimumPixelSize: 8
+        color: Theme.colors.muted; horizontalAlignment: scene.alignment
+        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+    }
+}

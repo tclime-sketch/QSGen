@@ -1,0 +1,283 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+// All drawing and hand pivots live in one centered square. Only the petals turn.
+Item {
+    id: dial
+    objectName: "radial-clock"
+    required property var face
+    readonly property var clock: face.dataModel
+    readonly property var design: Theme.clockDials[face.appearance] || Theme.clockDials["extra-rounded"]
+    readonly property var colors: Theme.dialPalettes[clock && clock.dialTheme] ||
+        [face.material.primary,face.material.primaryContainer,face.material.surfaceContainer,
+         face.material.onSurface,face.material.primary,face.material.error]
+    readonly property color paper: face.surfaceBackground || colors[2]
+    readonly property color ink: clock && clock.textColor || (face.surfaceBackground ?
+        (paper.hslLightness>.55 ? "#141414" : "#ffffff") : colors[3])
+    readonly property color minuteInk: face.surfaceBackground ? ink : colors[4]
+    readonly property color secondInk: face.surfaceBackground ? ink : colors[5]
+    readonly property string display: clock && clock.dialDisplay && clock.dialDisplay!=="Automatic"
+        ? clock.dialDisplay : face.layoutVariant==="split" ? "Stacked" : "Analog"
+    readonly property bool analog: display==="Analog" || display==="Hybrid"
+    readonly property string marks: clock && clock.dialMarkers && clock.dialMarkers!=="Signature"
+        ? clock.dialMarkers : analog ? design.markers : "Batons"
+    readonly property string movement: clock && clock.dialMotion || "Clockwise"
+    readonly property string finish: clock && clock.dialFinish || "Enamel"
+    readonly property string hands: clock && clock.dialHands || "Capsule"
+    readonly property string seconds: clock && clock.dialSeconds || "Sweep"
+    readonly property string dateMode: clock && clock.dialDate || "Day & date"
+    readonly property var instant: new Date(face.values.timestamp ?? Date.now())
+    readonly property string timeText: face.values.time || Qt.formatDateTime(instant,"HH:mm")
+    readonly property string dateText: dateMode==="Off" ? "" :
+        Qt.formatDateTime(instant,dateMode==="ISO date" ? "yyyy-MM-dd" :
+            dateMode==="Weekday" ? "dddd" : dateMode==="Month & day" ? "MMM d" : "ddd  d").toUpperCase()
+    // Reserve the six/twelve o'clock indices for complications. Even at 06:30
+    // the hands stop inside the windows, so the readout is never obscured.
+    readonly property bool lowerWindow: analog && (display==="Hybrid" || !!dateText)
+    readonly property bool upperWindow: display==="Hybrid" && !!dateText
+    readonly property real windowWidth: marks==="All numerals" ? .212 :
+        display==="Hybrid" || dateText.length>7 ? .298 : .244
+    readonly property bool sweeping: visible && face.windowReady && Theme.expressiveMotion &&
+        analog && seconds==="Sweep" && Boolean(clock) && !face.interactionHeld
+    // Sample the system clock directly to recover from delayed frames and sleep.
+    property real sweepTime: 0
+    Timer {
+        running: dial.sweeping; repeat: true; triggeredOnStart: true; interval: 33
+        onTriggered: dial.sweepTime=Date.now()
+    }
+    readonly property real second: sweeping && sweepTime ? (sweepTime%60000)/1000 : instant.getSeconds()
+    readonly property real minute: instant.getMinutes()+instant.getSeconds()/60
+    readonly property bool customCorners: face.surfaceRadius>=0
+    readonly property real turn: !face.ambientEnabled || customCorners ? 0 :
+        movement==="Pendulum" ? Math.sin(face.ambientPhase)*12*Theme.ambientStrength/100 :
+        (movement==="Clockwise" || movement==="Counterclockwise")
+        ? face.rotationPhase*180/Math.PI*(movement==="Clockwise" ? 1 : -1) : 0
+    readonly property real unfold: customCorners ? 0 :
+        movement==="Unfurl" ? face.shapeMorph+(1-face.shapeMorph)*face.pulse : face.pulse
+    readonly property real surfaceAlpha: face.surfaceOpacity<0 ? 1 : face.surfaceOpacity/100
+    readonly property real typeScale: Math.min(1.35,Math.max(.5,face.fontScale))
+    readonly property int typeWeight: clock && clock.textStyle && clock.textStyle!=="Default"
+        ? clock.effectiveFontWeight : 650
+
+    Item {
+        anchors.fill: parent
+        opacity: dial.surfaceAlpha
+        Canvas {
+            id: petals
+            objectName: "clock-petals"
+            anchors.fill: parent
+            visible: !dial.customCorners
+            rotation: dial.turn
+            antialiasing: true
+            property real blend: dial.unfold
+            property real pulse: dial.face.pulse
+            onPulseChanged: requestPaint()
+            property var profile: dial.design
+            property var palette: dial.finish==="Tonal" ? [Theme.mix(dial.paper,dial.ink,.19),dial.paper] : dial.colors
+            property bool duotone: dial.finish==="Duotone"
+            onDuotoneChanged: requestPaint()
+            property string edge: dial.face.surfaceBorder
+            property int stroke: dial.face.surfaceBorderWidth
+            onBlendChanged: requestPaint()
+            onProfileChanged: requestPaint()
+            onPaletteChanged: requestPaint()
+            onEdgeChanged: requestPaint()
+            onStrokeChanged: requestPaint()
+            onPaint: {
+                const c=getContext("2d"); c.reset(); c.clearRect(0,0,width,height);
+                const inset=Math.max(0,stroke/2-width*.009), side=width-2*inset;
+                const gradient=c.createLinearGradient(width*.15,0,width*.85,height);
+                gradient.addColorStop(0,palette[0]); gradient.addColorStop(1,palette[1]);
+                if(duotone){gradient.addColorStop(.499,palette[0]);gradient.addColorStop(.501,palette[1]);}
+                function contour(){
+                    c.beginPath();
+                    for(let i=0;i<profile.path.length;i++){
+                        const p=profile.path[i],q=profile.openPath[i];
+                        const v=j=>inset+(p[j]+(q[j]-p[j])*blend)*side;
+                        if(i===0)c.moveTo(v(1),v(2));
+                        else c.bezierCurveTo(v(1),v(2),v(3),v(4),v(5),v(6));
+                    }
+                    c.closePath();
+                }
+                contour();c.fillStyle=gradient;c.fill();
+                c.save();c.clip();c.translate(width/2,height/2);
+                c.rotate(Math.PI/profile.lobes*(1+pulse*.45));
+                const inner=.925-.11*pulse;
+                c.scale(inner,inner);c.translate(-width/2,-height/2);
+                contour();c.globalAlpha=.58;c.fillStyle=dial.finish==="Tonal" ? dial.ink : palette[1];c.fill();
+                c.restore();
+                if(edge && stroke!==0)contour();
+                if(edge && stroke!==0){c.strokeStyle=edge;c.lineWidth=Math.max(1,stroke);c.stroke();}
+            }
+        }
+        Rectangle {
+            anchors.fill: parent; anchors.margins: parent.width*.012
+            visible: dial.customCorners
+            color: dial.colors[0]; radius: Math.max(0,dial.face.surfaceRadius)
+            border.color: dial.face.surfaceBorder || "transparent"
+            border.width: Math.max(0,dial.face.surfaceBorderWidth<0 ? 1 : dial.face.surfaceBorderWidth)
+        }
+        Rectangle {
+            x: (parent.width-width)/2; y: (parent.height-height)/2
+            width: parent.width*.758; height: width; radius: width/2
+            color: dial.paper
+            border.width: dial.finish==="Tonal" ? 0 : Math.max(1,width*.009)
+            border.color: Theme.alpha(dial.ink,.13)
+            antialiasing: true
+        }
+    }
+
+    // Numerals stay upright. Radial bars have rounded ends and stronger quarters.
+    Repeater {
+        model: dial.marks==="Bare" ? 0 : dial.marks==="Minute ticks" ? 60 : 12
+        delegate: Item {
+            id: mark
+            required property int index
+            anchors.fill: parent
+            readonly property real hour: dial.marks==="Minute ticks" ? index/5 : index
+            readonly property bool major: hour%3===0
+            readonly property bool digit: dial.analog && (dial.marks==="All numerals" ||
+                (dial.marks==="Quarter numerals" && major))
+            readonly property bool minor: hour%1!==0
+            readonly property real angle: hour*Math.PI/6
+            visible: !(dial.lowerWindow && Math.abs(hour-6)<.96 ||
+                dial.upperWindow && Math.min(hour,12-hour)<.96)
+            Rectangle {
+                visible: !mark.digit
+                width: Math.max(1,dial.width*(mark.minor ? .005 : mark.major ? .023 : .012))
+                height: dial.width*(mark.minor ? .014 : mark.major ? .052 : .032)
+                radius: width/2
+                x: dial.width/2-width/2+(dial.width*.342-height/2)*Math.sin(mark.angle)
+                y: dial.height/2-height/2-(dial.width*.342-height/2)*Math.cos(mark.angle)
+                rotation: mark.hour*30
+                color: mark.major ? dial.minuteInk : dial.ink
+                opacity: mark.minor ? .38 : mark.major ? 1 : .72
+                antialiasing: true
+            }
+            Text {
+                visible: mark.digit
+                width: dial.width*.16; height: dial.width*.11
+                x: dial.width/2-width/2+dial.width*.299*Math.sin(mark.angle)
+                y: dial.height/2-height/2-dial.width*.299*Math.cos(mark.angle)
+                text: mark.hour || 12; color: mark.major ? dial.minuteInk : dial.ink
+                font.family: dial.face.family
+                font.pixelSize: dial.width*(mark.major ? .091 : .065)*dial.typeScale
+                font.weight: mark.major ? dial.typeWeight : 500
+                font.italic: Boolean(dial.clock && dial.clock.italic)
+                fontSizeMode: Text.Fit; minimumPixelSize: 5
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            }
+        }
+    }
+    component Caption: Text {
+        x: (parent.width-width)/2
+        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+        font.family: dial.face.family; font.weight: dial.typeWeight
+        font.italic: Boolean(dial.clock && dial.clock.italic)
+        font.letterSpacing: dial.clock ? dial.clock.letterSpacing : 0
+        fontSizeMode: Text.Fit; minimumPixelSize: 5; elide: Text.ElideRight
+        color: dial.ink
+    }
+    Caption {
+        visible: dial.upperWindow
+        text: dial.dateText; font.pixelSize: dial.width*.054*dial.typeScale
+        width: dial.width*dial.windowWidth; height: dial.width*.076; y: dial.width*.167
+        color: dial.minuteInk
+    }
+    Rectangle {
+        visible: dial.lowerWindow
+        objectName: "clock-window"
+        x: (parent.width-width)/2
+        width: dial.width*dial.windowWidth
+        height: dial.width*.082; y: dial.width*.754; radius: height*.37
+        color: Theme.alpha(dial.minuteInk,.14)
+        Caption {
+            width: parent.width*.9; height: parent.height
+            text: dial.display==="Hybrid" ? dial.timeText : dial.dateText
+            font.pixelSize: dial.width*.052*dial.typeScale
+        }
+    }
+    Item {
+        anchors.fill: parent; visible: !dial.analog
+        readonly property bool stacked: dial.display==="Stacked"
+        Caption {
+            width: dial.width*.46; height: dial.width*.084; y: dial.width*.272
+            visible: !parent.stacked
+            text: dial.dateText; font.pixelSize: dial.width*.059*dial.typeScale
+            color: dial.minuteInk
+        }
+        Caption {
+            width: dial.width*(parent.stacked ? .435 : .563)
+            height: dial.width*(parent.stacked ? .412 : .232)
+            y: dial.width*(parent.stacked && dial.dateText ? .455 : .5)-height/2
+            text: parent.stacked ? dial.timeText.replace(/^(\d{1,2})[:.]?(?=\d\d)/,"$1\n") : dial.timeText
+            font.pixelSize: dial.width*(parent.stacked ? .19 : .21)*dial.typeScale
+            font.features: ({"tnum":1})
+        }
+        Caption {
+            width: dial.width*.40; height: dial.width*.084; y: dial.width*.652
+            text: parent.stacked ? dial.dateText : dial.dateMode==="Day & date" ?
+                Qt.formatDateTime(dial.instant,"MMM yyyy").toUpperCase() : ""
+            font.pixelSize: dial.width*.054*dial.typeScale
+            color: dial.minuteInk
+        }
+    }
+    component Hand: Item {
+        id: hand
+        required property real length
+        required property real thickness
+        required property color pigment
+        property real tail: .024
+        anchors.fill: parent
+        readonly property bool lance: dial.hands==="Lance" && thickness>.02
+        Rectangle {
+            visible: !hand.lance
+            x: (parent.width-width)/2; y: parent.height*(.5-parent.length)
+            width: Math.max(1.2,parent.width*parent.thickness*(dial.hands==="Fine" && parent.thickness>.02 ? .53 : 1))
+            height: parent.height*(parent.length+parent.tail)
+            color: parent.pigment; radius: width/2; antialiasing: true
+            border.color: dial.paper; border.width: parent.thickness>.02 ? 1 : 0
+        }
+        Canvas {
+            visible: hand.lance; antialiasing: true
+            width: hand.width*hand.thickness*1.35; height: hand.height*(hand.length+hand.tail)
+            x: (parent.width-width)/2
+            y: hand.height*(.5-hand.length)
+            property color pigment: hand.pigment
+            onPigmentChanged: requestPaint()
+            onPaint: {
+                const c=getContext("2d"); c.reset(); c.clearRect(0,0,width,height);
+                c.beginPath();c.moveTo(width/2,0);c.lineTo(width,height*.73);
+                c.lineTo(width/2,height);c.lineTo(0,height*.73);c.closePath();
+                c.fillStyle=pigment;c.fill();
+            }
+        }
+    }
+    Item {
+        anchors.fill: parent; visible: dial.analog
+        Hand {
+            objectName: "clock-hour"
+            length: .182; thickness: .055; pigment: dial.ink
+            rotation: (dial.instant.getHours()%12+dial.minute/60)*30
+        }
+        Hand {
+            objectName: "clock-minute"
+            length: .242; thickness: .038; pigment: dial.minuteInk
+            rotation: dial.minute*6
+        }
+        Hand {
+            objectName: "clock-second"
+            visible: dial.seconds!=="Hidden"
+            length: dial.lowerWindow ? .248 : .281; thickness: .009; tail: .073; pigment: dial.secondInk
+            rotation: dial.second*6
+        }
+        Rectangle {
+            objectName: "clock-pivot"
+            x: (parent.width-width)/2; y: (parent.height-height)/2
+            width: dial.width*.066; height: width; radius: width/2
+            color: dial.seconds==="Hidden" ? dial.minuteInk : dial.secondInk
+            border.width: Math.max(1,dial.width*.012); border.color: dial.paper
+        }
+    }
+}

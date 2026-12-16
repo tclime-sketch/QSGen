@@ -1,0 +1,178 @@
+import QtQuick
+
+Item {
+    id: root
+    property string design: "none"
+    property real corner: 24
+    property color accent: Theme.colors.accent
+    property color muted: Theme.colors.muted
+    property color foreground: Theme.colors.foreground
+    property string silhouette: "round"
+    property color fillColor: "transparent"
+    property color topColor: "transparent"
+    property color edgeColor: "transparent"
+    property real edgeWidth: 0
+    onDesignChanged: drawing.requestPaint()
+    onCornerChanged: drawing.requestPaint()
+    onAccentChanged: drawing.requestPaint()
+    onMutedChanged: drawing.requestPaint()
+    onForegroundChanged: drawing.requestPaint()
+    onSilhouetteChanged: drawing.requestPaint()
+    onFillColorChanged: drawing.requestPaint()
+    onTopColorChanged: drawing.requestPaint()
+    onEdgeColorChanged: drawing.requestPaint()
+    onEdgeWidthChanged: drawing.requestPaint()
+    Canvas {
+        id: drawing
+        anchors.fill: parent
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const c = getContext("2d"); c.reset();
+            const w = width, h = height, r = Math.min(root.corner, w/2, h/2);
+            function path(x, y, width, height, radius) {
+                radius = Math.max(0, Math.min(radius, width/2, height/2));
+                c.beginPath(); c.moveTo(x+radius,y); c.lineTo(x+width-radius,y);
+                c.quadraticCurveTo(x+width,y,x+width,y+radius); c.lineTo(x+width,y+height-radius);
+                c.quadraticCurveTo(x+width,y+height,x+width-radius,y+height); c.lineTo(x+radius,y+height);
+                c.quadraticCurveTo(x,y+height,x,y+height-radius); c.lineTo(x,y+radius);
+                c.quadraticCurveTo(x,y,x+radius,y); c.closePath();
+            }
+            function color(value, opacity) { return Theme.alpha(value, opacity); }
+            function silhouette() {
+                const e = Math.max(0.5,root.edgeWidth/2);
+                if (root.silhouette === "chamfer") {
+                    c.beginPath(); c.moveTo(24,e); c.lineTo(w-24,e); c.lineTo(w-e,24);
+                    c.lineTo(w-e,h-24); c.lineTo(w-24,h-e); c.lineTo(24,h-e);
+                    c.lineTo(e,h-24); c.lineTo(e,24); c.closePath();
+                } else if (root.silhouette === "ticket") {
+                    c.beginPath(); c.moveTo(e,e); c.lineTo(w-e,e); c.lineTo(w-e,52);
+                    c.quadraticCurveTo(w-23,64,w-e,76); c.lineTo(w-e,h-e); c.lineTo(e,h-e);
+                    c.lineTo(e,76); c.quadraticCurveTo(23,64,e,52); c.closePath();
+                } else if (root.silhouette === "stamp") {
+                    const nx=Math.max(2,Math.round((w-2*e)/18)), ny=Math.max(2,Math.round((h-2*e)/18));
+                    const dx=(w-2*e)/nx, dy=(h-2*e)/ny;
+                    c.beginPath(); c.moveTo(e,e);
+                    for(let i=0;i<nx;i++) c.quadraticCurveTo(e+(i+0.5)*dx,7,e+(i+1)*dx,e);
+                    for(let i=0;i<ny;i++) c.quadraticCurveTo(w-7,e+(i+0.5)*dy,w-e,e+(i+1)*dy);
+                    for(let i=0;i<nx;i++) c.quadraticCurveTo(w-e-(i+0.5)*dx,h-7,w-e-(i+1)*dx,h-e);
+                    for(let i=0;i<ny;i++) c.quadraticCurveTo(7,h-e-(i+0.5)*dy,e,h-e-(i+1)*dy);
+                    c.closePath();
+                } else path(e,e,w-2*e-(root.silhouette === "stack" ? 10 : root.silhouette === "offset" ? 8 : 0),
+                    h-2*e-(root.silhouette === "stack" ? 10 : root.silhouette === "offset" ? 8 : 0),r);
+            }
+            if (root.silhouette !== "round") {
+                if (root.silhouette === "offset") {
+                    c.fillStyle=color(root.accent,root.fillColor.a);
+                    c.fillRect(8,8,w-8,h-8);
+                }
+                if (root.silhouette === "stack") {
+                    c.fillStyle=Theme.alpha(Theme.mix(root.fillColor,root.accent,0.22),root.fillColor.a);
+                    path(10,10,w-11,h-11,r); c.fill();
+                    c.fillStyle=Theme.alpha(Theme.mix(root.fillColor,root.accent,0.1),root.fillColor.a);
+                    path(5,5,w-11,h-11,r); c.fill();
+                }
+                silhouette();
+                const fill=c.createLinearGradient(0,0,0,h);
+                fill.addColorStop(0,root.topColor); fill.addColorStop(1,root.fillColor);
+                c.fillStyle=fill; c.fill();
+                if (root.edgeWidth>0) { c.strokeStyle=root.edgeColor; c.lineWidth=root.edgeWidth; c.stroke(); }
+            }
+            c.save();
+            if (root.silhouette === "round") path(0,0,w,h,r); else silhouette();
+            c.clip();
+            if (root.design === "spine") { c.fillStyle=root.accent; c.fillRect(0,0,48,h); }
+            if (root.design === "editorial") {
+                c.fillStyle=color(root.foreground,0.7); c.fillRect(24,h-66,w-48,2); c.fillRect(24,h-61,w-48,1);
+                c.fillStyle=root.accent; c.fillRect(24,18,40,4);
+            }
+            if (root.design === "duotone") {
+                c.fillStyle=color(root.accent,0.22); c.beginPath(); c.moveTo(0,0); c.lineTo(w,0);
+                c.lineTo(w,h*0.28); c.lineTo(0,h*0.86); c.closePath(); c.fill();
+            }
+            if (root.design === "brutalist") { c.fillStyle=root.accent; c.fillRect(24,57,w-58,4); }
+            if (root.design === "terminal") {
+                c.fillStyle=color(root.accent,0.1); c.fillRect(0,0,w,44);
+                c.fillStyle=color(root.accent,0.55); c.fillRect(20,h-12,w-40,1);
+                c.fillRect(20,h-18,18,3);
+            }
+            if (root.design === "ticket") {
+                c.strokeStyle=color(root.muted,0.45); c.lineWidth=1; c.beginPath();
+                for(let x=22;x<w-22;x+=8) { c.moveTo(x,56); c.lineTo(x+4,56); }
+                c.stroke(); c.fillStyle=color(root.foreground,0.5);
+                for(let i=0;i<25;i++) c.fillRect(w-76+i*2,h-16,i%3===0 ? 2 : 1,7);
+            }
+            if (root.design === "fold") {
+                c.fillStyle=color(root.accent,0.3); c.beginPath(); c.moveTo(w-48,0); c.lineTo(w-10,38);
+                c.lineTo(w-48,38); c.closePath(); c.fill();
+            }
+            if (root.design === "hazard") {
+                c.strokeStyle=color(root.accent,0.65); c.lineWidth=3; c.beginPath();
+                for(let x=w-90;x<w-25;x+=9) { c.moveTo(x,h-9); c.lineTo(x+7,h-16); }
+                c.stroke();
+            }
+            if (root.design === "postage") {
+                c.fillStyle=color(root.muted,0.4);
+                for(let x=14;x<w-14;x+=5) { c.fillRect(x,12,1,1); c.fillRect(x,h-13,1,1); }
+                for(let y=14;y<h-14;y+=5) { c.fillRect(12,y,1,1); c.fillRect(w-13,y,1,1); }
+            }
+            if (root.design === "ledger") {
+                c.fillStyle=color(root.accent,0.3); c.fillRect(26,0,1,h);
+                c.fillStyle=color(root.muted,0.16);
+                for(let y=48;y<h-20;y+=24) c.fillRect(36,y,w-60,1);
+                for(let y=22;y<h-12;y+=28) {
+                    c.fillStyle=color(root.muted,0.45); c.beginPath(); c.arc(12,y,4,0,Math.PI*2); c.fill();
+                    c.fillStyle=color(root.accent,0.8); c.fillRect(0,y-1,12,2);
+                }
+            }
+            if (root.design === "grid" || root.design === "blueprint") {
+                c.strokeStyle = color(root.accent, root.design === "blueprint" ? 0.13 : 0.045); c.lineWidth = 1;
+                c.beginPath();
+                for (let x=16; x<w; x+=24) { c.moveTo(x,64); c.lineTo(x,h); }
+                for (let y=72; y<h; y+=24) { c.moveTo(0,y); c.lineTo(w,y); }
+                c.stroke();
+            }
+            if (root.design === "orb") {
+                c.fillStyle = color(root.accent,0.07);
+                c.beginPath(); c.arc(w-18,h+20,Math.min(w,h)*0.8,0,Math.PI*2); c.fill();
+                c.strokeStyle = color(root.accent,0.08); c.lineWidth=1;
+                c.beginPath(); c.arc(w-18,h+20,Math.min(w,h)*0.62,0,Math.PI*2); c.stroke();
+            }
+            if (root.design === "prism") {
+                const sheen=c.createLinearGradient(0,0,w,h);
+                sheen.addColorStop(0,color(root.foreground,0.1)); sheen.addColorStop(0.5,color(root.foreground,0));
+                c.fillStyle=sheen; c.beginPath(); c.moveTo(0,0); c.lineTo(w*0.72,0); c.lineTo(w*0.18,h); c.lineTo(0,h); c.fill();
+            }
+            if (root.design === "horizon") {
+                const glow=c.createLinearGradient(0,0,0,85);
+                glow.addColorStop(0,color(root.accent,0.16)); glow.addColorStop(1,color(root.accent,0));
+                c.fillStyle=glow; c.fillRect(0,0,w,85);
+            }
+            if (root.design === "band") { c.fillStyle=root.accent; c.fillRect(0,0,w,52); }
+            if (root.design === "rail") {
+                c.fillStyle=color(root.accent,0.85); c.fillRect(0,26,3,28);
+            }
+            if (root.design === "ribbon") { c.fillStyle=root.accent; c.fillRect(0,0,8,h); }
+            if (root.design === "underline") { c.fillStyle=color(root.accent,0.7); c.fillRect(w*0.38,h-9,w*0.24,2); }
+            if (root.design === "grid" || root.design === "divider" || root.design === "blueprint") {
+                c.strokeStyle=color(root.muted,0.18); c.lineWidth=1;
+                c.beginPath(); c.moveTo(24,54); c.lineTo(w-24,54); c.stroke();
+            }
+            if (root.design === "double-frame" || root.design === "recess" || root.design === "neon") {
+                c.lineWidth=1;
+                c.strokeStyle=color(root.design === "neon" ? root.accent : root.muted, root.design === "neon" ? 0.3 : 0.13);
+                const inset=root.design === "recess" ? 12 : 5;
+                path(inset,inset,w-inset*2,h-inset*2,Math.max(0,r-inset)); c.stroke();
+                if (root.design === "recess") { c.fillStyle=color(root.accent,0.35); c.fillRect(28,h-12,w-56,1); }
+            }
+            if (root.design === "registration" || root.design === "blueprint") {
+                c.strokeStyle=color(root.accent,0.8); c.lineWidth=2;
+                for (let i=0;i<4;i++) {
+                    c.save(); c.translate(i%2 ? w-10 : 10, i>1 ? h-10 : 10); c.scale(i%2 ? -1:1, i>1 ? -1:1);
+                    c.beginPath(); c.moveTo(0,10); c.lineTo(0,0); c.lineTo(10,0); c.stroke(); c.restore();
+                }
+            }
+            c.restore();
+        }
+    }
+}

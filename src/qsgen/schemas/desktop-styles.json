@@ -1,0 +1,67 @@
+{
+  "clock": [
+    {"id": "classic", "label": "Digital", "description": "Two-tone time with a quiet date line."},
+    {"id": "analog", "label": "Analog", "description": "A live clock face with hour and minute hands."},
+    {"id": "split", "label": "Split", "description": "Hours and minutes in separate inset tiles."}
+  ],
+  "calendar": [
+    {"id": "classic", "label": "Classic", "description": "A clean month grid with navigation."},
+    {"id": "tiles", "label": "Day tiles", "description": "Individual day tiles with accented weekends."},
+    {"id": "minimal", "label": "Minimal", "description": "Compact numbers with a simple today marker."}
+  ],
+  "notes": [
+    {"id": "classic", "label": "Notebook", "description": "A quiet, distraction-free scratchpad."},
+    {"id": "ruled", "label": "Ruled paper", "description": "Subtle writing guides behind your notes."},
+    {"id": "sticky", "label": "Sticky note", "description": "An accent-tinted inset note with a folded corner."}
+  ],
+  "todos": [
+    {"id": "classic", "label": "Checklist", "description": "Rounded task rows, entry and explicit saving."},
+    {"id": "compact", "label": "Compact", "description": "Denser task rows with square-edged checkboxes."},
+    {"id": "board", "label": "Progress board", "description": "Roomier task tiles and a completion meter."}
+  ],
+  "resources": [
+    {"id": "classic", "label": "Stat tiles", "description": "CPU and memory in separate inset tiles."},
+    {"id": "meters", "label": "Meters", "description": "Horizontal CPU and memory usage meters."},
+    {"id": "terminal", "label": "Terminal", "description": "A compact, terminal-inspired system readout."}
+  ],
+  "media": [
+    {"id": "classic", "label": "Artwork", "description": "Artwork, track metadata and playback controls."},
+    {"id": "compact", "label": "Compact player", "description": "A text-first player with a slim progress line."},
+    {"id": "poster", "label": "Cover strip", "description": "A wide artwork strip above the track controls."}
+  ],
+  "lyrics": [
+    {"id": "classic", "label": "Verse", "description": "A clear, centered live lyric line."},
+    {"id": "quote", "label": "Quotation", "description": "A large quotation mark framing the current line."},
+    {"id": "spotlight", "label": "Spotlight", "description": "An accent stripe highlights the current verse."}
+  ],
+  "weather": [
+    {"id": "classic", "label": "Weather", "description": "Temperature with the configured location."},
+    {"id": "badge", "label": "Weather badge", "description": "A large weather symbol beside the temperature."},
+    {"id": "banner", "label": "Temperature banner", "description": "An accent-tinted current-temperature banner."}
+  ],
+  "battery": [
+    {"id": "classic", "label": "Charge", "description": "Percentage and a slim charge track."},
+    {"id": "ring", "label": "Charge ring", "description": "A circular charge meter with a centered value."},
+    {"id": "cells", "label": "Battery cells", "description": "Ten charge segments beside a large percentage."}
+  ],
+  "storage": [
+    {"id": "classic", "label": "Disk usage", "description": "Used space with a slim usage track."},
+    {"id": "ring", "label": "Usage ring", "description": "A circular meter for the configured mount point."},
+    {"id": "blocks", "label": "Storage blocks", "description": "A segmented usage meter with a mount-point caption."}
+  ],
+  "usercard": [
+    {"id": "classic", "label": "Profile", "description": "A local user initial, greeting, date and uptime."},
+    {"id": "greeting", "label": "Greeting", "description": "A larger time-of-day greeting without the avatar."},
+    {"id": "compact", "label": "Compact", "description": "A compact left-aligned name and uptime."}
+  ],
+  "visualizer": [
+    {"id": "classic", "label": "Wave", "description": "A smooth audio-reactive line with no container."},
+    {"id": "mirror", "label": "Mirror wave", "description": "Two flowing spectrum contours around a centerline."},
+    {"id": "dots", "label": "Dot wave", "description": "Audio-reactive dots over the wallpaper, without a card."}
+  ],
+  "focus": [
+    {"id": "classic", "label": "Focus", "description": "A large countdown with start, pause and reset."},
+    {"id": "ring", "label": "Focus ring", "description": "A circular countdown progress meter."},
+    {"id": "minimal", "label": "Minimal timer", "description": "A left-aligned countdown with compact actions."}
+  ]
+}

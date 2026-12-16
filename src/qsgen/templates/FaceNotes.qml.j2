@@ -1,0 +1,75 @@
+import QtQuick
+import QtQuick.Controls
+
+Item {
+    id: root
+    clip: true
+    property var model
+    property string mode: ""
+    property string variant: "classic"
+    property color ink: "white"
+    property color accent: "orange"
+    property string family: "Sans Serif"
+    property var options: ({})
+    property var material: Theme.material
+    readonly property bool numbered: ["numbered","outline","manuscript"].includes(mode)
+    Canvas {
+        anchors.fill: parent
+        visible: root.variant==="ruled" || root.variant==="sticky" || ["margin","manuscript","dotgrid","book"].includes(root.mode)
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const c=getContext("2d");c.reset();c.clearRect(0,0,width,height);
+            c.strokeStyle=Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.22);
+            if(root.mode==="dotgrid"){
+                c.fillStyle=c.strokeStyle;
+                for(let x=10;x<width;x+=18)for(let y=12;y<height;y+=18){c.beginPath();c.arc(x,y,1,0,Math.PI*2);c.fill();}
+            }else if(root.variant==="ruled" || ["manuscript","book"].includes(root.mode))for(let y=22;y<height;y+=22){c.beginPath();c.moveTo(0,y);c.lineTo(width,y);c.stroke();}
+            else if(root.mode==="margin"){c.beginPath();c.moveTo(22,0);c.lineTo(22,height);c.stroke();}
+            else {c.fillStyle=Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.12);c.fillRect(0,0,width,height);c.beginPath();c.moveTo(width-20,0);c.lineTo(width-20,20);c.lineTo(width,20);c.stroke();}
+        }
+    }
+    Text {
+        visible: root.numbered
+        x: 0; y: 7; width: 25; height: Math.max(0,parent.height-y)
+        clip: true
+        text: Array.from({length:Math.max(1,Math.floor(root.height/((root.model ? root.model.fontSize : 14)*1.5)))},(_,i)=>String(i+1).padStart(2,"0")).join("\n")
+        color: root.accent; opacity: .5
+        font.family: "Monospace"; font.pixelSize: root.model ? root.model.fontSize*.75 : 11
+        lineHeight: 1.65
+    }
+    ScrollView {
+        anchors.fill: parent
+        anchors.leftMargin: root.numbered ? 28 : 0
+        clip: true
+        contentWidth: availableWidth
+        TextArea {
+            id: editor
+            objectName: "face-note-editor"
+            text: root.model ? root.model.noteText : ""
+            Accessible.name: "Notes"
+            color: root.ink; selectionColor: root.accent
+            selectedTextColor: root.material.onPrimary
+            font.family: root.family
+            font.pixelSize: (root.model ? root.model.fontSize : 14)*(root.mode==="poster" ? 1.65 : root.mode==="large" ? 1.4 : root.mode==="quiet" ? .90 : 1)
+            font.weight: root.model && root.model.textStyle!=="Default" ? root.model.effectiveFontWeight : root.mode==="poster" ? Font.Bold : Font.Normal
+            font.italic: root.model && root.model.italic || root.mode==="letter"
+            font.letterSpacing: root.model ? root.model.letterSpacing : 0
+            wrapMode: TextEdit.Wrap; selectByMouse: true
+            horizontalAlignment: ["center","letter","poem","capsule"].includes(root.mode) ? TextEdit.AlignHCenter : TextEdit.AlignLeft
+            topPadding: root.mode==="letter" || root.mode==="poem" ? 16 : 4
+            leftPadding: root.mode==="margin" ? 30 : Theme.expressive ? 8 : 2; rightPadding: 8
+            placeholderText: !Theme.expressive && root.mode==="terminal" ? "> leave a thought_" : root.mode==="letter" ? "Dear self…" : "Make a little room for an idea…"
+            placeholderTextColor: Qt.rgba(root.ink.r,root.ink.g,root.ink.b,.5)
+            background: Rectangle {
+                radius: 24
+                color: "transparent"
+                border.width: Theme.expressive && editor.activeFocus ? 2 : 0
+                border.color: root.accent
+                opacity: .7
+                Behavior on border.width { NumberAnimation { duration: Theme.expressiveDuration } }
+            }
+            onTextChanged: if(root.model && root.model.noteText!==text)root.model.noteText=text
+        }
+    }
+}

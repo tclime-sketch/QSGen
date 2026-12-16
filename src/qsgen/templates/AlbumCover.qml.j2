@@ -1,0 +1,70 @@
+import QtQuick
+
+// Clip the cover on load or resize only. No shader or playback timer required.
+Canvas {
+    id: cover
+    property url source: ""
+    property int decodeSize: 512
+    property bool disc: false
+    property bool sampleAccent: false
+    property bool sampled: false
+    signal accentFound(url image, real hue)
+    onSampleAccentChanged: if (sampleAccent) { sampled=false; requestPaint(); }
+    property url requested: ""
+    property bool ready: false
+    visible: ready
+    onSourceChanged: {
+        ready=false;
+        sampled=false;
+        if(requested.toString())unloadImage(requested);
+        requested=source;
+        if(requested.toString()){
+            loadImage(requested,Qt.size(decodeSize,decodeSize));
+            checkCover();
+        }
+    }
+    // A previous track may finish loading after the player changes songs.
+    function checkCover() {
+        ready=!!requested.toString() && isImageLoaded(requested);
+        if(ready)requestPaint();
+    }
+    onImageLoaded: checkCover()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onDiscChanged: requestPaint()
+    // Sample the already decoded cover, including remote MPRIS artwork.
+    // Weight hue by chroma so tiny highlights don't dominate the result.
+    function dominantHue(image) {
+        const votes=Array(36).fill(0), pixels=image.data;
+        for(let y=0;y<image.height;y+=Math.max(1,Math.floor(image.height/24))) {
+            for(let x=0;x<image.width;x+=Math.max(1,Math.floor(image.width/24))) {
+                const i=4*(y*image.width+x);
+                if(pixels[i+3]<128)continue;
+                const rgb=Qt.rgba(pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255,1);
+                if(rgb.hslHue<0 || rgb.hslSaturation<.12)continue;
+                const bin=Math.round(rgb.hslHue*36)%36;
+                votes[bin]+=rgb.hslSaturation*(1-Math.abs(2*rgb.hslLightness-1));
+            }
+        }
+        const best=Math.max(...votes);
+        return best>0 ? votes.indexOf(best)/36 : -1;
+    }
+    onPaint: {
+        const c=getContext("2d");
+        c.reset();
+        if(!ready || width<=0 || height<=0)return;
+        const side=Math.min(width,height), r=side*.16;
+        c.beginPath();
+        if(disc)c.arc(width/2,height/2,side/2,0,Math.PI*2);
+        else c.roundedRect(0,0,width,height,r,r);
+        c.clip();
+        const image=c.createImageData(requested.toString());
+        if (sampleAccent && !sampled) {
+            sampled=true;
+            accentFound(requested,dominantHue(image));
+        }
+        const scale=Math.max(width/image.width,height/image.height);
+        const w=image.width*scale,h=image.height*scale;
+        c.drawImage(requested,(width-w)/2,(height-h)/2,w,h);
+    }
+}

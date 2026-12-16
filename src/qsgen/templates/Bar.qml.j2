@@ -1,0 +1,348 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Wayland
+import "WidgetMotion.js" as WidgetMotion
+
+PanelWindow {
+    id: bar
+    screen: Theme.targetScreen
+    anchors {
+        left: true
+        right: true
+        {{ project.position }}: true
+    }
+    implicitHeight: {{ project.height }}
+    readonly property real outputWidth: screen && screen.width>0 ? screen.width : Theme.desktopWidth
+    readonly property real freeWidth: Math.max(0,outputWidth-{{ project.margin*2 }})*(1-Theme.barWidthPercent/100)
+    margins.left: {{ project.margin }} + freeWidth*{{ 0 if project.barAlignment=="left" else 1 if project.barAlignment=="right" else 0.5 }}
+    margins.right: {{ project.margin }} + freeWidth*{{ 1 if project.barAlignment=="left" else 0 if project.barAlignment=="right" else 0.5 }}
+    margins.{{ project.position }}: {{ project.margin }}
+    color: "transparent"
+{% if not project.barReserveSpace %}
+    exclusionMode: ExclusionMode.Ignore
+{% endif %}
+    readonly property real endInset: Math.min(Theme.barMetrics.padding, Math.floor(width*.12))
+    readonly property real usableWidth: Math.max(0, width - endInset * 2)
+    readonly property real groupInset: Theme.barGroupInset
+{% for zone in zones %}
+    readonly property real {{ zone }}Desired: {{ zone }}Zone.natural > 0 ? {{ zone }}Zone.natural + groupInset * 2 : 0
+{% endfor %}
+    readonly property real centerBudget: Math.min(centerDesired,
+        usableWidth * (leftDesired > 0 || rightDesired > 0 ? 0.6 : 1))
+    readonly property real zoneGap: Math.min(Theme.spacing, usableWidth*.06)
+    readonly property real sideBudget: Math.floor(Math.max(0, (usableWidth - centerBudget) / 2 - zoneGap))
+    readonly property real sideScale: leftDesired + rightDesired > 0
+        ? Math.min(1, Math.max(0, usableWidth - (leftDesired > 0 && rightDesired > 0 ? zoneGap : 0))
+            / (leftDesired + rightDesired)) : 0
+    property real reveal: 1
+    property real ambientPhase: 0
+    readonly property real shapeWave: Theme.barAmbientMotion ? (1-Math.cos(ambientPhase))*.5*Theme.ambientStrength/100 : 0
+    NumberAnimation {
+        target: bar; property: "ambientPhase"; from: 0; to: Math.PI*2
+        duration: Theme.ambientDuration*(Theme.motion==="Calm" ? 1.65 : 1)
+        loops: Animation.Infinite; running: Theme.barAmbientMotion && bar.visible
+        easing.type: Easing.Linear
+    }
+    Component.onCompleted: if(Theme.barMotionEnabled){reveal=0;barArrival.start();}
+    NumberAnimation { id: barArrival; target: bar; property: "reveal"; to: 1; duration: Theme.barMotionDuration; easing.type: Easing.OutCubic }
+    Connections { target: Theme; function onBarMotionEnabledChanged(){if(!Theme.barMotionEnabled){barArrival.stop();bar.reveal=1;}} }
+
+    BarSurface {
+        anchors.fill: parent
+        radius: Theme.barCorner
+        profile: {{ rail_profile(project,"plate") | qml }}
+        opacity: bar.reveal
+        visible: Theme.barFullSurface
+        fill: Theme.barColor
+        stroke: Theme.borderWidth
+        accent: true
+    }
+
+    // The center stays centered. Side zones borrow spare space instead of fixed thirds.
+    // Overflow remains reachable with a drag, scrollbar, or Shift+wheel.
+{% for zone in zones %}
+    Item {
+        id: {{ zone }}Zone
+        anchors.verticalCenter: parent.verticalCenter
+{% if zone == "center" %}
+        anchors.horizontalCenter: parent.horizontalCenter
+{% else %}
+        anchors.{{ zone }}: parent.{{ zone }}
+        anchors.{{ zone }}Margin: bar.endInset
+{% endif %}
+{% if zone == "center" %}
+        width: bar.centerBudget
+{% else %}
+        width: bar.centerDesired > 0 ? Math.min(bar.{{ zone }}Desired, bar.sideBudget)
+            : bar.{{ zone }}Desired * bar.sideScale
+{% endif %}
+        height: parent.height
+        // Budget from intrinsic widths only: shrinking a caption must never
+        // feed its assigned width back into the allocation of the three zones.
+        readonly property real natural: {{ zone }}Row.children.reduce((sum,slot)=>sum+slot.natural,0)
+            + Math.max(0,{{ zone }}Row.children.length-1)*{{ zone }}Row.spacing
+        readonly property real flexible: {{ zone }}Row.children.reduce((sum,slot)=>sum+slot.flexible,0)
+        readonly property real inset: Math.min(bar.groupInset,Math.floor(width*.16))
+        readonly property real shortage: Math.max(0,natural-width+2*inset)
+        // Only drop stock button labels if shortening variable titles isn't enough.
+        readonly property bool compact: shortage>flexible
+        readonly property real saved: compact ? {{ zone }}Row.children.reduce((sum,slot)=>sum+slot.saving,0) : 0
+        readonly property real shrink: flexible>0 ? Math.min(1,Math.max(0,shortage-saved)/flexible) : 0
+        clip: true
+
+        BarSurface {
+            id: {{ zone }}Surface
+            visible: Theme.barGroupSurface && {{ zone }}Row.implicitWidth > 0
+            width: Math.min(parent.width, {{ zone }}Row.implicitWidth + bar.groupInset * 2)
+            height: Math.min(parent.height,{{ zone }}Row.implicitHeight+8+Theme.barHeaderHeight)
+            anchors.verticalCenter: parent.verticalCenter
+{% if zone == "center" %}
+            anchors.horizontalCenter: parent.horizontalCenter
+{% else %}
+            anchors.{{ zone }}: parent.{{ zone }}
+{% endif %}
+            radius: Math.min(Theme.barCorner,height/2,Theme.barHeaderHeight ? bar.groupInset+8 : height)
+            profile: {{ rail_profile(project,zone) | qml }}
+            vertices: Theme.barPaths.{{ zone }}
+            opacity: bar.reveal
+            fill: Theme.barZoneColor({{ zone | qml }})
+            stroke: Theme.borderWidth
+            accent: !Theme.barFullSurface
+        }
+        Text {
+            visible: Theme.barHeaderHeight>0 && {{ zone }}Row.implicitWidth>0
+            x: parent.inset+8; y: {{ zone }}Surface.y+4
+            width: Math.max(0,parent.width-2*x); height: 11
+            text: {{ ("WORKSPACE" if zone=="left" else "LOCAL TIME" if zone=="center" else "SYSTEM") | qml }}
+            color: Theme.barZoneInk({{ zone | qml }}); opacity: .82
+            font.family: Theme.fontFamily; font.pixelSize: 9; font.weight: 650; font.letterSpacing: 1
+            horizontalAlignment: {{ "Text.AlignHCenter" if zone=="center" else "Text.AlignLeft" }}
+            elide: Text.ElideRight
+        }
+
+        Flickable {
+            id: {{ zone }}Scroll
+            anchors.fill: parent
+            anchors.leftMargin: parent.inset
+            anchors.rightMargin: parent.inset
+            contentWidth: Math.max(width, {{ zone }}Row.implicitWidth)
+            contentHeight: height
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentWidth > width
+            clip: true
+            function alignContent() {
+                if (dragging || flicking) return;
+{% if zone == "right" %}
+                contentX = Math.max(0, contentWidth - width);
+{% elif zone == "center" %}
+                contentX = Math.max(0, (contentWidth - width) / 2);
+{% else %}
+                contentX = 0;
+{% endif %}
+            }
+            onContentWidthChanged: Qt.callLater(alignContent)
+            onWidthChanged: Qt.callLater(alignContent)
+            ScrollBar.horizontal: ScrollBar {
+                policy: {{ zone }}Scroll.contentWidth > {{ zone }}Scroll.width ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                height: 3
+            }
+            WheelHandler {
+                target: null
+                enabled: {{ zone }}Scroll.interactive
+                acceptedModifiers: Qt.ShiftModifier
+                onWheel: event => {
+                    {{ zone }}Scroll.contentX = Math.max(0, Math.min(
+                        {{ zone }}Scroll.contentWidth - {{ zone }}Scroll.width,
+                        {{ zone }}Scroll.contentX - (event.angleDelta.y || event.angleDelta.x) / 2));
+                    event.accepted = true;
+                }
+            }
+        Row {
+            id: {{ zone }}Row
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: Theme.barHeaderHeight/2
+{% if zone == "center" %}
+            anchors.horizontalCenter: parent.horizontalCenter
+{% else %}
+            anchors.{{ zone }}: parent.{{ zone }}
+{% endif %}
+            spacing: {{ (project.barLeftSpacing if zone=="left" else project.barCenterSpacing if zone=="center" else project.barRightSpacing) if (project.barLeftSpacing if zone=="left" else project.barCenterSpacing if zone=="center" else project.barRightSpacing)>=0 else "Theme.spacing" }}
+{% for widget in widgets if widget.zone == zone %}
+            Item {
+                id: {{ widget.key }}Slot
+                objectName: "bar-container-{{ widget.key }}"
+                readonly property int natural: Math.ceil({{ widget.key }}Item.implicitWidth)
+{% if widget.id in ("activeWindow","lyrics","media") and not widget.props.width %}
+                readonly property int flexible: Math.max(0,natural-{{ widget.key }}Item.trailingWidth
+                    -{{ widget.key }}Item.symbolWidth-{{ widget.key }}Item.barInset*2-32)
+{% else %}
+                readonly property int flexible: 0
+{% endif %}
+{% if compact_label(project,widget) %}
+                readonly property int saving: Math.max(0,natural-Math.max(32,{{ widget.key }}Item.barSymbolSize+2*{{ widget.key }}Item.barInset))
+{% else %}
+                readonly property int saving: 0
+{% endif %}
+                width: natural-Math.ceil(flexible*{{ zone }}Zone.shrink)-({{ zone }}Zone.compact ? saving : 0)
+                height: Theme.barControlHeight({{ widget.id | qml }})
+                anchors.verticalCenter: parent.verticalCenter
+                opacity: Math.max(0,Math.min(1,bar.reveal*1.35-{{ [loop.index0*0.055,0.35] | min }}))
+{% if not loop.first and bar_design.get("dividers") %}
+                Rectangle {
+                    visible: {{ zone }}Row.spacing>=4
+                    x: -Math.ceil({{ zone }}Row.spacing/2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1; height: Math.min(14,parent.height*.5)
+                    color: Theme.alpha(Theme.barZoneInk({{ zone | qml }}),.22)
+                }
+{% endif %}
+            BarSurface {
+                id: {{ widget.key }}Container
+                anchors.fill: parent
+                radius: Theme.barItemCorner({{ widget.id | qml }})
+                profile: {{ item_profile(project,widget.id,loop.first,loop.last) | qml }}
+                accent: !petal && !Theme.barFullSurface && !Theme.barGroupSurface
+                readonly property bool petal: Theme.barMetrics.petals && {{ (widget.id in ("launcher","controlcenter")) | qml }}
+                    && width<=height*1.14
+                    && Theme.barItemColor({{ widget.key | qml }},{{ widget.key }}Item.panelExpanded,{{ zone | qml }})!=="transparent"
+                readonly property bool blossom: Theme.barMetrics.petals && !petal && {{ widget.key }}Item.showCaption
+                    && {{ widget.key }}Item.symbolWidth>0 && height>=32 && width>height*1.14
+                fill: petal ? "transparent" : Theme.barItemColor({{ widget.key | qml }},{{ widget.key }}Item.panelExpanded,{{ zone | qml }})
+{% if widget.itemStyle=="Outline" %}
+                stroke: 1
+                outline: {{ widget.key }}Item.foreground
+{% else %}
+                stroke: accent && !petal ? Theme.borderWidth : 0
+{% endif %}
+                readonly property real phaseSeed: {{ loop.index0 }}*.9+{{ 0 if zone=="left" else 0.45 if zone=="center" else 0.9 }}
+                readonly property bool readingLyrics: {{ widget.key }}Item.barRole==="lyrics" || Boolean({{ widget.key }}Item.lyricModel)
+                readonly property bool ambientEnabled: Theme.barAmbientMotion && !readingLyrics
+                PulseTap {
+                    id: {{ widget.key }}Pulse
+                    active: Theme.pulseBar && bar.visible && !{{ widget.key }}Container.readingLyrics && {{ (widget.id!="visualizer") | qml }}
+                    band: {{ widget.key }}Item.pulseBand
+                    voice: {{ (["Bass","Mids","Treble"][(loop.index0+zones.index(zone))%3]) | qml }}
+                }
+                readonly property real pulse: {{ widget.key }}Item.interactionDown || {{ widget.key }}Item.panelExpanded
+                    ? 0 : {{ widget.key }}Pulse.level
+                property real idlePhase: phaseSeed
+                property real rotationPhase: phaseSeed/4
+                readonly property var idlePose: WidgetMotion.barPose(idlePhase,ambientEnabled ? Theme.ambientStrength/100 : 0,Theme.ambientPattern)
+                property real pressScale: Theme.expressive && !readingLyrics && {{ widget.key }}Item.interactionDown ? .96 : 1
+                scale: readingLyrics ? 1 : pressScale*idlePose.scale
+                rotation: idlePose.rotation
+                transform: Translate { y: Math.max(-Math.max(0,(Theme.barHeight-{{ widget.key }}Container.height)/2-1),{{ widget.key }}Container.idlePose.y) }
+                NumberAnimation {
+                    target: {{ widget.key }}Container; property: "idlePhase"
+                    from: {{ widget.key }}Container.phaseSeed; to: {{ widget.key }}Container.phaseSeed+Math.PI*2
+                    duration: Theme.ambientDuration*(Theme.motion==="Calm" ? 1.65 : 1)
+                    loops: Animation.Infinite
+                    running: {{ widget.key }}Container.ambientEnabled && bar.visible
+                    paused: running && ({{ widget.key }}Item.interactionDown || {{ widget.key }}Item.panelExpanded)
+                    easing.type: Easing.Linear
+                }
+                NumberAnimation {
+                    target: {{ widget.key }}Container; property: "rotationPhase"
+                    from: {{ widget.key }}Container.phaseSeed/4; to: {{ widget.key }}Container.phaseSeed/4+Math.PI*2
+                    duration: Theme.ambientDuration*4*(Theme.motion==="Calm" ? 1.65 : 1)
+                    loops: Animation.Infinite; running: {{ widget.key }}Container.ambientEnabled && bar.visible && ({{ widget.key }}Container.petal || {{ widget.key }}Container.blossom
+                        || ({{ (widget.id=="clock") | qml }} && Theme.barClockPresentation==="Orbit"))
+                    paused: running && ({{ widget.key }}Item.interactionDown || {{ widget.key }}Item.panelExpanded)
+                    easing.type: Easing.Linear
+                }
+                Behavior on pressScale { enabled: Theme.barMotionEnabled && !{{ widget.key }}Container.readingLyrics; SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping } }
+                Behavior on fill { ColorAnimation { duration: Theme.barMotionDuration } }
+                FaceDrawing {
+                    visible: parent.petal || parent.blossom
+                    pulse: parent.pulse
+                    pulseOffset: {{ loop.index0 * 5 }}
+                    width: parent.petal ? parent.width : Math.min(parent.height-({{ widget.key }}Item.barMetadata ? 10 : 0),{{ widget.key }}Item.barSymbolSize+14)
+                    height: parent.petal ? parent.height : width
+                    x: parent.petal ? 0 : {{ widget.key }}Item.barInset+({{ widget.key }}Item.barSymbolSize-width)/2
+                    y: (parent.height-height)/2+(parent.blossom && {{ widget.key }}Item.barMetadata ? 5 : 0)
+                    expressive: true; material: Theme.material
+                    backgroundOverride: true
+                    paper: parent.blossom ? Theme.alpha({{ widget.key }}Item.foreground,.16)
+                        : Theme.barItemColor({{ widget.key | qml }},{{ widget.key }}Item.panelExpanded,{{ zone | qml }})
+                    definition: ({type:"form",shape:"flower",circle:true,path:Theme.barPetalPath,morphPath:Theme.barPetalMorph,
+                        materialRole:{{ ("primary" if widget.id=="launcher" else "tertiaryContainer") | qml }}})
+                    morph: parent.readingLyrics ? 0 : {{ widget.key }}Item.interactionDown ? 1 : {{ widget.key }}Item.interactionHovered ? .6 : bar.shapeWave*.75
+                    motionPhase: visible ? {{ widget.key }}Container.idlePhase : 0
+                    rotationPhase: visible ? {{ widget.key }}Container.rotationPhase : 0
+                    motionStrength: parent.ambientEnabled ? Theme.ambientStrength/100 : 0
+                }
+                MaterialStateLayer {
+                    anchors.fill: parent; visible: Theme.expressive
+                    pulse: parent.petal ? 0 : parent.pulse
+                    pulseOffset: {{ loop.index0 * 5 }}
+                    flow: parent.ambientEnabled && !parent.petal ? parent.idlePose : null
+                    flowStyle: Theme.barDesign.flow || "wave"
+                    hovered: Theme.barHoverHighlights && {{ widget.key }}Item.interactionHovered
+                    pressed: {{ widget.key }}Item.interactionDown
+                    selected: {{ widget.key }}Item.panelExpanded
+                    focused: {{ widget.key }}Item.activeFocus
+                    ink: {{ widget.key }}Item.foreground
+                    corner: parent.radius; motionEnabled: Theme.barMotionEnabled && !parent.readingLyrics
+                    corners: parent.corners
+                    vertices: parent.vertices
+                    sheen: Theme.barMetrics.minimal || parent.fill.a===0
+                    pressX: {{ widget.key }}Item.pressX; pressY: {{ widget.key }}Item.pressY
+                }
+                Rectangle {
+                    visible: Theme.barModern && !Theme.barMetrics.minimal && parent.height>=34
+                        && width>=10 && {{ widget.key }}Item.fontSize<=parent.height-19 && ({{ (widget.id=="focus") | qml }} ||
+                        {{ (widget.id in ("volume","battery","brightness","storage")) | qml }}
+                        && /^\d+(?:\.\d+)?%$/.test({{ widget.key }}Item.text))
+                    x: Math.max(10,Theme.barItemPadding+{{ widget.key }}Item.symbolWidth)
+                    y: parent.height-6
+                    width: Math.max(0,parent.width-x-Theme.barItemPadding)
+                    height: 2; radius: Theme.barMetrics.sharp ? 0 : 1
+                    color: Theme.alpha({{ widget.key }}Item.foreground,.18)
+                    Rectangle {
+{% if widget.id=="focus" %}
+                        width: parent.width*{{ widget.key }}Item.progress
+{% else %}
+                        width: parent.width*Math.max(0,Math.min(1,parseFloat({{ widget.key }}Item.text)/100 || 0))
+{% endif %}
+                        height: parent.height; radius: parent.radius; color: {{ widget.key }}Item.foreground
+                        Behavior on width { enabled: Theme.barMotionEnabled; NumberAnimation { duration: Theme.barMotionDuration } }
+                    }
+                }
+            }
+            {{ schemas[widget.id].component }} {
+                barItem: true
+                compactIcon: {{ zone }}Zone.compact && {{ widget.key }}Slot.saving>0
+                barRole: {{ widget.id | qml }}
+                barKey: {{ widget.key | qml }}
+{% if widget.id in ("notes","todos") %}
+                storageKey: {{ widget.key | qml }}
+{% endif %}
+{% if widget.id=="clock" %}
+                petalPhase: {{ widget.key }}Container.rotationPhase
+{% endif %}
+                barZone: {{ zone | qml }}
+                id: {{ widget.key }}Item
+                anchors.centerIn: parent
+                width: parent.width
+                height: parent.height
+{% for key, value in widget.props.items() %}
+{% if key == "width" %}
+                preferredWidth: {{ value | qml }}
+{% elif key == "color" %}
+                textColor: {{ value | qml }}
+{% elif key == "fontSize" %}
+                fontSize: {{ value if value else "Theme.fontSize" }}
+{% else %}
+                {{ key }}: {{ value | qml }}
+{% endif %}
+{% endfor %}
+            }
+            }
+{% endfor %}
+        }
+        }
+    }
+{% endfor %}
+}

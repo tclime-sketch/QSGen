@@ -1,0 +1,135 @@
+import QtQuick
+import Quickshell
+{% if widget.id in ("media","lyrics") %}
+import "Playback.js" as Playback
+{% endif %}
+
+Item {
+    id: root
+    property alias surfaceBackground: composition.surfaceBackground
+    property alias surfaceBorder: composition.surfaceBorder
+    property alias surfaceRadius: composition.surfaceRadius
+    property alias surfaceOpacity: composition.surfaceOpacity
+    property alias surfaceBorderWidth: composition.surfaceBorderWidth
+    {{ schemas[widget.id].component }} {
+        id: backend
+        visible: false
+{% if widget.id in ("notes", "todos", "calendar") %}
+        embedded: true
+{% endif %}
+{% if widget.id in ("notes", "todos") %}
+        storageKey: {{ ("desktop-"+widget.key) | qml }}
+{% endif %}
+{% include "DesktopProps.j2" %}
+    }
+    SystemClock { id: now; precision: SystemClock.Seconds }
+    function numberWords(value) {
+        const small=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+        return value<20 ? small[value] : ["","","twenty","thirty","forty","fifty"][Math.floor(value/10)]+(value%10 ? " "+small[value%10] : "");
+    }
+    FaceComposition {
+        id: composition
+        anchors.fill: parent
+        role: {{ widget.id | qml }}
+        appearance: cardAppearance==="global" ? {{ face_appearance | qml }} : cardAppearance
+        layoutVariant: {{ widget.style | qml }}
+        dataModel: backend
+        referenceFontSize: {{ desktop_schemas[widget.id].fontSize }}
+        values: ({
+            date: Qt.formatDateTime(now.date,"d MMMM · yyyy"),
+            weekday: Qt.formatDateTime(now.date,"dddd"),
+            dayNumber: now.date.getDate(),
+            timestamp: now.date.getTime(),
+{% if widget.id == "clock" %}
+            time: backend.text, hour: Qt.formatDateTime(now.date,"HH"), minute: Qt.formatDateTime(now.date,"mm"),
+            timeWords: root.numberWords(now.date.getHours())+"\n"+root.numberWords(now.date.getMinutes()),
+            minutes: now.date.getMinutes(), second: now.date.getSeconds()/60,
+            day: (now.date.getHours()*60+now.date.getMinutes())/1440
+{% elif widget.id == "weather" %}
+            temperature: backend.text, location: backend.location || "Choose a location",
+            unit: backend.units==="Celsius" ? "°C" : "°F",
+            weatherStatus: backend.summary || backend.weatherError || (backend.conditions ? "Current observation" : "Waiting for weather"),
+            weatherDetail: backend.detail || backend.weatherError || (backend.location.trim() ? "Checking conditions…" : ""),
+            forecast0: backend.forecast(0), forecast1: backend.forecast(1), forecast2: backend.forecast(2)
+{% elif widget.id == "usercard" %}
+            name: backend.name, initial: backend.name.slice(0,1).toUpperCase(),
+            greeting: backend.greeting, uptime: backend.showUptime ? backend.uptimeLabel : "",
+            profileDetail: Qt.formatDateTime(now.date,"ddd, d MMM")+(backend.showUptime ? "  ·  "+backend.uptimeLabel : "")
+{% elif widget.id == "resources" %}
+            cpu: (parseFloat(backend.cpu) || 0)/100, ram: (parseFloat(backend.ram) || 0)/100,
+            cpuLabel: backend.cpu, ramLabel: backend.ram+" RAM", ramValue: backend.ram, network: "↓ "+backend.network,
+            upload: "↑ "+backend.upload, cpuHistory: backend.cpuHistory, ramHistory: backend.ramHistory
+{% elif widget.id == "battery" %}
+            value: backend.text, fraction: backend.battery && backend.battery.isLaptopBattery ? backend.battery.percentage : -1,
+            batteryTime: backend.estimate,
+            caption: backend.battery && backend.battery.isLaptopBattery ? "Battery charge" : "External power",
+            powerState: backend.symbol==="charging" ? "Charging" : backend.battery && backend.battery.isLaptopBattery ? "On battery" : "External power",
+            shortState: backend.symbol==="charging" ? "↑" : backend.battery && backend.battery.isLaptopBattery ? "DC" : "AC"
+{% elif widget.id == "storage" %}
+            value: backend.text, fraction: /\d+%/.test(backend.usage) ? (parseFloat(backend.usage) || 0)/100 : -1,
+            caption: backend.mountPoint+" · used space", shortState: backend.mountPoint==="/" ? "Root" : backend.mountPoint,
+            freeSpace: backend.available ? backend.available+" free" : "—",
+            freeBytes: backend.available || "—", usedBytes: backend.used || "—",
+            usedSpace: backend.usage==="—" ? "Unavailable" : backend.usage+" used"
+{% elif widget.id == "focus" %}
+            timer: composition.appearance==="nocturne" ? backend.countdown : backend.text,
+            session: backend.sessionLabel, fraction: backend.progress,
+            shortState: backend.active ? "On" : "Off",
+            active: backend.active, breakTime: backend.breakTime,
+            caption: backend.active ? backend.breakTime ? "Time to recharge." : "One thing at a time." : "Ready when you are."
+{% elif widget.id == "notes" %}
+            // The first read of noteText resolves its initial binding and
+            // can emit dirtyChanged. Read dirty only after that has settled.
+            wordCount: backend.noteText.trim() ? backend.noteText.trim().split(/\s+/).length+" words" : "0 words",
+            noteStatus: backend.dirty ? "Unsaved" : backend.saveStatus,
+            noteExcerpt: backend.noteText.split("\n")[0] || "A blank page"
+{% elif widget.id == "todos" %}
+            taskSummary: backend.remaining ? "To do" : backend.tasks.length ? "All done" : "Tasks",
+            taskCount: backend.remaining, tasksLeft: backend.remaining+" left",
+            taskProgress: backend.tasks.length ? 1-backend.remaining/backend.tasks.length : 0
+{% elif widget.id == "calendar" %}
+            month: Qt.formatDate(new Date(backend.year,backend.month,1),"MMMM yyyy"),
+            monthName: Qt.formatDate(new Date(backend.year,backend.month,1),"MMMM"), year: backend.year
+{% elif widget.id in ("media","lyrics") %}
+            track: backend.player ? backend.player.trackTitle || "Untitled track" : "Nothing playing",
+            artist: backend.player ? backend.player.trackArtist || "" : "Start an MPRIS player"
+{% if widget.id == "lyrics" %}
+            ,lyricProgress: backend.lineProgress
+{% else %}
+            ,mediaPosition: Playback.time(backend.positionSeconds), mediaDuration: Playback.time(backend.player?.length)
+{% endif %}
+{% endif %}
+        })
+        onAction: key => {
+{% if widget.id == "clock" %}
+            backend.openCalendar(root);
+{% elif widget.id == "focus" %}
+            if(key==="toggle")backend.toggle();else if(key==="reset")backend.reset();
+            else if(key==="skip")backend.advance(false);
+            else if(key==="shorter" || key==="longer")backend.adjust(key==="shorter" ? -5 : 5);
+{% elif widget.id == "weather" %}
+            if(key==="refresh")backend.refreshWeather();
+            if(key==="units")backend.units=backend.units==="Celsius" ? "Fahrenheit" : "Celsius";
+{% elif widget.id == "notes" %}
+            if(key==="save")backend.saveNote();
+{% elif widget.id == "todos" %}
+            if(key==="save")backend.saveTasks();
+            else if(key==="undoTask")backend.undoTaskChange();
+            else if(key==="clearFinished")backend.clearFinished();
+{% elif widget.id == "calendar" %}
+            if(key==="previousMonth")backend.moveMonth(-1);
+            else if(key==="nextMonth")backend.moveMonth(1);
+            else if(key==="today"){backend.month=now.date.getMonth();backend.year=now.date.getFullYear();}
+{% elif widget.id in ("media","lyrics") %}
+{% if widget.id == "lyrics" %}
+            if(key==="retry"){backend.refreshLyrics();return;}
+            if(key==="follow"){backend.followPlayback=true;composition.followLyrics();return;}
+{% endif %}
+            Playback.perform(backend.player,key,Theme.playbackEnabled);
+{% endif %}
+        }
+    }
+{% if widget.id == "clock" %}
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: backend.openCalendar(root) }
+{% endif %}
+}

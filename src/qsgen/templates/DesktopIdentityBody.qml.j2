@@ -1,0 +1,79 @@
+import QtQuick
+{% if widget.id == "clock" %}
+import Quickshell
+{% endif %}
+
+Item {
+    id: root
+    {{ schemas[widget.id].component }} {
+        id: data
+        visible: false
+{% include "DesktopProps.j2" %}
+    }
+{% if widget.id == "clock" %}
+    SystemClock { id: timeSource; precision: SystemClock.Seconds }
+{% endif %}
+    DesktopScene {
+        anchors { fill: parent; bottomMargin: {{ 42 if widget.id in ("media","focus") else 0 }} }
+        appearanceName: cardAppearance
+        role: {{ widget.id | qml }}
+        contentStyle: {{ widget.style | qml }}
+        typography: data
+{% if widget.id == "clock" %}
+        primary: data.text
+        secondary: Qt.formatDateTime(timeSource.date,"dddd")
+        caption: Qt.formatDateTime(timeSource.date,"d MMMM · yyyy")
+        clockDate: timeSource.date
+        fraction: (timeSource.date.getHours()*60+timeSource.date.getMinutes())/1440
+{% elif widget.id == "resources" %}
+        primary: data.cpu+" CPU\n"+data.ram+" RAM"
+        secondary: "SYSTEM LOAD"
+        caption: "↓ "+data.network
+        fraction: (parseFloat(data.cpu) || 0)/100
+{% elif widget.id == "media" %}
+        primary: data.player ? data.player.trackTitle || "Untitled track" : "Nothing playing"
+        secondary: data.player ? data.player.trackArtist || "" : "Start an MPRIS player"
+        caption: data.player ? data.player.trackAlbum || "" : ""
+        imageSource: data.player ? data.player.trackArtUrl || "" : ""
+        fraction: data.player && data.player.length>0 ? data.player.position/data.player.length : -1
+{% elif widget.id == "focus" %}
+        primary: data.text
+        secondary: data.active ? "FOCUS IN PROGRESS" : "A MOMENT TO RESET"
+        fraction: 1-data.secondsLeft/(Math.max(1,data.breakTime ? data.breakMinutes : data.workMinutes)*60)
+{% elif widget.id == "usercard" %}
+        primary: {{ 'data.name' if widget.style=="compact" else 'data.greeting+", "+data.name' }}
+        secondary: data.showUptime ? data.uptimeLabel : ""
+        caption: "YOUR SPACE · YOUR PACE"
+{% elif widget.id == "weather" %}
+        primary: data.text
+        secondary: data.location || "Choose a location"
+        caption: {{ '"CURRENT CONDITIONS"' if widget.style=="classic" else '"WEATHER STATION"' if widget.style=="badge" else '"OUTSIDE TODAY"' }}
+{% elif widget.id == "battery" %}
+        primary: data.text
+        secondary: data.battery && data.battery.isLaptopBattery ? "BATTERY" : "EXTERNAL POWER"
+        fraction: data.battery && data.battery.isLaptopBattery ? data.battery.percentage : -1
+{% elif widget.id == "storage" %}
+        primary: data.text
+        secondary: data.mountPoint
+        caption: "USED SPACE"
+        fraction: /\d+%/.test(data.usage) ? (parseFloat(data.usage) || 0)/100 : -1
+{% endif %}
+    }
+{% if widget.id in ("media","focus") %}
+    Row {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 10
+{% if widget.id == "media" %}
+        WidgetIconButton { width: 32; height: 32; appearanceName: cardAppearance; glyph: "previous"; hint: "Previous"; enabled: data.player && data.player.canGoPrevious; onClicked: data.player.previous() }
+        WidgetIconButton { width: 36; height: 36; appearanceName: cardAppearance; prominent: true; glyph: data.player && data.player.isPlaying ? "pause" : "play"; hint: "Play / pause"; enabled: data.player && data.player.canTogglePlaying; onClicked: data.player.togglePlaying() }
+        WidgetIconButton { width: 32; height: 32; appearanceName: cardAppearance; glyph: "next"; hint: "Next"; enabled: data.player && data.player.canGoNext; onClicked: data.player.next() }
+{% else %}
+        WidgetIconButton { width: 36; height: 36; appearanceName: cardAppearance; prominent: true; glyph: data.active ? "pause" : "play"; hint: "Start / pause"; onClicked: data.toggle() }
+        WidgetIconButton { width: 32; height: 32; appearanceName: cardAppearance; glyph: "reset"; hint: "Reset timer"; onClicked: data.reset() }
+{% endif %}
+    }
+{% elif widget.id == "clock" %}
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: data.openCalendar(root) }
+{% endif %}
+}

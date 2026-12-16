@@ -1,0 +1,48 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+Item {
+    id: root
+    WidgetResources { id: metrics; visible: false
+{% include "DesktopProps.j2" %}
+    }
+    Column {
+        width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: root.height < 150 ? 8 : 14
+        Repeater {
+            model: [{label: "CPU", value: metrics.cpu}, {label: "MEMORY", value: metrics.ram}, {label: "DOWNLOAD", value: metrics.network}]
+            delegate: Column {
+                required property var modelData
+                width: root.width
+                spacing: 6
+                Row {
+                    width: parent.width
+                    Text {
+                        width: parent.width * 0.48
+                        text: {{ '"$ " + ' if widget.style == "terminal" else "" }}modelData.label
+                        color: Theme.colors.muted
+                        font.family: {{ 'metrics.fontFamily || "Monospace"' if widget.style == "terminal" else "metrics.effectiveFontFamily" }}
+                        font.pixelSize: 12
+                    }
+                    Text {
+                        width: parent.width * 0.52; horizontalAlignment: Text.AlignRight
+                        text: modelData.value; color: metrics.foreground
+                        font: metrics.textFont; elide: Text.ElideRight
+                    }
+                }
+{% if widget.style == "meters" %}
+                Rectangle {
+                    width: parent.width; height: 5; radius: 2
+                    visible: modelData.label !== "DOWNLOAD"
+                    color: Theme.insetColor
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, (parseFloat(modelData.value) || 0)/100))
+                        height: parent.height; radius: 2; color: Theme.colors.accent
+                    }
+                }
+{% endif %}
+            }
+        }
+    }
+}

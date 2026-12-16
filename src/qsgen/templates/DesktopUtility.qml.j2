@@ -1,0 +1,18 @@
+import QtQuick
+
+{{ schemas[widget.id].component }} {
+    embedded: true
+{% if widget.id == "calendar" %}
+    calendarStyle: {{ widget.style | qml }}
+{% elif widget.id == "todos" %}
+    taskStyle: {{ widget.style | qml }}
+{% elif widget.id == "usercard" %}
+    profileStyle: {{ widget.style | qml }}
+{% elif widget.id == "visualizer" %}
+    visualizerStyle: {{ widget.style | qml }}
+{% endif %}
+{% if widget.id in ("notes", "todos") %}
+    storageKey: {{ ("desktop-" + widget.id) | qml }}
+{% endif %}
+{% include "DesktopProps.j2" %}
+}

@@ -1,0 +1,39 @@
+import QtQuick
+
+Item {
+    id: root
+    WidgetFocus { id: timer; visible: false
+{% include "DesktopProps.j2" %}
+    }
+{% if widget.style == "ring" %}
+    WidgetMeter {
+        width: Math.max(40, Math.min(root.height, root.width * 0.54))
+        height: width
+        anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+        fraction: timer.secondsLeft / Math.max(1, (timer.breakTime ? timer.breakMinutes : timer.workMinutes) * 60)
+        Text {
+            anchors.fill: parent; anchors.margins: 12
+            text: timer.text; color: timer.foreground; font: timer.textFont
+            fontSizeMode: Text.Fit; minimumPixelSize: 8
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        }
+    }
+{% else %}
+    Text {
+        width: parent.width; height: Math.max(30, parent.height - 50)
+        text: timer.text; color: timer.foreground; font: timer.textFont
+        fontSizeMode: Text.Fit; minimumPixelSize: 8
+        verticalAlignment: Text.AlignVCenter
+    }
+{% endif %}
+    Row {
+{% if widget.style == "ring" %}
+        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+{% else %}
+        anchors.left: parent.left; anchors.bottom: parent.bottom
+{% endif %}
+        spacing: 8
+        WidgetIconButton { prominent: true; glyph: timer.active ? "pause" : "play"; hint: "Start / pause"; onClicked: timer.toggle() }
+        WidgetIconButton { glyph: "reset"; hint: "Reset timer"; onClicked: timer.reset() }
+    }
+}

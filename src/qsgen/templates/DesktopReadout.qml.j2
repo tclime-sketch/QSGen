@@ -1,0 +1,54 @@
+import QtQuick
+
+Item {
+    id: root
+    {{ schemas[widget.id].component }} { id: data; visible: false
+{% include "DesktopProps.j2" %}
+    }
+    Rectangle {
+        anchors.fill: parent; radius: data.skin.radius
+        color: {{ "data.skin.soft" if widget.style == "banner" else '"transparent"' }}
+    }
+{% if widget.style in ("quote", "badge") %}
+    WidgetSymbol {
+        id: badge
+        width: Math.min(60, parent.width / 4); height: width
+        anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+        glyph: {{ widget.id | qml }}; ink: Theme.colors.accent; visible: data.showIcon
+    }
+{% else %}
+    Rectangle {
+        width: 4; height: parent.height; radius: 2; color: Theme.colors.accent
+        visible: {{ (widget.style == "spotlight") | qml }}
+    }
+{% endif %}
+    Column {
+        x: {{ "data.showIcon ? Math.min(60, root.width / 4) + 12 : 0" if widget.style in ("quote", "badge") else "16" }}
+        width: Math.max(0, parent.width - x - 12)
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 10
+{% if widget.style == "quote" %}
+        Text { text: "“"; color: Theme.colors.accent; font.family: data.effectiveFontFamily; font.pixelSize: 36; height: 24 }
+{% endif %}
+        Text {
+            width: parent.width
+            text: data.text; textFormat: Text.PlainText
+            color: data.foreground; font: data.textFont
+            wrapMode: {{ "Text.NoWrap" if widget.id == "weather" else "Text.WordWrap" }}
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 8
+            maximumLineCount: 3; elide: Text.ElideRight
+            height: Math.min(implicitHeight, Math.max(20, root.height - {{ 62 if widget.style == "quote" else 30 }}))
+        }
+        Text {
+            width: parent.width
+{% if widget.id == "weather" %}
+            text: data.location || "Set a location to enable weather."
+{% else %}
+            text: data.player ? data.player.trackTitle : "Waiting for your music"
+{% endif %}
+            textFormat: Text.PlainText; elide: Text.ElideRight
+            color: Theme.colors.muted; font.family: data.effectiveFontFamily; font.pixelSize: 12
+        }
+    }
+}

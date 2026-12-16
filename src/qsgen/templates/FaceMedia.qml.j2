@@ -1,0 +1,69 @@
+import QtQuick
+
+Item {
+    id: root
+    property var model
+    property string mode: ""
+    property color ink: "white"
+    property color paper: "transparent"
+    property color accent: "orange"
+    property string family: "Sans Serif"
+    property var material: Theme.material
+    readonly property var player: model ? model.player : null
+    readonly property bool disc: ["disc","record","vinyl","postmark"].includes(mode)
+    readonly property bool sleeve: ["sleeve","arch","tower","neon"].includes(mode)
+    readonly property bool side: ["split","draft","technical","spine"].includes(mode)
+    readonly property bool typeOnly: ["console","poem","poster","terminal","editorial","journal","book","lcd","deck"].includes(mode)
+    Item {
+        id: artwork
+        visible: !root.typeOnly
+        width: root.disc ? Math.min(root.width*.7,root.height*.8) : root.side ? root.width*.44 : root.sleeve ? root.width*.75 : root.width*.28
+        height: root.disc ? width : root.side ? root.height*.8 : root.sleeve ? root.height*.62 : root.height*.66
+        x: root.disc || root.sleeve ? (root.width-width)/2 : 0
+        y: 0
+        Rectangle {
+            anchors.fill: parent
+            radius: root.disc ? width/2 : root.mode==="capsule" ? height/2 : Theme.expressive ? 24 : 2
+            color: Theme.expressive ? root.material.tertiaryContainer : Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.16)
+            border.width: root.disc ? 4 : 0; border.color: Theme.expressive ? root.material.primaryContainer : root.ink
+        }
+        Image {
+            anchors.fill: parent; anchors.margins: root.disc ? parent.width*.13 : 2
+            source: root.player ? root.player.trackArtUrl || "" : ""
+            fillMode: Image.PreserveAspectFit; asynchronous: true
+        }
+        WidgetSymbol {
+            anchors.centerIn: parent
+            width: Math.min(parent.width,parent.height)*.35; height: width
+            glyph: "media"; ink: root.accent
+            visible: !root.player || !root.player.trackArtUrl
+        }
+        Rectangle { visible: root.disc; anchors.centerIn: parent; width: parent.width*.11; height: width; radius: width/2; color: root.paper }
+        NumberAnimation on rotation { from: 0; to: 360; duration: 18000; loops: Animation.Infinite; running: root.visible && root.disc && (Theme.expressive ? Theme.expressiveMotion : Theme.motionEnabled) && root.player && root.player.isPlaying }
+    }
+    Text {
+        id: title
+        x: root.side ? root.width*.51 : root.typeOnly || root.disc || root.sleeve ? 0 : root.width*.34
+        y: root.disc ? root.height*.8 : root.sleeve ? root.height*.67 : 0
+        width: root.width-x
+        height: root.disc ? root.height*.19 : root.sleeve ? root.height*.25 : root.typeOnly ? root.height*.69 : root.height*.55
+        text: root.player ? root.player.trackTitle || "Untitled track" : root.mode==="terminal" ? "> awaiting media_" : "Nothing playing"
+        textFormat: Text.PlainText
+        color: root.ink; font.family: root.family
+        font.pixelSize: root.mode==="poster" || root.mode==="editorial" ? 64 : root.model ? root.model.fontSize*1.5 : 36
+        font.weight: root.mode==="poster" ? Font.Black : root.model ? root.model.effectiveFontWeight : Font.Medium
+        font.italic: root.model && root.model.italic || false
+        fontSizeMode: Text.Fit; minimumPixelSize: 9; wrapMode: Text.WordWrap
+        horizontalAlignment: root.disc || root.sleeve || root.mode==="poem" ? Text.AlignHCenter : Text.AlignLeft
+        verticalAlignment: Text.AlignVCenter
+    }
+    Text {
+        x: title.x; y: root.typeOnly ? root.height*.76 : root.sleeve ? root.height*.93 : root.side ? root.height*.65 : root.height*.65
+        width: root.width-x; height: root.height*.2
+        visible: !root.disc
+        text: root.player ? root.player.trackArtist || "" : "Start an MPRIS player"
+        textFormat: Text.PlainText; color: root.accent
+        font.family: root.family; font.pixelSize: 13
+        elide: Text.ElideRight; horizontalAlignment: root.sleeve || root.mode==="poem" ? Text.AlignHCenter : Text.AlignLeft
+    }
+}

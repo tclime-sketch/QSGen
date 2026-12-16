@@ -1,0 +1,58 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+Item {
+    id: root
+    {{ schemas[widget.id].component }} { id: data; visible: false
+{% include "DesktopProps.j2" %}
+    }
+{% if widget.id == "battery" %}
+    readonly property bool available: data.battery && data.battery.isLaptopBattery
+    readonly property real fraction: available ? data.battery.percentage : 0
+    readonly property string caption: available ? "Battery charge" : "External power"
+{% else %}
+    readonly property bool available: /\d+%/.test(data.usage)
+    readonly property real fraction: (parseFloat(data.usage) || 0) / 100
+    readonly property string caption: "Used space · " + data.mountPoint
+{% endif %}
+{% if widget.style == "ring" %}
+    WidgetMeter {
+        width: Math.max(40, Math.min(root.height, root.width * 0.46))
+        height: width
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        fraction: root.fraction
+        Text {
+            anchors.fill: parent
+            text: data.text; color: data.foreground; font: data.textFont
+            fontSizeMode: Text.Fit; minimumPixelSize: 8
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        }
+    }
+    Text {
+        x: parent.width * 0.5; width: parent.width * 0.5
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.caption; wrapMode: Text.WordWrap
+        color: Theme.colors.muted; font.family: data.effectiveFontFamily; font.pixelSize: 13
+    }
+{% else %}
+    Column {
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        spacing: 10
+        Text { width: parent.width; text: data.text; color: data.foreground; font: data.textFont; elide: Text.ElideRight }
+        Row {
+            width: parent.width; spacing: 4
+            Repeater {
+                model: 10
+                delegate: Rectangle {
+                    required property int index
+                    width: Math.max(1, (root.width - 36) / 10); height: 16; radius: 4
+                    color: root.available && index < Math.round(root.fraction * 10) ? Theme.colors.accent : Theme.insetColor
+                }
+            }
+        }
+        Text { width: parent.width; text: root.caption; elide: Text.ElideRight; color: Theme.colors.muted; font.family: data.effectiveFontFamily; font.pixelSize: 12 }
+    }
+{% endif %}
+}

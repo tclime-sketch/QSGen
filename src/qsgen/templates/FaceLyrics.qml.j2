@@ -1,0 +1,388 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+
+// Reading primitives only. No common card, metadata header, artwork or dock.
+// Each widget composition owns where and how these primitives are presented.
+Item {
+    id: root
+    clip: true
+    property var model
+    property string mode: "stage"
+    property string variant: "classic" // Accepted from old projects, never overrides a named appearance.
+    property var options: ({})
+    property real designUnit: 1
+    property color ink: "white"
+    property color accent: "orange"
+    property string family: "Sans Serif"
+    property var material: Theme.material
+    property bool following: true
+    readonly property string presentation: options.reading || ({poster:"poster",headline:"headline",
+        transcript:"transcript",verse:"verse",timeline:"timeline",stack:"stack",karaoke:"words"})[mode] || "current"
+    readonly property bool transcript: ["transcript","verse","timeline"].includes(presentation)
+    readonly property bool poster: ["poster","headline"].includes(presentation)
+    readonly property bool primaryRead: !["next","previous"].includes(presentation) && options.scope!=="after"
+    readonly property bool plain: Boolean(model && model.plainLyrics.length && !model.lines.length)
+    readonly property bool synced: Boolean(model && model.lines.length)
+    readonly property bool center: options.align ? options.align==="center" : !["headline","verse","timeline","transcript"].includes(presentation)
+    readonly property real desiredSize: Math.max(12,(options.size || (poster ? 72 : 40))
+        *Math.max(.7,designUnit)*(model ? model.fontSize/24 : 1)*(transcript ? 1.23 : primaryRead ? 1.08 : 1))
+    readonly property int textWeight: model && model.textStyle!=="Default" ? model.effectiveFontWeight : options.weight || 600
+    readonly property bool animate: Theme.expressiveMotion && Boolean(model && model.animated)
+    readonly property bool sweep: animate && primaryRead && Boolean(model?.highlightWords && model.currentLine)
+    readonly property bool interlude: synced && primaryRead && !model.currentLine && !transcript && presentation!=="stack"
+    readonly property var rows: {
+        if(!transcript)return [];
+        const all=model ? model.lines.map((line,index)=>({text:line.text,time:line.time,original:index})) : [];
+        const nearby=presentation==="verse" && following && model.followPlayback
+            ? all.filter(line=>Math.abs(line.original-Math.max(0,model.currentIndex))<=model.contextLines) : all;
+        return options.scope==="before" ? nearby.filter(line=>line.original<model.currentIndex)
+            : options.scope==="after" ? nearby.filter(line=>line.original>=model.currentIndex) : nearby;
+    }
+    readonly property var words: model && model.currentLine ? model.karaokeSpans
+        : safeLine().split(/\s+/).filter(Boolean).map(text=>({text:text,time:Infinity}));
+    FontMetrics {
+        id: metrics
+        font.family: root.family; font.pixelSize: Math.min(root.desiredSize,Math.max(18,28*root.designUnit))
+        font.weight: root.textWeight; font.italic: Boolean(root.model && root.model.italic)
+        font.letterSpacing: root.model ? root.model.letterSpacing : 0
+    }
+    function safeLine() {
+        if(!model)return "Your words, in the moment";
+        if(options.scope==="before")return model.previousLine || "";
+        if(presentation==="next")return model.nextLine || "";
+        if(presentation==="previous")return model.previousLine || "";
+        return model.currentLine || (plain ? "" : synced ? "♪  ♪  ♪" : model.status);
+    }
+    // Break long lines into readable phrases before fitting the type. The
+    // boundaries only depend on line and geometry, never on a playback tick.
+    readonly property var pages: {
+        if(!primaryRead || !model || !model.currentLine || presentation==="words"
+           || (transcript && (!following || !model.followPlayback)))return [];
+        const stack=presentation==="stack";
+        const inset=stack ? 16*designUnit : transcript ? 16 : 0;
+        const available=Math.max(1,width-inset-(presentation==="timeline" ? Math.min(60,width*.28) : 0));
+        const room=stack ? height*.46-inset : transcript ? height*.72-10 : height;
+        const maxRows=Math.max(1,Math.floor(room/metrics.height+(stack ? .45 : 0)));
+        let lineWidth=0,rows=1;
+        const breaks=[0];
+        for(let i=0;i<words.length;i++){
+            const advance=metrics.advanceWidth(words[i].text);
+            if(lineWidth>0 && lineWidth+metrics.advanceWidth(words[i].text.trim())>available){
+                if(++rows>maxRows){breaks.push(i);rows=1;}
+                lineWidth=0;
+            }
+            lineWidth+=advance;
+        }
+        breaks.push(words.length);
+        return breaks;
+    }
+    readonly property int page: {
+        if(!pages.length)return 0;
+        let i=0;
+        while(i+2<pages.length && pages[i+1]<model.sungCount)i++;
+        return i;
+    }
+    function markup() {
+        if(!model)return safeLine();
+        if(!primaryRead || !model.currentLine)return model.escapeHtml(safeLine());
+        const base=presentation==="stack" ? material.onPrimaryContainer : ink;
+        return pages.length ? model.lyricMarkup(base,pages[page],pages[page+1]) : model.lyricMarkup(base);
+    }
+    function stamp(seconds) {
+        const value=Math.max(0,Math.floor(seconds || 0));
+        return Math.floor(value/60)+":"+String(value%60).padStart(2,"0");
+    }
+    component Sweep: KaraokeLine {
+        reader: root.model
+        first: root.pages[root.page] || 0
+        last: root.pages[root.page+1] || root.words.length
+        alignment: root.center ? Text.AlignHCenter : Text.AlignLeft
+        ink: root.ink; typeface: current.font
+    }
+    readonly property bool headline: !plain && !["words","stack"].includes(presentation) && (!transcript || !synced || !rows.length)
+    Text {
+        id: current
+        objectName: "lyric-current"
+        anchors.fill: parent
+        visible: root.headline && !root.sweep && !root.interlude
+        text: root.markup()
+        textFormat: Text.StyledText; wrapMode: Text.Wrap
+        color: root.ink; font.family: root.family
+        font.pixelSize: root.desiredSize; font.weight: root.textWeight
+        fontSizeMode: Text.Fit; minimumPixelSize: 10
+        font.italic: Boolean(root.model && root.model.italic)
+        font.letterSpacing: root.model ? root.model.letterSpacing : 0
+        horizontalAlignment: root.center ? Text.AlignHCenter : Text.AlignLeft
+        verticalAlignment: Text.AlignVCenter
+        transform: Translate { id: shift }
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.headline && root.sweep
+        sourceComponent: Sweep {}
+    }
+    Row {
+        visible: root.interlude
+        anchors.centerIn: parent
+        spacing: 9*root.designUnit
+        Repeater {
+            model: root.interlude ? 3 : 0
+            delegate: Text {
+                id: note
+                required property int index
+                text: "♪"; color: root.model?.highlightColor || root.ink
+                font.family: root.family; font.pixelSize: Math.min(root.height*.64,root.desiredSize)
+                opacity: .7
+                property real phase: 0
+                NumberAnimation on phase {
+                    from: 0; to: Math.PI*2; duration: 1500; loops: Animation.Infinite
+                    running: root.animate && root.visible && Boolean(root.model?.player?.isPlaying)
+                }
+                transform: Translate { y: root.animate && root.model?.player?.isPlaying ? Math.sin(note.phase-note.index*1.35)*note.height*.1 : 0 }
+            }
+        }
+    }
+    Flickable {
+        id: tiles
+        anchors.centerIn: parent
+        width: parent.width
+        readonly property real rowHeight: Math.max(26,Math.ceil(tileMetrics.height)+10*root.designUnit)
+        readonly property real step: rowHeight+wordFlow.spacing
+        readonly property int capacity: Math.max(1,Math.floor((root.height+wordFlow.spacing)/step))
+        height: Math.min(root.height,capacity*step-wordFlow.spacing)
+        visible: root.presentation==="words" && !root.plain && !root.interlude
+        clip: true; contentWidth: width; contentHeight: wordFlow.implicitHeight
+        FontMetrics {
+            id: tileMetrics
+            font.family: root.family
+            font.pixelSize: Math.min(root.desiredSize,Math.max(14,(root.height-24*root.designUnit)/2.5))
+            font.weight: root.textWeight
+            font.italic: Boolean(root.model && root.model.italic)
+            font.letterSpacing: root.model ? root.model.letterSpacing : 0
+        }
+        function revealWord() {
+            if(!visible || !root.model || !root.model.followPlayback || dragging)return;
+            const active=wordRepeater.itemAt(Math.max(0,root.model.sungCount-1));
+            if(active)contentY=Math.max(0,Math.min(contentHeight-height,active.y-Math.floor((capacity-1)/2)*step));
+        }
+        onHeightChanged: Qt.callLater(revealWord)
+        Connections {
+            target: root.model
+            function onSungCountChanged(){Qt.callLater(tiles.revealWord);}
+        }
+        Flow {
+            id: wordFlow
+            width: tiles.width; spacing: 4*root.designUnit
+            y: Math.max(0,(tiles.height-implicitHeight)/2)
+            onPositioningComplete: tiles.revealWord()
+            Repeater {
+                id: wordRepeater
+                model: tiles.visible ? root.words : []
+                delegate: Rectangle {
+                    id: word
+                    required property var modelData
+                    required property int index
+                    readonly property bool spoken: Boolean(root.model && root.model.highlightWords && index<root.model.sungCount)
+                    width: Math.min(wordFlow.width,wordText.implicitWidth+20*root.designUnit)
+                    height: tiles.rowHeight
+                    radius: height*.48
+                    color: spoken ? root.material.tertiaryContainer : root.material.surfaceContainerHigh
+                    Behavior on color { enabled: root.animate; ColorAnimation { duration: Theme.expressiveDuration } }
+                    Text {
+                        id: wordText
+                        anchors.centerIn: parent
+                        width: Math.max(1,parent.width-20*root.designUnit)
+                        text: word.modelData.text.trim(); textFormat: Text.PlainText
+                        color: word.spoken ? root.model.highlightColor || root.material.onTertiaryContainer : root.material.onSurfaceVariant
+                        font: tileMetrics.font
+                        fontSizeMode: Text.Fit; minimumPixelSize: 9
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                    Rectangle {
+                        visible: root.sweep && word.spoken
+                        x: 10*root.designUnit; y: parent.height-height-3*root.designUnit
+                        width: Math.max(0,parent.width-x*2)*(visible ? root.model.wordFill(word.index) : 0)
+                        height: 2; radius: 1
+                        color: wordText.color
+                    }
+                }
+            }
+        }
+        ScrollBar.vertical: ScrollBar {}
+    }
+    Repeater {
+        model: root.presentation==="stack" && !root.plain ? 3 : 0
+        delegate: Rectangle {
+            id: card
+            required property int index
+            x: index===0 ? root.width*.04 : index===1 ? 0 : root.width*.10
+            y: root.height*([.015,.255,.755][index])
+            width: root.width*([.84,1,.88][index])
+            height: root.height*(index===1 ? .46 : .23)
+            radius: Math.min(24,height*.35)
+            color: root.material[index===1 ? "primaryContainer" : index===0 ? "surfaceContainerHigh" : "tertiaryContainer"]
+            rotation: index===1 ? 0 : index===0 ? -2 : 2
+            Text {
+                id: stackText
+                visible: card.index!==1 || !root.sweep
+                anchors.fill: parent; anchors.margins: 6*root.designUnit
+                text: !root.model ? "" : card.index===0 ? root.model.previousLine : card.index===1 ? root.markup() : root.model.nextLine
+                textFormat: card.index===1 ? Text.StyledText : Text.PlainText
+                wrapMode: Text.Wrap; font.family: root.family
+                font.pixelSize: root.desiredSize*(card.index===1 ? 1 : .48)
+                font.weight: card.index===1 ? root.textWeight : 450
+                font.italic: Boolean(root.model && root.model.italic)
+                font.letterSpacing: root.model ? root.model.letterSpacing : 0
+                color: root.material[card.index===1 ? "onPrimaryContainer" : card.index===0 ? "onSurfaceVariant" : "onTertiaryContainer"]
+                fontSizeMode: Text.Fit; minimumPixelSize: 9
+                verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
+            }
+            Loader {
+                active: card.index===1 && root.sweep
+                anchors.fill: stackText
+                sourceComponent: Sweep { ink: root.material.onPrimaryContainer; alignment: Text.AlignHCenter }
+            }
+        }
+    }
+    ListView {
+        id: lines
+        objectName: "lyric-transcript"
+        anchors.fill: parent
+        visible: root.transcript && root.synced && !root.plain
+        clip: true; spacing: 3*root.designUnit
+        model: root.rows
+        currentIndex: root.following && root.model && root.model.followPlayback
+            ? root.rows.findIndex(line=>line.original===root.model.currentIndex) : -1
+        preferredHighlightBegin: height*.18; preferredHighlightEnd: height*.86
+        highlightRangeMode: root.following ? ListView.ApplyRange : ListView.NoHighlightRange
+        highlightMoveDuration: root.animate ? Theme.expressiveDuration : 0
+        onMovementStarted: root.following=false
+        delegate: Item {
+            id: verse
+            required property var modelData
+            readonly property bool isActive: Boolean(root.model && modelData.original===root.model.currentIndex)
+            width: lines.width; height: Math.max(24,line.height+10)
+            // Avoid exposing sliced neighbouring lines while following.
+            opacity: isActive || !root.following ? 1 :
+                Math.max(0,Math.min(1,1+Math.min(y-lines.contentY,lines.contentY+lines.height-y-height)/5))
+            Rectangle {
+                visible: verse.isActive && root.presentation==="transcript"
+                anchors.fill: parent; radius: 12; color: root.material.primaryContainer
+            }
+            Text {
+                visible: root.presentation==="timeline"
+                x: 0; width: Math.min(54,parent.width*.25); height: parent.height
+                text: root.stamp(verse.modelData.time)
+                color: root.accent; font.family: root.family; font.pixelSize: Math.max(9,11*root.designUnit)
+                verticalAlignment: Text.AlignVCenter
+            }
+            Text {
+                id: line
+                visible: !verse.isActive || !root.sweep || !root.following
+                x: root.presentation==="timeline" ? Math.min(60,parent.width*.28) : 8
+                y: 5; width: Math.max(1,parent.width-x-8)
+                // A long word can wrap in Text but stay whole in the live fill.
+                // Bound both to the same viewport before the list scrolls.
+                height: root.following && verse.isActive ? Math.min(implicitHeight,Math.max(16,lines.height*.68-10)) : implicitHeight
+                fontSizeMode: root.following && verse.isActive ? Text.Fit : Text.FixedSize
+                minimumPixelSize: 10
+                verticalAlignment: Text.AlignVCenter
+                text: verse.isActive ? root.markup() : root.model.escapeHtml(verse.modelData.text)
+                textFormat: Text.StyledText; wrapMode: Text.Wrap
+                color: verse.isActive ? root.ink : root.material.onSurfaceVariant
+                opacity: !root.following || verse.isActive ? 1 : Math.max(.55,root.model.inactiveOpacity/100)
+                font.family: root.family; font.pixelSize: root.desiredSize*(verse.isActive ? 1 : .64)
+                maximumLineCount: !verse.isActive && root.following ? 1 : 10000
+                elide: !verse.isActive && root.following ? Text.ElideRight : Text.ElideNone
+                font.weight: verse.isActive ? root.textWeight : 450
+                font.italic: Boolean(root.model && root.model.italic)
+                font.letterSpacing: root.model ? root.model.letterSpacing : 0
+                horizontalAlignment: root.center ? Text.AlignHCenter : Text.AlignLeft
+                Behavior on opacity { enabled: root.animate; NumberAnimation { duration: Theme.expressiveDuration } }
+            }
+            Loader {
+                x: line.x; y: line.y; width: line.width; height: line.height
+                active: verse.isActive && root.sweep && root.following
+                sourceComponent: Sweep { typeface: line.font }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: root.model.player && root.model.player.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: if(root.model.seekToLine(verse.modelData.original))root.resumeFollow()
+            }
+        }
+        ScrollBar.vertical: ScrollBar {}
+    }
+    ScrollView {
+        id: plainView
+        anchors.centerIn: parent
+        width: parent.width
+        readonly property real lineHeight: Math.max(1,plainText.contentHeight/Math.max(1,plainText.lineCount))
+        height: Math.min(parent.height,Math.max(1,Math.floor(parent.height/lineHeight))*lineHeight)
+        visible: root.plain && root.primaryRead
+        clip: true; contentWidth: availableWidth
+        function scrollSong() {
+            if(!visible || !root.following || !root.model?.followPlayback || !contentItem || contentItem.moving)return;
+            const range=Math.max(0,contentItem.contentHeight-availableHeight);
+            contentItem.contentY=Math.min(range,Math.round(range*root.model.trackProgress/lineHeight)*lineHeight);
+        }
+        onVisibleChanged: if(visible)Qt.callLater(scrollSong)
+        onAvailableHeightChanged: Qt.callLater(scrollSong)
+        Connections {
+            target: plainView.contentItem
+            function onMovementStarted(){root.following=false;}
+            function onContentHeightChanged(){Qt.callLater(plainView.scrollSong);}
+        }
+        Connections {
+            target: root.model
+            function onTrackProgressChanged(){if(root.plain)plainView.scrollSong();}
+            function onPlainLyricsChanged(){root.following=true;Qt.callLater(plainView.scrollSong);}
+        }
+        ScrollBar.vertical.onPressedChanged: if(ScrollBar.vertical.pressed)root.following=false
+        TextArea {
+            id: plainText
+            objectName: "lyric-plain"
+            padding: 0
+            text: root.plain ? root.model.plainLyrics : ""
+            textFormat: TextEdit.PlainText; readOnly: true; selectByMouse: true
+            wrapMode: TextEdit.Wrap; font.family: root.family
+            font.pixelSize: Math.max(10,Math.min(24,root.desiredSize,root.height*.26)); color: root.ink; background: null
+            font.weight: root.textWeight
+            font.italic: Boolean(root.model && root.model.italic)
+            font.letterSpacing: root.model ? root.model.letterSpacing : 0
+            horizontalAlignment: root.center ? TextEdit.AlignHCenter : TextEdit.AlignLeft
+        }
+    }
+    function resumeFollow() {
+        model.followPlayback=true;
+        following=true;
+        if(plain)plainView.scrollSong();
+        if(transcript && lines.currentIndex>=0)lines.positionViewAtIndex(lines.currentIndex,ListView.Center);
+    }
+    AbstractButton {
+        visible: (root.transcript && root.synced || root.plain && root.primaryRead) && !root.following
+        anchors.right: parent.right; anchors.bottom: parent.bottom
+        width: 88; height: 30
+        onClicked: root.resumeFollow()
+        contentItem: Text { text: "Follow lyrics"; color: root.material.onPrimary; font.family: root.family; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+        background: Rectangle { radius: height/2; color: root.accent }
+    }
+    Connections {
+        target: root.model
+        function onCurrentLineChanged() {
+            arrival.stop();
+            if(root.animate && !root.transcript)arrival.start();
+            else {current.opacity=1;shift.y=0;}
+        }
+    }
+    Connections {
+        target: Theme
+        function onExpressiveMotionChanged() { if(!Theme.expressiveMotion){arrival.stop();current.opacity=1;shift.y=0;} }
+    }
+    ParallelAnimation {
+        id: arrival
+        NumberAnimation { target: current; property: "opacity"; from: .3; to: 1; duration: Theme.effectsDuration }
+        NumberAnimation { target: shift; property: "y"; from: 12; to: 0; duration: Theme.expressiveDuration; easing.type: Easing.OutCubic }
+    }
+}

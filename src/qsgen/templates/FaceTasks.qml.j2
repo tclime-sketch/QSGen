@@ -1,0 +1,211 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+
+Item {
+    id: root
+    property var model
+    property string mode: ""
+    property string variant: "classic"
+    property color ink: "white"
+    property color paper: "transparent"
+    property color accent: "orange"
+    property string family: "Sans Serif"
+    property var material: Theme.material
+    property var options: ({})
+    readonly property bool entryRail: options.entry==="rail" && width>=330
+    readonly property bool entryTop: options.entry==="top"
+    readonly property bool horizontal: mode==="steps"
+    readonly property bool columns: width>=260 && ["kanban","columns","split"].includes(mode)
+    readonly property bool tiles: ["matrix","tiles","cards"].includes(mode)
+    readonly property bool bare: ["quiet","compact","editorial","numbered","ledger"].includes(mode)
+    readonly property bool numbered: ["numbered","ledger","timeline","agenda"].includes(mode)
+    readonly property var rows: model ? model.tasks.map((t,i)=>({text:t.text,done:t.done,original:i})) : []
+    readonly property int textSize: model ? model.fontSize : 14
+    Component {
+        id: taskDelegate
+        Item {
+            id: task
+            required property var modelData
+            required property int index
+            width: GridView.view ? GridView.view.cellWidth-6 : ListView.view ? root.horizontal ? Math.max(125,ListView.view.width*.60) : ListView.view.width : root.width
+            height: root.horizontal && ListView.view ? Math.min(100,ListView.view.height) : root.tiles ? 100
+                : root.mode==="focus" && index===0 && ListView.view ? Math.min(105,Math.max(43,ListView.view.height))
+                : root.mode==="compact" || root.mode==="quiet" ? 32 : Math.max(43,root.textSize*2.7)
+            property real completion: modelData.done ? 1 : 0
+            Component.onCompleted: if(Theme.expressiveMotion && modelData.done){
+                completion=0;
+                Qt.callLater(()=>completion=Qt.binding(()=>modelData.done ? 1 : 0));
+            }
+            Behavior on completion { NumberAnimation { duration: Theme.expressiveDuration; easing.type: Easing.OutCubic } }
+            HoverHandler { id: rowHover }
+            Rectangle {
+                anchors.fill: parent
+                radius: root.mode==="ledger" || root.mode==="matrix" ? 8 : root.tiles || root.horizontal ? 20 : root.mode==="stack" ? 15 : 24
+                topRightRadius: root.tiles ? 8 : radius
+                bottomLeftRadius: root.tiles ? 8 : radius
+                color: root.bare ? "transparent" : Theme.expressive ? Theme.mix(root.material.surfaceContainerHighest,root.material.secondaryContainer,task.completion)
+                    : root.mode==="bare" || root.mode==="editorial" || root.mode==="poem" ? "transparent"
+                    : task.modelData.done ? Qt.rgba(root.ink.r,root.ink.g,root.ink.b,.05) : Qt.rgba(root.accent.r,root.accent.g,root.accent.b,root.tiles ? .19 : .08)
+                border.width: ["matrix","ledger"].includes(root.mode) ? 1 : 0
+                border.color: Qt.rgba(root.ink.r,root.ink.g,root.ink.b,.3)
+                rotation: root.mode==="stack" ? task.index%2 ? 1 : -1 : 0
+                Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+                Rectangle { anchors.fill: parent; radius: parent.radius; color: root.ink; opacity: rowHover.hovered ? .06 : 0; Behavior on opacity { NumberAnimation { duration: Theme.expressiveDuration } } }
+            }
+            Text {
+                visible: root.numbered
+                x: 5; y: 3; width: 26; height: parent.height-6
+                text: root.mode==="terminal" ? "$" : String(task.modelData.original+1).padStart(2,"0")
+                font.family: "Monospace"; font.pixelSize: 11; color: root.accent
+                verticalAlignment: Text.AlignVCenter
+            }
+            AbstractButton {
+                    id: check
+                    objectName: "face-task-check-"+task.modelData.original
+                x: root.numbered ? 28 : 4
+                y: root.tiles || root.horizontal ? 4 : (parent.height-height)/2
+                width: Theme.expressive ? 32 : 24; height: width
+                scale: down ? .86 : 1
+                Behavior on scale { enabled: Theme.expressiveMotion; SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping } }
+                Accessible.name: (task.modelData.done ? "Uncheck " : "Complete ")+task.modelData.text
+                onClicked: if(root.model)root.model.updateTask(task.modelData.original,false)
+                background: Rectangle {
+                    anchors.centerIn: parent; width: Theme.expressive ? 22 : 16; height: width
+                    radius: 5
+                    rotation: -35*task.completion*(1-task.completion)*4
+                    color: task.modelData.done ? root.accent : "transparent"
+                    border.width: 1; border.color: root.accent
+                    Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+                }
+                contentItem: Text { text: task.modelData.done ? "✓" : ""; color: Theme.expressive ? root.material.onPrimary : root.paper; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+            }
+            Text {
+                x: root.tiles || root.horizontal ? 12 : check.x+36
+                y: root.tiles || root.horizontal ? 37 : 3
+                width: Math.max(10,parent.width-x-(Theme.expressive ? 32 : 22))
+                height: root.tiles || root.horizontal ? parent.height-40 : parent.height-6
+                text: task.modelData.text; textFormat: Text.PlainText
+                wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+                color: root.bare ? root.ink : task.modelData.done ? root.material.onSecondaryContainer : root.material.onSurface
+                opacity: 1-task.completion*.23
+                font.family: root.family; font.pixelSize: root.mode==="poster" || root.mode==="focus" && task.index===0 ? root.textSize*1.35 : root.textSize
+                font.strikeout: task.modelData.done; font.italic: root.model && root.model.italic || false
+                font.weight: root.model && root.model.textStyle!=="Default" ? root.model.effectiveFontWeight : root.mode==="poster" ? 650 : 500
+                verticalAlignment: Text.AlignVCenter
+            }
+            AbstractButton {
+                anchors.right: parent.right; anchors.top: parent.top
+                objectName: "face-task-remove-"+task.modelData.original
+                width: Theme.expressive ? 32 : 23; height: Math.min(parent.height,Theme.expressive ? 40 : 28)
+                Accessible.name: "Remove "+task.modelData.text
+                onClicked: if(root.model)root.model.updateTask(task.modelData.original,true)
+                contentItem: Text { text: "×"; color: root.ink; opacity: .5; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+            }
+        }
+    }
+    Row {
+        x: root.entryRail ? entry.width+12 : 0
+        y: root.entryTop ? 50 : 0
+        width: parent.width-x; height: Math.max(24,parent.height-(root.entryRail ? 0 : 50)); spacing: 10
+        Repeater {
+            model: root.columns ? 2 : 1
+            delegate: Item {
+                id: group
+                required property int index
+                width: root.columns ? (parent.width-10)/2 : parent.width
+                height: parent.height
+                Text {
+                    visible: root.columns
+                    text: group.index===0 ? "To do" : "Done"
+                    height: 20; color: root.accent; font.family: root.family; font.pixelSize: 10
+                }
+                Loader {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: parent.top; topMargin: root.columns ? 24 : 0 }
+                    sourceComponent: root.tiles ? tileView : listView
+                    property var rows: root.columns ? root.rows.filter(t=>t.done===(group.index===1)) : root.rows
+                    Component {
+                        id: listView
+                        ListView {
+                            clip: true; spacing: root.bare ? 3 : root.mode==="timeline" ? 12 : 7
+                            orientation: root.horizontal ? ListView.Horizontal : ListView.Vertical
+                            model: parent.rows; delegate: taskDelegate
+                            ScrollBar.vertical: ScrollBar {}
+                            add: Transition {
+                                enabled: Theme.expressiveMotion
+                                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.expressiveDuration }
+                                NumberAnimation { property: "x"; from: 12; to: 0; duration: Theme.expressiveDuration; easing.type: Easing.OutCubic }
+                            }
+                            displaced: Transition { enabled: Theme.expressiveMotion; NumberAnimation { properties: "x,y"; duration: Theme.expressiveDuration; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                    Component {
+                        id: tileView
+                        GridView { clip: true; cellWidth: width<210 ? width : width/2; cellHeight: 108; model: parent.rows; delegate: taskDelegate; ScrollBar.vertical: ScrollBar {} }
+                    }
+                }
+            }
+        }
+    }
+    Item {
+        id: entry
+        readonly property bool compact: !root.entryRail && width<204
+        readonly property real buttonSize: Math.min(36, width*.24)
+        x: 0; y: root.entryTop || root.entryRail ? 0 : root.height-height
+        width: root.entryRail ? Math.max(80,root.width*.22) : parent.width
+        height: root.entryRail ? parent.height : 40
+        TextField {
+            id: input
+            width: root.entryRail ? parent.width : Math.max(1,parent.width-8-entry.buttonSize-saveButton.width); height: 40
+            clip: true
+            color: root.material.onSurface; font.family: root.family; font.pixelSize: root.textSize
+            placeholderText: width<96 ? "Task" : "New task…"
+            placeholderTextColor: root.material.onSurfaceVariant
+            maximumLength: 500
+            Accessible.name: "New task"
+            leftPadding: width<96 ? 8 : 14
+            background: Rectangle {
+                color: Theme.expressive ? root.material.surfaceContainerHighest : "transparent"
+                border.width: input.activeFocus ? 2 : Theme.expressive ? 0 : 1
+                border.color: input.activeFocus ? root.accent : Qt.rgba(root.ink.r,root.ink.g,root.ink.b,.3)
+                radius: 20
+                topRightRadius: root.entryRail ? 20 : 7
+                bottomRightRadius: topRightRadius
+                Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+            }
+            onAccepted: if(root.model && text.trim()){root.model.addTaskText(text);text="";}
+        }
+        ExpressiveButton {
+            x: root.entryRail ? 0 : input.width+4
+            y: root.entryRail ? 50 : 0
+            width: root.entryRail ? parent.width : entry.buttonSize; height: 40
+            id: addButton
+            objectName: "face-task-add"
+            text: "+"
+            filled: Theme.expressive
+            containerColor: root.material.primary
+            contentColor: Theme.expressive ? root.material.onPrimary : root.accent
+            font.pixelSize: 23
+            Accessible.name: "Add task"
+            enabled: input.text.trim().length>0
+            onClicked: {root.model.addTaskText(input.text);input.text="";input.forceActiveFocus();}
+        }
+        ExpressiveButton {
+            x: root.entryRail ? 0 : parent.width-width
+            y: root.entryRail ? 100 : 0
+            width: root.entryRail ? parent.width : entry.compact ? entry.buttonSize : 52; height: 40
+            id: saveButton
+            objectName: "face-task-save"
+            text: entry.compact ? "✓" : "Save"
+            ToolTip.visible: hovered && entry.compact
+            ToolTip.text: "Save tasks"
+            filled: Theme.expressive
+            containerColor: root.material.secondaryContainer
+            contentColor: Theme.expressive ? root.material.onSecondaryContainer : root.ink
+            font.pixelSize: entry.compact ? 16 : 12
+            Accessible.name: "Save tasks"
+            enabled: root.model && root.model.canSave
+            onClicked: root.model.saveTasks()
+        }
+    }
+}

@@ -1,0 +1,197 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+
+Item {
+    id: root
+    WidgetLyrics {
+        id: lyrics
+        visible: false
+{% include "DesktopProps.j2" %}
+    }
+    readonly property bool moving: Theme.motionEnabled && lyrics.animated
+    readonly property bool editorial: {{ (widget.style=="quote") | qml }} || ["editorial","ledger","postage"].includes(cardAppearance)
+    readonly property bool cinema: {{ (widget.style=="spotlight") | qml }} || ["glass","frosted","ghost"].includes(cardAppearance)
+    readonly property bool details: lyrics.showMetadata && height>125
+    readonly property bool controls: lyrics.showControls && height>110
+    property bool manualScroll: false
+    readonly property bool following: lyrics.followPlayback && !manualScroll
+    Image {
+        anchors.fill: parent
+        source: lyrics.showArtwork && lyrics.player ? lyrics.player.trackArtUrl || "" : ""
+        asynchronous: true; fillMode: Image.PreserveAspectCrop
+        opacity: 0.1; visible: source.toString().length>0
+    }
+    Row {
+        id: metadata
+        width: parent.width; height: root.details ? 36 : 0
+        visible: root.details; spacing: 10
+        Image {
+            width: lyrics.showArtwork ? 32 : 0; height: 32
+            source: lyrics.showArtwork && lyrics.player ? lyrics.player.trackArtUrl || "" : ""
+            fillMode: Image.PreserveAspectFit; asynchronous: true
+        }
+        Column {
+            width: Math.max(0,parent.width-(lyrics.showArtwork ? 42 : 10)); spacing: 2
+            Text {
+                text: lyrics.player ? lyrics.player.trackTitle || "Untitled track" : "LYRICS"
+                textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight
+                color: lyrics.foreground; font.family: lyrics.effectiveFontFamily; font.pixelSize: 12; font.weight: Font.DemiBold
+            }
+            Text {
+                text: lyrics.player ? lyrics.player.trackArtist || "" : "Start an MPRIS player"
+                textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight
+                color: Theme.colors.muted; font.family: lyrics.effectiveFontFamily; font.pixelSize: 10
+            }
+        }
+    }
+    Rectangle {
+        visible: root.editorial
+        x: 0; y: metadata.height+8; width: 3; height: Math.max(0,root.height-metadata.height-footer.height-16)
+        color: lyrics.highlightColor || Theme.colors.accent
+    }
+    Item {
+        id: viewport
+        x: root.editorial ? 14 : 0
+        y: metadata.height+4
+        width: parent.width-x
+        height: Math.max(10,parent.height-y-footer.height-4)
+        clip: true
+        ListView {
+            id: transcript
+            anchors.fill: parent
+            visible: !root.cinema && lyrics.lines.length>0
+            model: lyrics.lines
+            currentIndex: root.following ? lyrics.currentIndex : -1
+            spacing: root.editorial ? 14 : (lyrics.design.tracking || 0)*3+5
+            preferredHighlightBegin: height/2-24
+            preferredHighlightEnd: height/2+24
+            highlightRangeMode: root.following ? ListView.StrictlyEnforceRange : ListView.NoHighlightRange
+            highlightMoveDuration: root.moving ? Theme.motionDuration*2 : 0
+            highlightResizeDuration: 0
+            onMovementStarted: root.manualScroll=true
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            delegate: Item {
+                id: lyricLine
+                required property var modelData
+                required property int index
+                readonly property bool activeLine: index===lyrics.currentIndex
+                x: lyrics.design.align==="right" ? transcript.width*.08 : 0
+                width: transcript.width-8-x
+                height: Math.max(30,lineText.implicitHeight+12)
+                opacity: activeLine ? 1 : Math.abs(index-lyrics.currentIndex)<=lyrics.contextLines || root.manualScroll ? lyrics.inactiveOpacity/100 : 0
+                Behavior on opacity { NumberAnimation { duration: root.moving ? Theme.motionDuration : 0 } }
+                Text {
+                    id: lineText
+                    width: parent.width
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: lyricLine.activeLine ? lyrics.coloredLine() : lyrics.escapeHtml(lyricLine.modelData.text || "♪")
+                    textFormat: Text.RichText
+                    wrapMode: Text.WordWrap
+                    color: lyricLine.activeLine ? lyrics.foreground : Theme.colors.muted
+                    font.family: lyrics.effectiveFontFamily
+                    font.pixelSize: lyricLine.activeLine ? lyrics.fontSize
+                        : Math.max(11,lyrics.fontSize*(lyrics.design.scale>1.2 ? .6 : .75))
+                    font.weight: lyrics.textStyle==="Default" ? lyricLine.activeLine ? Font.Bold : Font.Normal : lyrics.effectiveFontWeight
+                    font.italic: lyrics.italic; font.letterSpacing: lyrics.letterSpacing
+                    horizontalAlignment: root.editorial || lyrics.alignment==="left" || lyrics.design.align==="left" ? Text.AlignLeft
+                        : lyrics.alignment==="right" || lyrics.design.align==="right" ? Text.AlignRight : Text.AlignHCenter
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: !Theme.previewMode && lyrics.player && lyrics.player.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onDoubleClicked: if (lyrics.seekToLine(lyricLine.index)) root.manualScroll=false
+                }
+            }
+        }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width; spacing: 12
+            visible: root.cinema && lyrics.lines.length>0
+            Text {
+                width: parent.width; text: lyrics.previousLine; textFormat: Text.PlainText
+                color: Theme.colors.muted; font.family: lyrics.effectiveFontFamily; font.pixelSize: 12
+                horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; opacity: lyrics.inactiveOpacity/100
+            }
+            Text {
+                id: current
+                width: parent.width; text: lyrics.coloredLine() || lyrics.escapeHtml(lyrics.status)
+                textFormat: Text.RichText; wrapMode: Text.WordWrap
+                color: lyrics.foreground; font.family: lyrics.effectiveFontFamily; font.pixelSize: lyrics.fontSize
+                font.weight: lyrics.textStyle==="Default" ? Font.DemiBold : lyrics.effectiveFontWeight
+                font.italic: lyrics.italic; font.letterSpacing: lyrics.letterSpacing
+                horizontalAlignment: Text.AlignHCenter
+                transform: Translate { id: shift }
+            }
+            Text {
+                width: parent.width; text: lyrics.nextLine; textFormat: Text.PlainText
+                color: Theme.colors.muted; font.family: lyrics.effectiveFontFamily; font.pixelSize: 12
+                horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; opacity: lyrics.inactiveOpacity/100
+            }
+        }
+        ScrollView {
+            anchors.fill: parent
+            visible: lyrics.plainLyrics.length>0 && lyrics.lines.length===0
+            clip: true; contentWidth: availableWidth
+            TextArea {
+                text: lyrics.plainLyrics; textFormat: TextEdit.PlainText; readOnly: true; selectByMouse: true
+                wrapMode: TextEdit.Wrap; font: lyrics.textFont; color: lyrics.foreground; background: null
+            }
+        }
+        Text {
+            anchors.centerIn: parent; width: parent.width
+            visible: !lyrics.lines.length && !lyrics.plainLyrics.length
+            text: lyrics.status; textFormat: Text.PlainText; wrapMode: Text.WordWrap
+            font: lyrics.textFont; color: lyrics.foreground; horizontalAlignment: Text.AlignHCenter
+        }
+    }
+    Column {
+        id: footer
+        anchors.bottom: parent.bottom
+        width: parent.width; spacing: 5
+        Rectangle {
+            width: parent.width; height: 2
+            color: Theme.alpha(Theme.colors.accent,0.12)
+            Rectangle { width: parent.width*lyrics.lineProgress; height: 2; color: lyrics.highlightColor || Theme.colors.accent }
+        }
+        Row {
+            visible: root.controls
+            height: root.controls ? 28 : 0
+            width: parent.width; spacing: 7
+            WidgetIconButton {
+                width: 26; height: 26; glyph: lyrics.player && lyrics.player.isPlaying ? "pause" : "play"
+                hint: "Play / pause"; enabled: !Theme.previewMode && lyrics.player && lyrics.player.canTogglePlaying
+                onClicked: lyrics.player.togglePlaying()
+            }
+            WidgetIconButton { width: 26; height: 26; glyph: "reset"; hint: "Retry lyrics (rate limits still apply)"; enabled: lyrics.source!=="Off"; onClicked: lyrics.refreshLyrics() }
+            Text {
+                width: Math.max(0,parent.width-26*2-offsetBack.width-offsetForward.width-parent.spacing*4); anchors.verticalCenter: parent.verticalCenter
+                text: lyrics.plainLyrics && !lyrics.lines.length ? "UNSYNCED" : lyrics.hasWordTiming ? "WORD TIMING" : "LINE SYNC"
+                color: Theme.colors.muted; font.pixelSize: 9; font.letterSpacing: 1
+                elide: Text.ElideRight
+            }
+            WidgetButton {
+                id: offsetBack
+                text: root.manualScroll ? "Follow" : "−0.2s"
+                font.pixelSize: 10; height: 26
+                onClicked: if (root.manualScroll) root.manualScroll=false; else lyrics.timingOffset=Math.max(-10000,lyrics.timingOffset-200)
+            }
+            WidgetButton { id: offsetForward; text: "+0.2s"; font.pixelSize: 10; height: 26; onClicked: lyrics.timingOffset=Math.min(10000,lyrics.timingOffset+200) }
+        }
+    }
+    Connections {
+        target: lyrics
+        function onCurrentLineChanged() {
+            transition.stop();
+            if (root.moving && root.cinema) transition.start();
+            else { current.opacity=1; shift.y=0; }
+        }
+        function onSongKeyChanged() { root.manualScroll=false; }
+    }
+    ParallelAnimation {
+        id: transition
+        NumberAnimation { target: current; property: "opacity"; from: 0.2; to: 1; duration: Theme.motionDuration }
+        NumberAnimation { target: shift; property: "y"; from: 14; to: 0; duration: Theme.motionDuration; easing.type: Easing.OutCubic }
+    }
+}

@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "common": {
+    "useThemeColors": {"type":"boolean","default":false,"label":"Use global palette instead of this face's materials"},
+    "pulseBand": {"type":"enum","default":"Auto","choices":["Auto","Bass","Mids","Treble","Beat","Full mix","Off"],"label":"Pulse Studio · music band"},
+    "fontFamily": {"type": "font", "default": "", "label": "Font family (empty = global)"},
+    "fontSize": {"type": "integer", "default": 0, "min": 0, "max": 96, "label": "Text size (0 = global)"},
+    "textStyle": {"type": "enum", "default": "Default", "choices": ["Default", "Regular", "Medium", "Demi-bold", "Bold"], "label": "Text weight"},
+    "italic": {"type": "boolean", "default": false, "label": "Italic text"},
+    "letterSpacing": {"type": "integer", "default": 0, "min": 0, "max": 10, "label": "Letter spacing (px)"},
+    "color": {"type": "color", "default": "", "label": "Text color (empty = theme)"},
+    "icon": {"type": "string", "default": "", "label": "Icon / prefix"},
+    "showIcon": {"type": "boolean", "default": true, "label": "Show icon / prefix"},
+    "symbolSize": {"type": "integer", "default": 16, "min": 12, "max": 48, "label": "Symbol size (px)"},
+    "width": {"type": "integer", "default": 0, "min": 0, "max": 1000, "label": "Width (0 = automatic)"},
+    "alignment": {"type": "enum", "default": "center", "choices": ["left", "center", "right"], "label": "Text alignment"}
+  },
+  "widgets": [
+    {"id": "clock", "label": "Clock", "category": "Information", "component": "WidgetClock", "template": "WidgetClock.qml.j2", "sample": "12:34", "zone": "center", "props": {
+      "format": {"type": "string", "default": "HH:mm", "label": "Qt date/time format"},
+      "dialDisplay": {"type":"enum","default":"Automatic","label":"Display","choices":["Automatic","Analog","Hybrid","Digital","Stacked"]},
+      "dialTheme": {"type":"enum","default":"Material","label":"Dial theme","choices":["Material","Iris ink","Citrus cream","Sea glass","Cherry soda","Night garden","Blue porcelain","Rose quartz","Monochrome"]},
+      "dialFinish": {"type":"enum","default":"Enamel","label":"Finish","choices":["Enamel","Tonal","Duotone"]},
+      "dialHands": {"type":"enum","default":"Capsule","label":"Hands","choices":["Capsule","Lance","Fine"]},
+      "dialMarkers": {"type":"enum","default":"Signature","label":"Hour marks","choices":["Signature","Quarter numerals","All numerals","Batons","Minute ticks","Bare"]},
+      "dialMotion": {"type":"enum","default":"Clockwise","label":"Petal motion","choices":["Clockwise","Counterclockwise","Unfurl","Pendulum","Still"]},
+      "dialPace": {"type":"enum","default":"Standard","label":"Petal speed","choices":["Standard","Half speed","Quarter speed"]},
+      "dialSeconds": {"type":"enum","default":"Sweep","label":"Second hand","choices":["Sweep","Tick","Hidden"]},
+      "dialDate": {"type":"enum","default":"Day & date","label":"Date window","choices":["Day & date","Weekday","Month & day","ISO date","Off"]}
+    }},
+    {"id": "workspaces", "label": "Workspaces", "category": "Desktop", "component": "WidgetWorkspaces", "template": "WidgetWorkspaces.qml.j2", "sample": "1  2  3  4", "zone": "left", "props": {}},
+    {"id": "activeWindow", "label": "Active window", "category": "Desktop", "component": "WidgetActiveWindow", "template": "WidgetActiveWindow.qml.j2", "sample": "Terminal", "zone": "left", "props": {
+      "maxWidth": {"type": "integer", "default": 240, "min": 40, "max": 1000, "label": "Maximum title width"}
+    }},
+    {"id": "tray", "label": "System tray", "category": "Desktop", "component": "WidgetTray", "template": "WidgetTray.qml.j2", "sample": "◉ ◇", "zone": "right", "props": {
+      "iconSize": {"type": "integer", "default": 20, "min": 12, "max": 48, "label": "Tray icon size"}
+    }},
+    {"id": "battery", "label": "Battery", "category": "System", "component": "WidgetBattery", "template": "WidgetBattery.qml.j2", "sample": "BAT 82%", "zone": "right", "props": {}},
+    {"id": "resources", "label": "CPU / RAM / network", "category": "System", "component": "WidgetResources", "template": "WidgetResources.qml.j2", "sample": "CPU 8% RAM 42% ↓ 12K", "zone": "right", "props": {
+      "interval": {"type": "integer", "default": 2, "min": 1, "max": 60, "label": "Update interval (seconds)"}
+    }},
+    {"id": "media", "label": "Media controls", "category": "Media", "component": "WidgetMedia", "template": "WidgetMedia.qml.j2", "sample": "‹  ▶  ›  Now playing", "zone": "center", "props": {
+      "preferredPlayer": {"type":"string","default":"","label":"Preferred player name (empty = playing player)"},
+      "showArtwork": {"type":"boolean","default":true,"label":"Album cover (may load a remote URL)"},
+      "coverAccent": {"type":"boolean","default":true,"label":"Color playback progress from cover"},
+      "lyricsSource": {"type":"enum","default":"Off","choices":["Off","Local LRC","Auto (LRCLIB)"],"label":"Tap cover for lyrics (LRCLIB sends track metadata)"},
+      "lyricFile": {"type":"file","default":"","label":"Local .lrc for the player"},
+      "maxWidth": {"type": "integer", "default": 260, "min": 80, "max": 1000, "label": "Maximum width"}
+    }},
+    {"id": "launcher", "label": "Launcher", "category": "Desktop", "component": "WidgetLauncher", "template": "WidgetLauncher.qml.j2", "sample": "⊞ Apps", "zone": "left", "props": {
+      "mode": {"type": "enum", "default": "Built-in", "choices": ["Built-in", "External"], "label": "Application launcher"},
+      "label": {"type": "string", "default": "Apps", "label": "Button label"},
+      "command": {"type": "string", "default": "fuzzel", "label": "Program (no shell expansion)"},
+      "arguments": {"type": "stringList", "default": [], "label": "Arguments (JSON array)"}
+    }},
+    {"id": "volume", "label": "Volume", "category": "Media", "component": "WidgetVolume", "template": "WidgetVolume.qml.j2", "sample": "VOL 65%", "zone": "right", "props": {
+      "step": {"type": "integer", "default": 5, "min": 1, "max": 20, "label": "Scroll step (%)"}
+    }},
+    {"id": "brightness", "label": "Brightness", "category": "System", "component": "WidgetBrightness", "template": "WidgetBrightness.qml.j2", "sample": "☀ 70%", "zone": "right", "props": {
+      "step": {"type": "integer", "default": 5, "min": 1, "max": 20, "label": "Scroll step (%)"}
+    }},
+    {"id": "lyrics", "label": "Live lyrics", "category": "Media", "component": "WidgetLyrics", "template": "WidgetLyrics.qml.j2", "sample": "♫ Your favorite line…", "zone": "center",
+      "description": "Synced lyrics and album covers from your active MPRIS player.", "requires": "Auto/LRCLIB sends track metadata online. Local LRC and Off skip lyrics lookup. Album covers may use the player's remote URL.", "props": {
+        "source": {"type": "enum", "default": "Local LRC", "choices": ["Auto (LRCLIB)", "Local LRC", "LRCLIB (online)", "Off"], "label": "Lyrics source (online sends track metadata)"},
+        "filePath": {"type": "file", "default": "", "label": "Local .lrc file"},
+        "maxWidth": {"type": "integer", "default": 300, "min": 100, "max": 1000, "label": "Lyrics width"},
+        "animated": {"type": "boolean", "default": true, "label": "Animate lyric changes"},
+        "timingOffset": {"type": "integer", "default": 0, "min": -10000, "max": 10000, "label": "Lyrics timing offset (ms)"},
+        "preferredPlayer": {"type": "string", "default": "", "label": "Preferred player name (empty = playing player)"},
+        "showMetadata": {"type":"boolean","default":true,"label":"Show track and artist"},
+        "showControls": {"type":"boolean","default":true,"label":"Show playback controls"},
+        "showArtwork": {"type":"boolean","default":true,"label":"Show album cover","tooltip":"Replace the music symbol with the current player's artwork. May load the player's remote image URL."},
+        "highlightWords": {"type":"boolean","default":true,"label":"Colour words as they’re sung","tooltip":"Uses enhanced LRC word timestamps, or estimates word timing between synced lines."},
+        "contextLines": {"type":"integer","default":2,"min":0,"max":6,"label":"Surrounding lyric lines"},
+        "inactiveOpacity": {"type":"integer","default":35,"min":10,"max":80,"label":"Inactive line opacity (%)"},
+        "highlightColor": {"type":"color","default":"","label":"Lyric highlight color"},
+        "followPlayback": {"type":"boolean","default":true,"label":"Auto-follow current line"}
+    }},
+    {"id": "todos", "label": "To-dos", "category": "Productivity", "component": "WidgetTodos", "template": "WidgetTodos.qml.j2", "sample": "☑ 3 tasks", "zone": "right",
+      "description": "Click to add, complete and remove tasks. Saved locally.", "requires": "No extra packages. Preview uses temporary task storage.", "props": {
+        "autoSave": {"type":"boolean","default":false,"label":"Save automatically after editing"},
+        "initialTasks": {"type": "multiline", "default": "", "label": "Starter tasks (one per line)"}
+    }},
+    {"id": "notes", "label": "Quick notes", "category": "Productivity", "component": "WidgetNotes", "template": "WidgetNotes.qml.j2", "sample": "✎ Notes", "zone": "right",
+      "description": "A private scratchpad in a small editable utility window.", "requires": "No extra packages. Save writes to your QSGen data folder, not the config.", "props": {
+        "autoSave": {"type":"boolean","default":false,"label":"Save automatically after editing"},
+        "initialText": {"type": "multiline", "default": "", "label": "Starter note"}
+    }},
+    {"id": "calendar", "label": "Calendar", "category": "Productivity", "component": "WidgetCalendar", "template": "WidgetCalendar.qml.j2", "sample": "▦ Dec 11", "zone": "center",
+      "description": "Today's date and a browsable month calendar.", "requires": "Local calendar only; no account or event synchronization.", "props": {
+        "format": {"type": "string", "default": "MMM d", "label": "Date format"}
+    }},
+    {"id": "focus", "label": "Focus timer", "category": "Productivity", "component": "WidgetFocus", "template": "WidgetFocus.qml.j2", "sample": "◷ Focus 25:00", "zone": "center",
+      "description": "Work / break countdown. Click to pause; right-click to reset.", "requires": "No extra packages. Does not claim notification or Do Not Disturb services.", "props": {
+        "workMinutes": {"type": "integer", "default": 25, "min": 1, "max": 180, "label": "Work (minutes)"},
+        "breakMinutes": {"type": "integer", "default": 5, "min": 1, "max": 60, "label": "Break (minutes)"},
+        "longBreakMinutes": {"type": "integer", "default": 15, "min": 1, "max": 90, "label": "Long break (minutes)"},
+        "longBreakEvery": {"type": "integer", "default": 4, "min": 0, "max": 12, "label": "Sessions before long break (0 = off)"}
+    }},
+    {"id": "weather", "label": "Weather", "category": "Information", "component": "WidgetWeather", "template": "WidgetWeather.qml.j2", "sample": "☁ 18°C", "zone": "right",
+      "description": "Current conditions for an explicitly chosen location.", "requires": "curl + wttr.in internet access. No requests until a location is entered.", "props": {
+        "location": {"type": "string", "default": "", "label": "Location (sent to wttr.in)"},
+        "units": {"type": "enum", "default": "Celsius", "choices": ["Celsius", "Fahrenheit"], "label": "Temperature units"}
+    }},
+    {"id": "storage", "label": "Storage", "category": "System", "component": "WidgetStorage", "template": "WidgetStorage.qml.j2", "sample": "Disk 42%", "zone": "right",
+      "description": "Disk usage for a mount point, refreshed once per minute.", "requires": "df (coreutils). Read-only.", "props": {
+        "mountPoint": {"type": "directory", "default": "/", "label": "Mount point"}
+    }},
+    {"id": "network", "label": "Wi-Fi / network", "category": "System", "component": "WidgetNetwork", "template": "WidgetNetwork.qml.j2", "sample": "↔ Online", "zone": "right",
+      "description": "NetworkManager connection state; click for connection settings.", "requires": "nmcli; nm-connection-editor for the default click action.", "props": {
+        "settingsProgram": {"type": "string", "default": "nm-connection-editor", "label": "Connection settings program"}
+    }},
+    {"id": "bluetooth", "label": "Bluetooth", "category": "System", "component": "WidgetBluetooth", "template": "WidgetBluetooth.qml.j2", "sample": "BT On", "zone": "right",
+      "description": "Adapter status; click to open your Bluetooth manager.", "requires": "BlueZ; blueman-manager for the default click action.", "props": {
+        "settingsProgram": {"type": "string", "default": "blueman-manager", "label": "Bluetooth settings program"}
+    }},
+    {"id": "clipboard", "label": "Clipboard", "category": "Desktop", "component": "WidgetClipboard", "template": "WidgetLauncher.qml.j2", "sample": "▤ Clipboard", "zone": "left",
+      "description": "Open a clipboard manager without recording clipboard contents in QSGen.", "requires": "CopyQ by default, or your own program. Only launched on click.", "props": {
+        "label": {"type": "string", "default": "Clipboard", "label": "Button label"},
+        "command": {"type": "string", "default": "copyq", "label": "Clipboard manager program"},
+        "arguments": {"type": "stringList", "default": ["toggle"], "label": "Arguments (JSON array)"}
+    }},
+    {"id": "usercard", "label": "User & greeting", "category": "Information", "component": "WidgetUsercard", "template": "WidgetUsercard.qml.j2", "sample": "Hello, you", "zone": "left",
+      "description": "A local greeting, date and system uptime. No online account.", "requires": "Linux /proc/uptime; USER environment variable.", "props": {
+        "displayName": {"type": "string", "default": "", "label": "Display name (empty = local user)"},
+        "portrait": {"type":"file","default":"","label":"Profile picture (local image)"},
+        "showUptime": {"type": "boolean", "default": true, "label": "Show system uptime"}
+    }},
+    {"id": "visualizer", "label": "Audio visualizer", "category": "Media", "component": "WidgetVisualizer", "template": "WidgetVisualizer.qml.j2", "sample": "Audio spectrum", "zone": "center",
+      "description": "Transparent audio wave, mirrored wave or dots using cava. No card or caption.", "requires": "Optional cava with a working audio input backend. Status/errors appear in diagnostics, not on the wave.", "props": {
+        "captureAudio": {"type": "boolean", "default": true, "label": "Enable cava audio capture"},
+        "sensitivity": {"type": "integer", "default": 100, "min": 25, "max": 200, "label": "Visual gain (%)"},
+        "lineWidth": {"type": "integer", "default": 3, "min": 1, "max": 12, "label": "Wave line thickness (px)"},
+        "waveShape": {"type":"enum","default":"Preset","choices":["Preset","Silk","Mirror","Ribbon","Contour","Orbit","Spikes","Dots","Steps","Comet","Harp","Orbit-rings","Stair-mirror","Envelope","Petal-fan"],"label":"Wave geometry"},
+        "smoothing": {"type":"integer","default":55,"min":0,"max":95,"label":"Attack smoothing (%)"},
+        "decay": {"type":"integer","default":72,"min":0,"max":95,"label":"Release smoothing (%)"},
+        "bassBoost": {"type":"integer","default":100,"min":25,"max":200,"label":"Low-frequency gain (%)"},
+        "responseCurve": {"type":"integer","default":85,"min":50,"max":200,"label":"Response curve (%)"},
+        "waveHeight": {"type":"integer","default":86,"min":10,"max":100,"label":"Wave height (%)"},
+        "glow": {"type":"integer","default":20,"min":0,"max":80,"label":"Soft line halo (%)"},
+        "fillOpacity": {"type":"integer","default":12,"min":0,"max":60,"label":"Ribbon fill opacity (%)"},
+        "secondaryColor": {"type":"color","default":"","label":"Second gradient color (empty = wave color)"},
+        "fadeSilence": {"type":"boolean","default":true,"label":"Hide wave on silence"},
+        "reverseSpectrum": {"type":"boolean","default":false,"label":"Reverse frequency direction"}
+    }},
+    {"id": "controlcenter", "label": "All-in-one control center", "category": "System", "component": "WidgetControlcenter", "template": "WidgetControlcenter.qml.j2", "sample": "Control center", "zone": "right",
+      "description": "One taskbar panel for audio, brightness, connectivity, media, calendar, tasks, notes and power.", "requires": "PipeWire; optional brightnessctl, nmcli, BlueZ/settings apps. Device and session actions are disabled in preview.", "props": {
+        "preferredPlayer": {"type":"string","default":"","label":"Preferred player name (empty = playing player)"},
+        "label": {"type":"string","default":"Center","label":"Taskbar button label"},
+        "centerWidth": {"type":"integer","default":480,"min":320,"max":1000,"label":"Panel width"},
+        "centerHeight": {"type":"integer","default":720,"min":360,"max":1200,"label":"Panel maximum height"},
+        "startPage": {"type":"enum","default":"Dashboard","choices":["Dashboard","Media","Agenda","Notes","Power"],"label":"Opening page"},
+        "networkProgram": {"type":"string","default":"nm-connection-editor","label":"Network settings program"},
+        "bluetoothProgram": {"type":"string","default":"blueman-manager","label":"Bluetooth settings program"}
+      }},
+    {"id": "session", "label": "Session & power", "category": "System", "component": "WidgetSession", "template": "WidgetSession.qml.j2", "sample": "⏻", "zone": "right",
+      "description": "Lock, suspend, reboot or shut down, with explicit confirmation.", "requires": "systemd / loginctl. Session actions are disabled in preview.", "props": {}}
+  ]
+}

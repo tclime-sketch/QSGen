@@ -1,0 +1,313 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+PanelWindow {
+    id: frame
+    screen: Theme.targetScreen
+    required property string widgetId
+    property string instanceKey: widgetId
+    required property string cardTitle
+    required property Component bodyComponent
+    property string layoutRevision: ""
+    property int initialX: 24
+    property int initialY: 72
+    property int initialWidth: 360
+    property int initialHeight: 240
+    property int minimumWidth: 240
+    property int minimumHeight: 160
+    property bool placementLocked: false
+    property string appearanceName: "global"
+    property bool frameless: widgetId === "visualizer"
+    readonly property bool bespoke: (Theme.expressive || appearanceName!=="global") && widgetId!=="visualizer"
+    readonly property bool noChrome: frameless || bespoke
+    readonly property var appearancePreset: Theme.appearancePresets[appearanceName] || null
+    readonly property var skin: Theme.skin(appearanceName)
+    readonly property string headerKind: skin.header
+    readonly property string silhouette: appearancePreset && customRadius < 0 ? (appearancePreset.shape || "round") : "round"
+    readonly property bool sideHeader: headerKind === "spine"
+    readonly property bool bottomHeader: headerKind === "footer"
+    readonly property int headerSize: Theme.compactCards || ["terminal", "ledger"].includes(headerKind) ? 44 : 64
+    readonly property color presetBackground: appearancePreset && appearancePreset.background === "accent"
+        ? Theme.mix(Theme.cardColor, Theme.colors.accent, 0.3)
+        : appearancePreset && appearancePreset.background === "inset" ? Theme.insetColor : Theme.cardColor
+    property string customBackground: ""
+    property string customBorder: ""
+    property int customRadius: -1
+    property int customOpacity: -1
+    property int customBorderWidth: -1
+    property string headerFont: Theme.fontFamily
+    property bool showHeaderIcon: true
+    property real layoutX: initialX
+    property real layoutY: initialY
+    property real layoutWidth: initialWidth
+    property real layoutHeight: initialHeight
+    property bool initialized: false
+    readonly property real screenWidth: screen && screen.width > 0 ? screen.width : Theme.desktopWidth
+    readonly property real screenHeight: screen && screen.height > 0 ? screen.height : Theme.desktopHeight
+    anchors { left: true; top: true }
+    readonly property real windowX: Math.max(0, Math.min(Math.round(layoutX), screenWidth-1))
+    readonly property real windowY: Math.max(0, Math.min(Math.round(layoutY), screenHeight-1))
+    readonly property real visibleWidth: Math.max(0, Math.min(screenWidth,layoutX+layoutWidth)-Math.max(0,layoutX))
+    readonly property real visibleHeight: Math.max(0, Math.min(screenHeight,layoutY+layoutHeight)-Math.max(0,layoutY))
+    visible: visibleWidth>0 && visibleHeight>0
+    margins.left: windowX
+    margins.top: windowY
+    implicitWidth: Math.max(1,visibleWidth)
+    implicitHeight: Math.max(1,visibleHeight)
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.namespace: "qsgen-desktop-" + frame.instanceKey
+    WlrLayershell.keyboardFocus: frame.frameless ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+    // The wave is decorative and must not intercept desktop clicks.
+    mask: Region { id: inputRegion; item: frame.frameless ? null : surface }
+    function fitOnScreen() {
+        // A newly attached/hotplugged output can report 0×0 briefly.
+        // Do not permanently replace authored positions with zeros at startup.
+        if (screenWidth <= 0 || screenHeight <= 0) return;
+        if (Theme.desktopAllowOverflow) return;
+        layoutWidth = Math.min(screenWidth, Math.max(minimumWidth, layoutWidth));
+        layoutHeight = Math.min(screenHeight, Math.max(minimumHeight, layoutHeight));
+        layoutX = Math.max(0, Math.min(layoutX, screenWidth - layoutWidth));
+        layoutY = Math.max(0, Math.min(layoutY, screenHeight - layoutHeight));
+    }
+    Component.onCompleted: { initialized = true; fitOnScreen(); }
+    onScreenWidthChanged: if (initialized) Qt.callLater(fitOnScreen)
+    onScreenHeightChanged: if (initialized) Qt.callLater(fitOnScreen)
+
+    function moveCard(dx, dy) {
+        if (placementLocked) return;
+        layoutX = Theme.desktopAllowOverflow ? Math.max(-8192,Math.min(8192,layoutX+dx))
+            : Math.max(0, Math.min(layoutX + dx, screenWidth - layoutWidth));
+        layoutY = Theme.desktopAllowOverflow ? Math.max(-8192,Math.min(8192,layoutY+dy))
+            : Math.max(0, Math.min(layoutY + dy, screenHeight - layoutHeight));
+    }
+    function savePlacement() {
+        store.save({revision: layoutRevision, x: Math.round(layoutX), y: Math.round(layoutY),
+            width: Math.round(layoutWidth), height: Math.round(layoutHeight), locked: placementLocked});
+    }
+    WidgetStore {
+        id: store
+        key: "desktop-layout-" + frame.instanceKey
+        onRestored: value => {
+            if (value.revision !== frame.layoutRevision) return;
+            // Sizes now belong exclusively to the editor. Ignore legacy
+            // runtime resize overrides while retaining position/lock state.
+            frame.layoutX = Theme.desktopAllowOverflow ? Math.max(-8192,Math.min(8192,value.x))
+                : Math.max(0, Math.min(value.x, frame.screenWidth - frame.layoutWidth));
+            frame.layoutY = Theme.desktopAllowOverflow ? Math.max(-8192,Math.min(8192,value.y))
+                : Math.max(0, Math.min(value.y, frame.screenHeight - frame.layoutHeight));
+            frame.placementLocked = value.locked;
+        }
+    }
+    Item {
+        id: surface
+        x: frame.layoutX-frame.windowX
+        y: frame.layoutY-frame.windowY
+        width: frame.layoutWidth
+        height: frame.layoutHeight
+        readonly property color backgroundColor: {
+            if (frame.noChrome) return "transparent";
+            const c = customBackground ? Qt.color(customBackground) : frame.presetBackground;
+            const alpha = customOpacity >= 0 ? customOpacity / 100 : frame.appearancePreset ? frame.appearancePreset.opacity / 100
+                : Theme.desktopStyle === "Outline" ? 0.06
+                : Theme.desktopStyle === "Glass" ? Math.min(0.78, Theme.cardOpacity) : Theme.cardOpacity;
+            return Qt.rgba(c.r, c.g, c.b, c.a * alpha);
+        }
+        readonly property color color: frame.silhouette === "round" ? backgroundColor : "transparent"
+        readonly property real radius: frame.noChrome ? 0 : customRadius >= 0 ? customRadius : frame.appearancePreset ? frame.appearancePreset.radius : Theme.cardRadius
+        readonly property QtObject border: QtObject {
+            readonly property real width: frame.noChrome ? 0 : customBorderWidth >= 0 ? customBorderWidth : frame.appearancePreset ? frame.appearancePreset.borderWidth : 1
+            readonly property color color: frame.silhouette === "round" ? surface.edgeColor : "transparent"
+        }
+        readonly property color edgeColor: customBorder || (frame.appearancePreset
+            ? (frame.appearancePreset.border === "accent" ? Theme.alpha(Theme.colors.accent, 0.8)
+                : Theme.alpha(Theme.colors.muted, frame.appearanceName === "outline" ? 0.4 : 0.18))
+            : Theme.desktopStyle === "Outline" ? Theme.colors.muted : Theme.mix(Theme.cardColor, Theme.colors.foreground, 0.12))
+        readonly property color topColor: {
+            const strength = frame.appearancePreset && !frame.customBackground ? frame.appearancePreset.gradient : 0;
+            return Theme.alpha(Theme.mix(surface.backgroundColor, Theme.colors.accent, strength), surface.backgroundColor.a);
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: !frame.noChrome
+            color: surface.color
+            radius: surface.radius
+            border.width: surface.border.width
+            border.color: surface.border.color
+            gradient: surfaceGradient
+        }
+        Gradient {
+            id: surfaceGradient
+            GradientStop {
+                position: 0
+                color: frame.silhouette === "round" ? surface.topColor : "transparent"
+            }
+            GradientStop { position: 1; color: frame.silhouette === "round" ? surface.backgroundColor : "transparent" }
+        }
+        CardDecoration {
+            visible: !frame.noChrome
+            anchors.fill: parent
+            design: frame.appearancePreset ? frame.appearancePreset.decoration : "none"
+            corner: surface.radius
+            silhouette: frame.silhouette
+            fillColor: surface.backgroundColor
+            topColor: surface.topColor
+            edgeColor: surface.edgeColor
+            edgeWidth: surface.border.width
+        }
+        HoverHandler { id: cardHover }
+        opacity: Theme.motionEnabled ? 0 : 1
+        Component.onCompleted: arrival.start()
+        NumberAnimation { id: arrival; target: surface; property: "opacity"; to: 1; duration: Theme.motionDuration }
+        Rectangle {
+            anchors.fill: parent
+            radius: surface.radius
+            color: "transparent"; border.width: 1
+            border.color: Theme.colors.accent
+            visible: !frame.noChrome && frame.silhouette === "round"
+            opacity: Theme.desktopHoverAccent && cardHover.hovered ? 0.6 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration } }
+        }
+        Item {
+            id: header
+            visible: !frame.noChrome
+            x: 0
+            y: frame.bottomHeader ? parent.height - height : 0
+            width: frame.sideHeader ? 48 : parent.width
+            height: frame.sideHeader ? parent.height : frame.headerSize
+            Row {
+                visible: frame.headerKind === "terminal"
+                x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                Repeater {
+                    model: 3
+                    Rectangle { required property int index; width: 7; height: 7; radius: 4; color: Theme.alpha(Theme.colors.accent, 1-index*0.3) }
+                }
+            }
+            Text {
+                visible: frame.sideHeader
+                x: (parent.width-width)/2; y: (parent.height-height)/2
+                width: Math.max(0,parent.height-100); height: 28
+                rotation: -90
+                text: frame.cardTitle.toUpperCase(); elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                font.family: frame.headerFont; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 2
+                color: Theme.colors.background
+            }
+            Rectangle {
+                visible: frame.headerKind === "centered"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 17; width: Math.min(parent.width - 90, title.implicitWidth + 32); height: 26
+                radius: 13; color: Theme.alpha(Theme.colors.accent, 0.12)
+            }
+            Rectangle {
+                visible: frame.headerKind === "lozenge"
+                x: 16; y: 14; width: Math.min(parent.width-68,title.implicitWidth+54); height: 34
+                radius: 17; color: Theme.colors.accent
+            }
+            Rectangle {
+                visible: frame.showHeaderIcon && !["centered","terminal","footer","poster"].includes(frame.headerKind)
+                x: frame.sideHeader ? 9 : frame.headerKind === "ribbon" ? 28 : 22
+                y: frame.sideHeader ? 17 : (parent.height-height)/2
+                width: ["minimal", "eyebrow", "technical"].includes(frame.headerKind) ? 18 : 30
+                height: width
+                radius: frame.headerKind === "circle" ? width/2 : frame.headerKind === "square" || frame.headerKind === "technical" ? 3 : frame.headerKind === "tab" ? 5 : 11
+                color: ["band","spine","lozenge"].includes(frame.headerKind) ? Theme.alpha(Theme.colors.background,0.12)
+                    : ["minimal", "eyebrow", "technical"].includes(frame.headerKind) ? "transparent" : Theme.skin(frame.appearanceName).soft
+                WidgetSymbol {
+                    id: headerSymbol
+                    anchors.centerIn: parent
+                    width: 15; height: 15
+                    glyph: frame.widgetId
+                    ink: ["band","spine","lozenge"].includes(frame.headerKind) ? Theme.colors.background : Theme.colors.accent
+                    SequentialAnimation on scale {
+                        running: Theme.motion === "Lively" && headerSymbol.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 1.12; duration: 1800; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1; duration: 1800; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+            Text {
+                id: title
+                visible: !frame.sideHeader
+                x: frame.headerKind === "terminal" ? 68 : ["poster","footer"].includes(frame.headerKind) ? 24
+                    : frame.headerKind === "centered" ? (parent.width-width)/2 : !frame.showHeaderIcon ? 24
+                    : ["minimal", "eyebrow", "technical"].includes(frame.headerKind) ? 50 : frame.headerKind === "ribbon" ? 69 : 63
+                width: frame.headerKind === "centered" ? Math.min(implicitWidth,parent.width-100) : Math.max(0, parent.width - x - 56)
+                anchors.verticalCenter: parent.verticalCenter
+                text: frame.headerKind === "terminal" ? "> " + frame.cardTitle.toLowerCase()
+                    : ["eyebrow","technical","poster"].includes(frame.headerKind) ? frame.cardTitle.toUpperCase() : frame.cardTitle
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font.family: frame.headerFont
+                font.pixelSize: ["poster","footer"].includes(frame.headerKind) ? 22 : ["eyebrow","technical","terminal"].includes(frame.headerKind) ? 10 : 12
+                font.weight: frame.headerKind === "poster" ? Font.Black : ["eyebrow","footer"].includes(frame.headerKind) ? Font.Medium : Font.DemiBold
+                font.letterSpacing: ["eyebrow","technical"].includes(frame.headerKind) ? 1.8 : 0
+                color: ["band","lozenge"].includes(frame.headerKind) ? Theme.colors.background
+                    : frame.headerKind === "eyebrow" ? Theme.colors.muted : Theme.colors.foreground
+            }
+            MouseArea {
+                anchors.fill: parent
+                enabled: !frame.placementLocked
+                cursorShape: Qt.SizeAllCursor
+                property real grabX: 0
+                property real grabY: 0
+                onPressed: mouse => { grabX = mouse.x; grabY = mouse.y; }
+                onPositionChanged: mouse => { if (pressed) frame.moveCard(mouse.x - grabX, mouse.y - grabY); }
+                onReleased: frame.savePlacement()
+            }
+            WidgetIconButton {
+                id: lock
+                textColor: ["band","spine"].includes(frame.headerKind) ? Theme.colors.background : ""
+                x: frame.sideHeader ? 7 : parent.width - width - 18
+                y: frame.sideHeader ? parent.height - height - 12 : (parent.height-height)/2
+                glyph: frame.placementLocked ? "lock" : "unlock"
+                hint: frame.placementLocked ? "Unlock placement" : "Lock placement"
+                enabled: store.ready
+                opacity: cardHover.hovered || frame.placementLocked ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.motionDuration } }
+                onClicked: { frame.placementLocked = !frame.placementLocked; frame.savePlacement(); }
+            }
+        }
+        Loader {
+            id: content
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom }
+            anchors.leftMargin: frame.noChrome ? 0 : frame.sideHeader ? 48 + Theme.desktopPadding : frame.appearanceName === "ledger" ? Math.max(36,Theme.desktopPadding) : Theme.desktopPadding
+            anchors.rightMargin: frame.noChrome ? 0 : Theme.desktopPadding
+            anchors.topMargin: frame.noChrome ? 0 : frame.sideHeader || frame.bottomHeader ? 20 : frame.headerSize
+            anchors.bottomMargin: frame.noChrome ? 0 : frame.bottomHeader ? frame.headerSize + 4 : Theme.desktopPadding
+            sourceComponent: frame.bodyComponent
+            onLoaded: {
+                item.cardAppearance = Qt.binding(() => frame.appearanceName);
+                if(item.surfaceBackground!==undefined) {
+                    item.surfaceBackground=Qt.binding(()=>frame.customBackground);
+                    item.surfaceBorder=Qt.binding(()=>frame.customBorder);
+                    item.surfaceRadius=Qt.binding(()=>frame.customRadius);
+                    item.surfaceOpacity=Qt.binding(()=>frame.customOpacity);
+                    item.surfaceBorderWidth=Qt.binding(()=>frame.customBorderWidth);
+                }
+            }
+            clip: true
+        }
+        MouseArea {
+            anchors.fill: parent
+            z: 900
+            enabled: frame.bespoke && !frame.placementLocked
+            acceptedButtons: Qt.LeftButton
+            property point origin
+            onPressed: mouse=>{
+                if(!(mouse.modifiers & Qt.AltModifier)){mouse.accepted=false;return;}
+                origin=mapToGlobal(mouse.x,mouse.y);
+            }
+            onPositionChanged: mouse=>{
+                if(!pressed)return;
+                const p=mapToGlobal(mouse.x,mouse.y);
+                frame.moveCard(p.x-origin.x,p.y-origin.y);
+                origin=p;
+            }
+            onReleased: frame.savePlacement()
+        }
+    }
+}

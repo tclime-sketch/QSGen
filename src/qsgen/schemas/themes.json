@@ -1,0 +1,278 @@
+{
+  "midnight": {
+    "label": "Obsidian", "description": "Graphite and sage. A quiet floating bar.",
+    "colors": {"background": "#171c1b", "foreground": "#edf0ed", "accent": "#addbc5", "muted": "#9aa69f"},
+    "barStyle": "floating", "height": 36, "radius": 10, "margin": 12, "opacity": 97, "borderWidth": 1,
+    "padding": 16, "spacing": 18, "widgetPadding": 10
+  },
+  "nord": {
+    "label": "Glacier", "description": "Cool porcelain with ink-blue details.",
+    "colors": {"background": "#e9f0f3", "foreground": "#26333b", "accent": "#2d6177", "muted": "#758b96"},
+    "barStyle": "islands", "height": 36, "radius": 10, "margin": 12, "opacity": 98, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "rose": {
+    "label": "Rosewood", "description": "Warm charcoal, dusty rose, compact capsules.",
+    "colors": {"background": "#272125", "foreground": "#f0e5e9", "accent": "#e3b2bb", "muted": "#a38d96"},
+    "barStyle": "pills", "height": 38, "radius": 15, "margin": 10, "opacity": 98, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 10
+  },
+  "tokyo": {
+    "label": "Ultraviolet", "description": "Inky blue with restrained lavender accents.",
+    "colors": {"background": "#1e2132", "foreground": "#e8eaff", "accent": "#c0b9f1", "muted": "#8c91b4"},
+    "barStyle": "floating", "height": 36, "radius": 12, "margin": 12, "opacity": 97, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "paper": {
+    "label": "Porcelain", "description": "A warm, edge-to-edge light bar.",
+    "colors": {"background": "#f4f3ef", "foreground": "#333734", "accent": "#326d55", "muted": "#89958c"},
+    "barStyle": "flat", "height": 32, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 20, "spacing": 18, "widgetPadding": 8
+  },
+  "ember": {
+    "label": "Terracotta", "description": "Clay and sand, arranged in independent islands.",
+    "colors": {"background": "#29211d", "foreground": "#f4e5d8", "accent": "#dcaf87", "muted": "#ae9380"},
+    "barStyle": "islands", "height": 36, "radius": 9, "margin": 12, "opacity": 98, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "mocha": {
+    "label": "Mocha", "description": "Catppuccin-inspired lavender on a soft charcoal canvas.",
+    "colors": {"background": "#1e1e2e", "foreground": "#cdd6f4", "accent": "#cba6f7", "muted": "#9399b2"},
+    "barStyle": "floating", "height": 36, "radius": 12, "margin": 10, "opacity": 98, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "nord-night": {
+    "label": "Nord Night", "description": "Arctic blue islands with crisp, snow-white type.",
+    "colors": {"background": "#2e3440", "foreground": "#eceff4", "accent": "#88c0d0", "muted": "#a3b0c2"},
+    "barStyle": "islands", "height": 36, "radius": 11, "margin": 12, "opacity": 99, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "gruvbox": {
+    "label": "Gruvbox", "description": "Warm retro ink, cream text and golden accents.",
+    "colors": {"background": "#282828", "foreground": "#ebdbb2", "accent": "#fabd2f", "muted": "#bdae93"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 10
+  },
+  "dracula": {
+    "label": "Dracula", "description": "Violet-black capsules with luminous pink accents.",
+    "colors": {"background": "#282a36", "foreground": "#f8f8f2", "accent": "#ff79c6", "muted": "#a7adc8"},
+    "barStyle": "pills", "height": 38, "radius": 16, "margin": 12, "opacity": 99, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  },
+  "everforest": {
+    "label": "Everforest", "description": "A calm forest palette for long, focused sessions.",
+    "colors": {"background": "#2d353b", "foreground": "#d3c6aa", "accent": "#a7c080", "muted": "#9da99c"},
+    "barStyle": "floating", "height": 36, "radius": 10, "margin": 12, "opacity": 98, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "oled": {
+    "label": "OLED", "description": "Pure black, monochrome details and a slim silhouette.",
+    "colors": {"background": "#000000", "foreground": "#eeeeee", "accent": "#ffffff", "muted": "#999999"},
+    "barStyle": "flat", "height": 32, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 8
+  },
+  "sakura": {
+    "label": "Sakura", "description": "Pale rose islands and deep plum typography.",
+    "colors": {"background": "#fff0f3", "foreground": "#4c2b3c", "accent": "#a43f65", "muted": "#8f6076"},
+    "barStyle": "islands", "height": 36, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "latte": {
+    "label": "Latte", "description": "A bright cream bar with an elegant blue accent.",
+    "colors": {"background": "#eff1f5", "foreground": "#4c4f69", "accent": "#1e66f5", "muted": "#6c6f85"},
+    "barStyle": "floating", "height": 36, "radius": 10, "margin": 10, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "solarized-night": {
+    "label": "Solarized Night", "description": "Solarized-inspired deep teal with amber highlights and an uninterrupted flat bar.",
+    "colors": {"background": "#002b36", "foreground": "#eee8d5", "accent": "#e4b45c", "muted": "#a1b3b0"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 10
+  },
+  "solarized-day": {
+    "label": "Solarized Day", "description": "Warm ivory, teal ink and ochre details in a compact flat bar.",
+    "colors": {"background": "#fdf6e3", "foreground": "#304d50", "accent": "#795610", "muted": "#626c62"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 10
+  },
+  "rose-pine": {
+    "label": "Rose Pine", "description": "Rose Pine-inspired violet-black islands, foam accents and warm pale text.",
+    "colors": {"background": "#191724", "foreground": "#e0def4", "accent": "#9ccfd8", "muted": "#aaa5c3"},
+    "barStyle": "islands", "height": 36, "radius": 12, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "rose-pine-dawn": {
+    "label": "Rose Pine Dawn", "description": "Rose Pine-inspired shell pink islands with wine-red highlights and plum ink.",
+    "colors": {"background": "#faf4ed", "foreground": "#4c465e", "accent": "#963b55", "muted": "#746778"},
+    "barStyle": "islands", "height": 36, "radius": 12, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "kanagawa": {
+    "label": "Kanagawa Ink", "description": "Kanagawa-inspired ink blue, rice-paper text and bamboo-gold floating details.",
+    "colors": {"background": "#1f1f28", "foreground": "#dcd7ba", "accent": "#d6ba76", "muted": "#aba997"},
+    "barStyle": "floating", "height": 36, "radius": 8, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "kanagawa-lotus": {
+    "label": "Kanagawa Lotus", "description": "Kanagawa-inspired parchment with indigo accents and a restrained floating outline.",
+    "colors": {"background": "#f2ecbc", "foreground": "#353746", "accent": "#475b84", "muted": "#67654e"},
+    "barStyle": "floating", "height": 36, "radius": 8, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "ocean-deep": {
+    "label": "Ocean Deep", "description": "Deep marine blue capsules with bright turquoise highlights.",
+    "colors": {"background": "#0b2433", "foreground": "#e3f4f6", "accent": "#52d6ca", "muted": "#91b1bf"},
+    "barStyle": "pills", "height": 38, "radius": 16, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  },
+  "seafoam": {
+    "label": "Seafoam", "description": "Pale coastal aqua capsules, deep green-teal accents and blue-black text.",
+    "colors": {"background": "#e4f3ef", "foreground": "#223e42", "accent": "#176a61", "muted": "#546d69"},
+    "barStyle": "pills", "height": 38, "radius": 16, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  },
+  "copper-night": {
+    "label": "Copper Night", "description": "Near-black walnut, copper-orange highlights and a crisp flat edge.",
+    "colors": {"background": "#241b17", "foreground": "#f5e8dc", "accent": "#f0a36d", "muted": "#b5a091"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 20, "spacing": 18, "widgetPadding": 10
+  },
+  "sandstone": {
+    "label": "Sandstone", "description": "Desert sand and burnt-sienna ink on a warm, edge-to-edge surface.",
+    "colors": {"background": "#f1e4ce", "foreground": "#42362a", "accent": "#8c431f", "muted": "#6d5b48"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 20, "spacing": 18, "widgetPadding": 10
+  },
+  "aubergine": {
+    "label": "Aubergine", "description": "Rich eggplant islands with lilac highlights and a soft pink-white foreground.",
+    "colors": {"background": "#291d31", "foreground": "#f3e7f7", "accent": "#dfa5f2", "muted": "#b49ebe"},
+    "barStyle": "islands", "height": 38, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "lavender-mist": {
+    "label": "Lavender Mist", "description": "Pale lavender islands with violet accents and clear grape-colored text.",
+    "colors": {"background": "#f0eafa", "foreground": "#3e3050", "accent": "#704298", "muted": "#6b5b76"},
+    "barStyle": "islands", "height": 38, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "monokai": {
+    "label": "Monokai", "description": "Monokai-inspired olive charcoal with electric lime and a squared floating frame.",
+    "colors": {"background": "#272822", "foreground": "#f8f8f2", "accent": "#a6e22e", "muted": "#b2b3a5"},
+    "barStyle": "floating", "height": 36, "radius": 4, "margin": 10, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "parchment": {
+    "label": "Parchment", "description": "Book-paper cream, olive-green accents and a squared editorial floating frame.",
+    "colors": {"background": "#f4eddc", "foreground": "#35392a", "accent": "#53651c", "muted": "#62654f"},
+    "barStyle": "floating", "height": 36, "radius": 4, "margin": 10, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "synthwave": {
+    "label": "Synthwave", "description": "Midnight purple capsules with vivid hot-pink highlights and icy lettering.",
+    "colors": {"background": "#21132f", "foreground": "#f6eaff", "accent": "#ff80cf", "muted": "#b6a0cf"},
+    "barStyle": "pills", "height": 38, "radius": 17, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  },
+  "peach-cream": {
+    "label": "Peach Cream", "description": "Apricot cream capsules with raspberry-red accents and warm cocoa text.",
+    "colors": {"background": "#fff0e7", "foreground": "#51322e", "accent": "#a3324c", "muted": "#88645b"},
+    "barStyle": "pills", "height": 38, "radius": 17, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  },
+  "cybermint": {
+    "label": "Cybermint", "description": "Blackened green, luminous mint and a clean full-width terminal-like bar.",
+    "colors": {"background": "#101d1a", "foreground": "#dffff0", "accent": "#66f2ac", "muted": "#94b6a8"},
+    "barStyle": "flat", "height": 32, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 8
+  },
+  "mint-matcha": {
+    "label": "Mint Matcha", "description": "Light matcha paper with forest-green accents and an uncluttered flat bar.",
+    "colors": {"background": "#eaf2df", "foreground": "#2d402e", "accent": "#386526", "muted": "#58684f"},
+    "barStyle": "flat", "height": 32, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 8
+  },
+  "cobalt": {
+    "label": "Cobalt", "description": "Saturated navy islands with clear sky-blue accents and bright type.",
+    "colors": {"background": "#102342", "foreground": "#eaf1ff", "accent": "#7bbaff", "muted": "#9cb2d1"},
+    "barStyle": "islands", "height": 36, "radius": 7, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "ice-blue": {
+    "label": "Ice Blue", "description": "Blue-white islands with cobalt accents, dark navy text and crisp geometry.",
+    "colors": {"background": "#edf5ff", "foreground": "#263b57", "accent": "#245ab5", "muted": "#556880"},
+    "barStyle": "islands", "height": 36, "radius": 7, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "espresso": {
+    "label": "Espresso", "description": "Roasted coffee, biscuit-gold highlights and a rounded floating surface.",
+    "colors": {"background": "#221b18", "foreground": "#f5ede1", "accent": "#dfbd88", "muted": "#b4a493"},
+    "barStyle": "floating", "height": 38, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 12
+  },
+  "linen": {
+    "label": "Linen", "description": "Neutral woven-linen cream with deep coffee accents and rounded floating edges.",
+    "colors": {"background": "#f2eee7", "foreground": "#3c3630", "accent": "#775133", "muted": "#6c6154"},
+    "barStyle": "floating", "height": 38, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 12
+  },
+  "graphite": {
+    "label": "Graphite", "description": "Neutral gunmetal capsules and silver accents without a colored cast.",
+    "colors": {"background": "#202124", "foreground": "#f1f2f4", "accent": "#c7cbd3", "muted": "#a3a8b2"},
+    "barStyle": "pills", "height": 36, "radius": 12, "margin": 10, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 10
+  },
+  "chalk": {
+    "label": "Chalk", "description": "Neutral white and graphite capsules for a crisp, monochrome light desktop.",
+    "colors": {"background": "#f5f5f5", "foreground": "#25272b", "accent": "#444a55", "muted": "#686d76"},
+    "barStyle": "pills", "height": 36, "radius": 12, "margin": 10, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 10
+  },
+  "wallhaven-sakura-rail": {
+    "label": "Sakura Rail · Night", "description": "Wallhaven yqg6r7: cherry-blossom railway, navy shadows and peach-pink accents.",
+    "colors": {"background": "#202536", "foreground": "#faf0e8", "accent": "#f3a5bb", "muted": "#b2b7c8"},
+    "barStyle": "floating", "height": 36, "radius": 12, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "wallhaven-sakura-day": {
+    "label": "Sakura Rail · Day", "description": "Wallhaven yqg6r7: soft blossom paper, berry ink and a sunny train-side palette.",
+    "colors": {"background": "#fff0ed", "foreground": "#402e3f", "accent": "#983657", "muted": "#76576a"},
+    "barStyle": "floating", "height": 36, "radius": 12, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 16, "spacing": 16, "widgetPadding": 10
+  },
+  "wallhaven-violet-eclipse": {
+    "label": "Violet Eclipse · Night", "description": "Wallhaven k81776: cosmic violet cliffs, a luminous magenta sun and cool lilac type.",
+    "colors": {"background": "#1b102d", "foreground": "#f6edff", "accent": "#f78de7", "muted": "#baa4d0"},
+    "barStyle": "islands", "height": 38, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "wallhaven-violet-dawn": {
+    "label": "Violet Eclipse · Dawn", "description": "Wallhaven k81776: a light lilac companion to the magenta cosmic landscape.",
+    "colors": {"background": "#f3eafd", "foreground": "#392342", "accent": "#8f328e", "muted": "#705378"},
+    "barStyle": "islands", "height": 38, "radius": 14, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 14, "widgetPadding": 12
+  },
+  "wallhaven-mineral-blue": {
+    "label": "Mineral Blue · Night", "description": "Wallhaven w5m6yr: faceted blue mineral texture, slate depths and frosty highlights.",
+    "colors": {"background": "#152d3c", "foreground": "#eef6fc", "accent": "#91d0ee", "muted": "#a7bdcb"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 10
+  },
+  "wallhaven-mineral-light": {
+    "label": "Mineral Blue · Light", "description": "Wallhaven w5m6yr: ice-blue paper and deep mineral-blue accents.",
+    "colors": {"background": "#e9f4fb", "foreground": "#233a4a", "accent": "#265e82", "muted": "#526c7c"},
+    "barStyle": "flat", "height": 34, "radius": 0, "margin": 0, "opacity": 100, "borderWidth": 0,
+    "padding": 18, "spacing": 18, "widgetPadding": 10
+  },
+  "wallhaven-emerald-falls": {
+    "label": "Emerald Falls · Night", "description": "Wallhaven gwm2z3: turquoise pools, deep forest shade and fern-green highlights.",
+    "colors": {"background": "#152b24", "foreground": "#eef5df", "accent": "#b7d987", "muted": "#a4bca3"},
+    "barStyle": "pills", "height": 38, "radius": 16, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  },
+  "wallhaven-emerald-day": {
+    "label": "Emerald Falls · Day", "description": "Wallhaven gwm2z3: a bright moss-and-pool companion with forest-green ink.",
+    "colors": {"background": "#eef4df", "foreground": "#2d402f", "accent": "#3e662e", "muted": "#5b6d50"},
+    "barStyle": "pills", "height": 38, "radius": 16, "margin": 12, "opacity": 100, "borderWidth": 1,
+    "padding": 0, "spacing": 8, "widgetPadding": 12
+  }
+}

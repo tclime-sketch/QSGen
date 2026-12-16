@@ -1,0 +1,348 @@
+import QtQuick
+import "WidgetMotion.js" as WidgetMotion
+import "PulsePaint.js" as PulsePaint
+
+Canvas {
+    id: art
+    property var definition: ({})
+    property var values: ({})
+    property string liveSymbol: ""
+    property color paper: "transparent"
+    property color ink: "white"
+    property color accent: "orange"
+    property string surfaceBorder: ""
+    property int surfaceRadius: -1
+    property int surfaceBorderWidth: -1
+    property bool expressive: false
+    property var material: Theme.material
+    property color symbolInk: material.onSurface
+    property real morph: 0
+    property real shapeMotion: 0
+    property real motionPhase: 0
+    property real designUnit: 1
+    property real rotationPhase: motionPhase/4
+    property real motionStrength: 0
+    property real pulse: 0
+    property int pulseOffset: 0
+    readonly property var spectrum: pulse>0 ? Pulse.bands?.bins : null
+    onPulseChanged: requestPaint()
+    onSpectrumChanged: requestPaint()
+    readonly property var shapePose: WidgetMotion.shapePose(definition,motionPhase,motionStrength,rotationPhase,Theme.ambientPattern)
+    onShapePoseChanged: requestPaint()
+    onShapeMotionChanged: requestPaint()
+    onMorphChanged: requestPaint()
+    readonly property bool activeProgress: expressive && definition.type==="gauge" && values.active===true
+    property real wavePhase: 0
+    NumberAnimation on wavePhase {
+        from: 0; to: Math.PI*2; duration: 1800; loops: Animation.Infinite
+        running: art.visible && art.activeProgress && Theme.expressiveMotion
+    }
+    onWavePhaseChanged: requestPaint()
+    property bool backgroundOverride: false
+    readonly property real targetFraction: {
+        const value=Number(values[definition.value]);
+        return Number.isFinite(value) ? Math.max(0,Math.min(1,value)) : 0;
+    }
+    property real fraction: targetFraction
+    Behavior on fraction {
+        enabled: art.visible && Theme.expressiveMotion
+        NumberAnimation { duration: Theme.expressiveDuration; easing.type: Easing.OutCubic }
+    }
+    // Only clock gauges need a date. Avoid three date lookups on every
+    // decorative layer each time the backend updates.
+    readonly property var instant: definition.type==="gauge" && (definition.kind || "").endsWith("clock")
+        ? (values.timestamp==null ? new Date() : new Date(values.timestamp)) : null
+    readonly property real targetMinute: instant ? (instant.getMinutes()+instant.getSeconds()/60)*6 : 0
+    readonly property real targetHour: instant ? (instant.getHours()%12+instant.getMinutes()/60)*30 : 0
+    property real minuteAngle: targetMinute
+    property real hourAngle: targetHour
+    readonly property real targetSecond: instant ? instant.getSeconds()*6 : 0
+    property real secondAngle: targetSecond
+    Behavior on secondAngle { enabled: art.visible && Theme.expressiveMotion; RotationAnimation { duration: Theme.expressiveDuration; direction: RotationAnimation.Shortest } }
+    onSecondAngleChanged: requestPaint()
+    Behavior on minuteAngle { enabled: art.visible && Theme.expressiveMotion; RotationAnimation { duration: Theme.expressiveDuration; direction: RotationAnimation.Shortest } }
+    Behavior on hourAngle { enabled: art.visible && Theme.expressiveMotion; RotationAnimation { duration: Theme.expressiveDuration; direction: RotationAnimation.Shortest } }
+    onFractionChanged: requestPaint()
+    onMinuteAngleChanged: requestPaint()
+    onHourAngleChanged: requestPaint()
+    onExpressiveChanged: requestPaint()
+    onDefinitionChanged: requestPaint()
+    onValuesChanged: requestPaint()
+    onPaperChanged: requestPaint()
+    onInkChanged: requestPaint()
+    onAccentChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onSurfaceBorderChanged: requestPaint()
+    onSurfaceRadiusChanged: requestPaint()
+    onSurfaceBorderWidthChanged: requestPaint()
+    onPaint: {
+        const c=getContext("2d");c.reset();c.clearRect(0,0,width,height);
+        if (!width || !height)return;
+        const n=definition,k=n.type==="gauge" ? n.kind : n.type;
+        let pigment=expressive && n.materialRole && !((n.color==="paper" || !n.color) && backgroundOverride)
+            ? material[n.materialRole]
+            : n.color==="accent" ? expressive ? material.tertiaryContainer : accent
+            : n.color==="ink" ? expressive ? material.primaryContainer : ink
+             : n.color==="paper" || !n.color ? paper : n.color;
+        const pad=2,w=Math.max(1,width-4),h=Math.max(1,height-4),cx=width/2,cy=height/2,r=Math.min(w,h)/2;
+        c.fillStyle=pigment;c.strokeStyle=surfaceBorder || pigment;c.lineWidth=surfaceBorderWidth>=0 ? Math.max(1,surfaceBorderWidth) : 1;
+        function round(x,y,w,h,rr) {
+            const q=Math.max(0,Math.min(rr,w/2,h/2));
+            c.beginPath();c.moveTo(x+q,y);c.lineTo(x+w-q,y);c.quadraticCurveTo(x+w,y,x+w,y+q);
+            c.lineTo(x+w,y+h-q);c.quadraticCurveTo(x+w,y+h,x+w-q,y+h);
+            c.lineTo(x+q,y+h);c.quadraticCurveTo(x,y+h,x,y+h-q);c.lineTo(x,y+q);c.quadraticCurveTo(x,y,x+q,y);c.closePath();
+        }
+        function corners(x,y,w,h,base) {
+            const limit=Math.min(w,h)/2;
+            const profile=definition.corners || [1,1,1,1];
+            const radii=profile.map(v=>Math.min(limit,Math.max(2,base*v)));
+            const a=radii[0],b=radii[1],d=radii[2],e=radii[3];
+            c.beginPath();c.moveTo(x+a,y);c.lineTo(x+w-b,y);c.quadraticCurveTo(x+w,y,x+w,y+b);
+            c.lineTo(x+w,y+h-d);c.quadraticCurveTo(x+w,y+h,x+w-d,y+h);
+            c.lineTo(x+e,y+h);c.quadraticCurveTo(x,y+h,x,y+h-e);
+            c.lineTo(x,y+a);c.quadraticCurveTo(x,y,x+a,y);c.closePath();
+        }
+        function polygon(points) {
+            c.beginPath();points.forEach((p,i)=> i ? c.lineTo(p[0]*width,p[1]*height) : c.moveTo(p[0]*width,p[1]*height));c.closePath();
+        }
+        if(k==="orbit"){
+            c.strokeStyle=material.outlineVariant;c.lineWidth=Math.max(1,Math.min(w,h)*.007);
+            const dotRadius=Math.max(3,r*.055),rx=(n.circle ? r : w/2)-dotRadius,ry=(n.circle ? r : h/2)-dotRadius;
+            c.beginPath();c.ellipse(cx-rx,cy-ry,rx*2,ry*2);c.stroke();
+            return;
+        }
+        if(k==="bridge"){
+            c.strokeStyle=material.outlineVariant;c.lineWidth=Math.max(2,r*.05);c.lineCap="round";
+            c.beginPath();c.moveTo(width*.08,height*.92);c.bezierCurveTo(width*.05,height*.20,width*.70,height*.98,width*.92,height*.08);c.stroke();
+            return;
+        }
+        if (n.type==="gauge") {
+            const f=n.lane===undefined ? art.fraction : Math.min(1,Math.max(0,art.fraction*2-n.lane));
+            const active=material[n.meterRole] || accent;
+            c.strokeStyle=active;c.fillStyle=active;c.lineCap="round";
+            if (["clock","radarclock","ringsclock","compassclock","sunclock"].includes(k)) {
+                const rr=r*.88;
+                if(expressive) {
+                    c.fillStyle=material.primaryContainer;c.beginPath();c.arc(cx,cy,rr*.98,0,Math.PI*2);c.fill();
+                    c.strokeStyle=material.onPrimaryContainer;
+                }else{c.beginPath();c.arc(cx,cy,rr,0,Math.PI*2);c.stroke();}
+                if(!expressive && (k==="radarclock" || k==="compassclock")) {
+                    c.globalAlpha=.25;
+                    for(let i=1;i<4;i++){c.beginPath();c.arc(cx,cy,rr*i/4,0,Math.PI*2);c.stroke();}
+                    c.beginPath();c.moveTo(cx-rr,cy);c.lineTo(cx+rr,cy);c.moveTo(cx,cy-rr);c.lineTo(cx,cy+rr);c.stroke();c.globalAlpha=1;
+                }
+                for(let i=0;i<60;i++){
+                    if(expressive && i%5!==0)continue;
+                    const a=i/60*Math.PI*2;
+                    if(expressive){
+                        c.fillStyle=material.onPrimaryContainer;
+                        c.beginPath();c.arc(cx+Math.sin(a)*rr*.83,cy-Math.cos(a)*rr*.83,Math.max(1.5,r*.025),0,Math.PI*2);c.fill();
+                    }else{
+                        c.beginPath();c.moveTo(cx+Math.sin(a)*rr*(i%5===0?.85:.95),cy-Math.cos(a)*rr*(i%5===0?.85:.95));c.lineTo(cx+Math.sin(a)*rr,cy-Math.cos(a)*rr);c.stroke();
+                    }
+                }
+                for(const hand of [{v:art.hourAngle,l:.48,w:expressive ? Math.max(4,r*.09) : 3},{v:art.minuteAngle,l:.7,w:expressive ? Math.max(3,r*.05) : 1.5}]) {
+                    c.lineWidth=hand.w;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.sin(hand.v/180*Math.PI)*rr*hand.l,cy-Math.cos(hand.v/180*Math.PI)*rr*hand.l);c.stroke();
+                }
+                if(expressive){c.fillStyle=material.onPrimaryContainer;c.beginPath();c.arc(cx,cy,Math.max(3,r*.055),0,Math.PI*2);c.fill();}
+                if(expressive){
+                    const angle=art.secondAngle*Math.PI/180;
+                    c.strokeStyle=material.primary;c.lineWidth=Math.max(1.5,r*.025);
+                    c.beginPath();c.moveTo(cx-Math.sin(angle)*rr*.12,cy+Math.cos(angle)*rr*.12);
+                    c.lineTo(cx+Math.sin(angle)*rr*.75,cy-Math.cos(angle)*rr*.75);c.stroke();
+                }
+                return;
+            }
+            if (["arc","rings","radar","semicircle","fan","horseshoe"].includes(k)) {
+                const start=k==="semicircle" ? Math.PI : k==="horseshoe" ? Math.PI*.75 : -Math.PI/2;
+                const span=k==="semicircle" ? Math.PI : k==="horseshoe" ? Math.PI*1.5 : Math.PI*2;
+                c.lineWidth=expressive ? Math.max(3,r*(k==="horseshoe" ? .19 : .135)) : n.thin ? 1 : Math.max(2,r*.05);
+                if(n.breathing)c.lineWidth*=.8+.48*shapePose.morph;
+                function progressPath(amount) {
+                    if(!n.scallops && (!art.activeProgress || !Theme.expressiveMotion)){c.beginPath();c.arc(cx,cy,r*.85,start,start+span*amount);return;}
+                    c.beginPath();
+                    const steps=Math.max(2,Math.ceil(amount*180));
+                    for(let i=0;i<=steps;i++){
+                        const a=start+span*amount*i/steps;
+                        const rr=r*(.83+(n.scallops ? .047 : .018)*Math.sin(a*(n.scallops || 12)-art.wavePhase));
+                        const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+                        if(i)c.lineTo(x,y);else c.moveTo(x,y);
+                    }
+                }
+                c.globalAlpha=.18;progressPath(1);c.stroke();c.globalAlpha=1;
+                if(f>0){progressPath(f);c.stroke();}
+                if(k==="rings" || k==="radar") for(let i=1;i<4;i++){
+                    c.globalAlpha=1-i*.17;c.beginPath();c.arc(cx,cy,r*(.9-i*.17),start,start+span*Math.min(1,f*(i+1)));c.stroke();
+                }
+                if(k==="fan")for(let i=0;i<30;i++){
+                    const a=-Math.PI*.85+i/29*Math.PI*1.7;c.globalAlpha=i/30<=f ? 1 : .15;
+                    c.beginPath();c.moveTo(cx+Math.cos(a)*r*.4,cy+Math.sin(a)*r*.4);c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.stroke();
+                }
+            } else if(k==="history"){
+                const samples=values[n.value+"History"] || [], slots=30;
+                const pitch=width/slots;
+                c.lineWidth=Math.max(.8,pitch*.68); c.lineCap="round";
+                for(let i=0;i<slots;i++){
+                    const sample=samples[i+samples.length-slots];
+                    c.globalAlpha=sample===undefined ? .12 : .85;
+                    const x=(i+.5)*pitch;
+                    c.beginPath(); c.moveTo(x,height-2);
+                    c.lineTo(x,height-3-(sample || 0)*Math.max(1,height-5));c.stroke();
+                }
+            } else if(k==="wave"){
+                const stroke=Math.max(.9,height*.24),run=Math.max(0,width-stroke);
+                const cycles=Math.max(2,Math.round(run/(30*designUnit)));
+                c.lineWidth=stroke;c.lineJoin="round";
+                function ripple(part){
+                    const steps=Math.max(2,Math.ceil(cycles*16*part));
+                    c.beginPath();
+                    for(let j=0;j<=steps;j++){
+                        const t=part*j/steps;
+                        const x=stroke/2+run*t,y=cy+height*.32*Math.sin(Math.PI*2*cycles*t-motionPhase-pulse*2.7);
+                        if(j)c.lineTo(x,y);else c.moveTo(x,y);
+                    }
+                    c.stroke();
+                }
+                c.globalAlpha=.18;ripple(1);c.globalAlpha=1;
+                if(f>0)ripple(f);
+            } else if(k==="cells" || k==="segments" || k==="ticks"){
+                const count=k==="cells" ? 6 : k==="segments" ? 10 : 24;
+                const pitch=width/count, gap=Math.min(pitch*.26,3);
+                for(let i=0;i<count;i++){
+                    const x=i*pitch+gap/2, amount=Math.min(1,Math.max(0,f*count-i));
+                    const thick=k==="ticks" && i%4 ? height*.58 : height;
+                    c.globalAlpha=.18;
+                    round(x,(height-thick)/2,pitch-gap,thick,thick*.38);c.fill();
+                    if(amount>0){
+                        c.globalAlpha=1;round(x,(height-thick)/2,(pitch-gap)*amount,thick,thick*.38);c.fill();
+                    }
+                }
+            } else if(k==="vertical" || k==="hairline") {
+                c.globalAlpha=.18;round(0,0,width,height,width/2);c.fill();c.globalAlpha=1;
+                if(f>0){round(0,height*(1-f),width,height*f,width/2);c.fill();}
+            } else if(k==="line") {
+                const thick=n.breathing ? height*(.32+.68*shapePose.morph) : height;
+                const y=(height-thick)/2;
+                c.globalAlpha=.18;round(0,y,width,thick,thick/2);c.fill();c.globalAlpha=1;
+                if(f>0 || n.rule){round(0,y,n.rule ? width : width*f,thick,thick/2);c.fill();}
+            } else {
+                const count=k==="binary" ? 6 : k==="dots" ? 10 : k==="ticks" ? 32 : 20;
+                for(let i=0;i<count;i++){
+                    c.globalAlpha=k==="binary" ? ((Number(values.minutes || 0)>>i)&1 ? 1 : .15) : i/count<f ? 1 : .14;
+                    if(k==="dots"){c.beginPath();c.arc((i+.5)*width/count,cy,Math.min(height/2-1,width/count*.28),0,Math.PI*2);c.fill();}
+                    else if(k==="ticks" || k==="ruler") {
+                        if(expressive){round((i+.12)*width/count,height*.4,Math.max(2,width/count*.4),height*.6,2);c.fill();}
+                        else c.fillRect((i+.12)*width/count,height*(i%5 ? .93 : .8),Math.max(1,width/count*.4),height*(i%5 ? .07 : .2));
+                    }
+                    else {round((i+.12)*width/count,height*.25,width/count*.7,height*.75,expressive ? width/count*.35 : 0);c.fill();}
+                }
+            }
+            return;
+        }
+        if(k==="decoration") {
+            c.fillStyle=accent;c.globalAlpha=.13;
+            if(n.motif==="brackets"){c.beginPath();c.arc(width*.1,height*.1,Math.min(width,height)*.08,0,Math.PI*2);c.fill();}
+            else if(n.motif==="postmark"){c.beginPath();c.ellipse(width*.2,height*.2,width*.6,height*.6);c.fill();}
+            else if(n.motif==="barcode"){for(let i=0;i<4;i++){round(i*width/4,height*.1,width*.12,height*.8,width*.06);c.fill();}}
+            return;
+        }
+        if(k==="form") {
+            if(surfaceRadius>=0){
+                round(pad,pad,w,h,surfaceRadius);c.fill();if(surfaceBorder)c.stroke();
+            }else{
+                c.beginPath();
+                const blend=shapePose.rotating ? 0 : Math.max(0,Math.min(1,morph+(1-morph)*pulse)),path=n.path || [];
+                const target=motionStrength>0 ? n.motionPath || n.morphPath || path : n.morphPath || path;
+                const spin=shapePose.spin;
+                let fit=1;
+                if(shapePose.rotating){
+                    let radius=0;
+                    for(const segment of path)for(let j=1;j<segment.length;j+=2)
+                        radius=Math.max(radius,Math.hypot(segment[j]-.5,segment[j+1]-.5));
+                    fit=(.485+.014*pulse)/Math.max(.485,radius);
+                }
+                for(let i=0;i<path.length;i++){
+                    const p=path[i],q=target[i] || p;
+                    const normalized=p.slice(1).map((value,j)=>value+(q[j+1]-value)*blend);
+                    if(shapePose.rotating)for(let j=0;j<normalized.length;j+=2){
+                        const x=normalized[j]-.5,y=normalized[j+1]-.5;
+                        normalized[j]=.5+fit*(x*Math.cos(spin)-y*Math.sin(spin));
+                        normalized[j+1]=.5+fit*(x*Math.sin(spin)+y*Math.cos(spin));
+                    }
+                    const v=normalized.map((value,j)=>value*(n.circle ? r*2 : j%2 ? h : w)+(n.circle ? (j%2 ? cy : cx)-r : pad));
+                    if(p[0]==="M")c.moveTo(v[0],v[1]);
+                    else if(p[0]==="C")c.bezierCurveTo(...v);
+                }
+                c.closePath();c.fill();if(surfaceBorder)c.stroke();
+            }
+        }else if(k==="squircle" || k==="capsule" || k==="softbook") {
+            const base=k==="capsule" ? Math.min(w,h)/2 : n.radius===undefined ? Theme.materialRoundness : n.radius;
+            if(surfaceRadius<0 && (n.corners || motionStrength>0) && Math.min(width,height)>10){
+                const dx=Math.min(4*designUnit,w*.045),dy=Math.min(3*designUnit,h*.055);
+                corners(pad+dx*(1+shapePose.glideX)*(1-pulse),pad+dy*(1+shapePose.glideY)*(1-pulse),
+                        w-2*dx*(1-pulse),h-2*dy*(1-pulse),base);
+            }
+            else round(pad,pad,w,h,surfaceRadius>=0 ? surfaceRadius : base);
+            c.fill();if(surfaceBorder)c.stroke();
+        }else if(["cookie","clover","diamond","fan","cloud"].includes(k)){
+            const count=140,rr=Math.min(w,h)/2;
+            const lobes=n.lobes || ({cookie:8,clover:4,diamond:4,fan:5,cloud:3})[k];
+            const depth=k==="diamond" ? .04 : .11;
+            c.beginPath();
+            for(let i=0;i<=count;i++){
+                const angle=i/count*Math.PI*2,rad=rr*(.87+depth*((1-morph)*Math.cos(angle*lobes)+morph*Math.cos(angle*(lobes+2))));
+                const x=cx+Math.cos(angle)*rad,y=cy+Math.sin(angle)*rad;
+                if(i)c.lineTo(x,y);else c.moveTo(x,y);
+            }
+            c.closePath();c.fill();if(surfaceBorder)c.stroke();
+        }else if(k==="block" || k==="outline" || k==="paper"){
+            round(pad,pad,w,h,surfaceRadius>=0 ? surfaceRadius : n.radius || 0);
+            if(k==="outline")c.stroke();else {c.fill();if(surfaceBorder)c.stroke();}
+        }else if(k==="oval"){c.beginPath();c.ellipse(pad,pad,w,h);c.fill();if(surfaceBorder)c.stroke();}
+        else if(k==="arch"){c.beginPath();c.moveTo(pad,height-pad);c.lineTo(pad,height*.38);c.bezierCurveTo(pad,-height*.1,width-pad,-height*.1,width-pad,height*.38);c.lineTo(width-pad,height-pad);c.closePath();c.fill();if(surfaceBorder)c.stroke();}
+        else if(k==="cut"){polygon([[0,.12],[.08,0],[.92,0],[1,.12],[1,.88],[.92,1],[.08,1],[0,.88]]);c.fill();}
+        else if(k==="ticket"){
+            c.beginPath();c.moveTo(pad,pad);c.lineTo(width-pad,pad);c.lineTo(width-pad,height*.4);
+            c.quadraticCurveTo(width*.87,cy,width-pad,height*.6);c.lineTo(width-pad,height-pad);c.lineTo(pad,height-pad);
+            c.lineTo(pad,height*.6);c.quadraticCurveTo(width*.13,cy,pad,height*.4);c.closePath();c.fill();
+        }else if(k==="stamp"){
+            c.beginPath();c.moveTo(5,5);
+            for(let x=5;x<width-5;x+=12){c.lineTo(x+3,5);c.quadraticCurveTo(x+6,11,x+9,5);}
+            for(let y=5;y<height-5;y+=12){c.lineTo(width-5,y+3);c.quadraticCurveTo(width-11,y+6,width-5,y+9);}
+            for(let x=width-5;x>5;x-=12){c.lineTo(x-3,height-5);c.quadraticCurveTo(x-6,height-11,x-9,height-5);}
+            for(let y=height-5;y>5;y-=12){c.lineTo(5,y-3);c.quadraticCurveTo(11,y-6,5,y-9);}
+            c.closePath();c.fill();
+        }else if(k==="book"){
+            polygon([[0,.03],[.46,0],[.5,.04],[.54,0],[1,.03],[1,.98],[.54,.95],[.5,1],[.46,.95],[0,.98]]);c.fill();
+            c.strokeStyle=ink;c.globalAlpha=.18;c.beginPath();c.moveTo(width*.12,5);c.lineTo(width*.12,height-5);c.stroke();
+        }else if(k==="rule"){c.fillRect(0,0,width,height);}
+        else if(k==="grid" || k==="ruled"){
+            c.strokeStyle=accent;c.globalAlpha=.2;c.lineWidth=.7;
+            for(let y=12;y<height;y+=18){c.beginPath();c.moveTo(0,y);c.lineTo(width,y);c.stroke();}
+            if(k==="grid")for(let x=12;x<width;x+=18){c.beginPath();c.moveTo(x,0);c.lineTo(x,height);c.stroke();}
+        }else if(k==="barcode"){
+            for(let i=0;i<32;i++)if(i%3!==1)c.fillRect(i*width/32,0,width/32*(i%4===0?1:.45),height);
+        }else if(k==="brackets"){
+            for(const p of [[2,2,1,1],[width-2,2,-1,1],[2,height-2,1,-1],[width-2,height-2,-1,-1]]){
+                c.beginPath();c.moveTo(p[0],p[1]+24*p[3]);c.lineTo(p[0],p[1]);c.lineTo(p[0]+24*p[2],p[1]);c.stroke();
+            }
+        }else if(k==="postmark"){
+            c.strokeStyle=accent;c.lineWidth=2;c.beginPath();c.arc(cx,cy,r*.8,0,Math.PI*2);c.stroke();
+            c.beginPath();c.moveTo(0,height*.4);c.lineTo(width,height*.25);c.moveTo(0,height*.65);c.lineTo(width,height*.5);c.stroke();
+        }
+        if(pulse>0 && spectrum && ["form","squircle","capsule"].includes(k)){
+            c.clip();
+            const shade=Qt.color(pigment);
+            if(shade.a>0)PulsePaint.wash(c,width,height,Theme.pulseStyle,pulse*shade.a,spectrum,
+                shade.hslLightness>.52 ? "#291c54" : "#f6f1ff",pulseOffset);
+        }
+    }
+    WidgetSymbol {
+        anchors.centerIn: parent
+        width: Math.max(1,Math.min(parent.width,parent.height)-4); height: width
+        visible: art.definition.type==="glyph"
+        glyph: art.liveSymbol || art.definition.glyph || "clock"
+        ink: art.expressive ? art.symbolInk : art.definition.color==="paper" ? art.paper : art.definition.color==="ink" ? art.ink : art.accent
+    }
+}

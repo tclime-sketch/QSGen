@@ -1,0 +1,38 @@
+import QtQuick
+
+Item {
+    id: root
+    readonly property var paperSkin: Theme.skin(cardAppearance)
+    Rectangle {
+        anchors.fill: parent
+        radius: root.paperSkin.radius
+        color: {{ 'root.paperSkin.soft' if widget.style == "sticky" else 'root.paperSkin.inset' }}
+        border.width: root.paperSkin.borderWidth
+        border.color: root.paperSkin.border
+    }
+{% if widget.style == "ruled" %}
+    Column {
+        anchors.fill: parent
+        anchors.topMargin: 30
+        spacing: 27
+        Repeater {
+            model: Math.max(0, Math.floor((root.height - 70) / 28))
+            Rectangle { width: root.width; height: 1; color: Theme.outlineColor }
+        }
+    }
+{% else %}
+    Rectangle {
+        anchors.top: parent.top; anchors.right: parent.right
+        width: 22; height: 22
+        bottomLeftRadius: 12
+        color: Theme.outlineColor
+    }
+{% endif %}
+    WidgetNotes {
+        anchors.fill: parent
+        anchors.margins: 10
+        embedded: true
+        storageKey: "desktop-notes"
+{% include "DesktopProps.j2" %}
+    }
+}

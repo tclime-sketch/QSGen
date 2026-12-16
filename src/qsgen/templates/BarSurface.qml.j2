@@ -1,0 +1,39 @@
+import QtQuick
+import "BarPath.js" as BarPath
+
+// Static between palette, geometry or state changes. Input stays rectangular.
+Canvas {
+    id: surface
+    property color fill: "transparent"
+    property color outline: Theme.barOutlineColor
+    property real stroke: 0
+    property real radius: 0
+    property var profile: [1,1,1,1]
+    readonly property var corners: profile.map(v=>v*radius)
+    property var vertices: Theme.barPaths.plate
+    property bool accent: false
+    onFillChanged: requestPaint()
+    onOutlineChanged: requestPaint()
+    onStrokeChanged: requestPaint()
+    onCornersChanged: requestPaint()
+    onVerticesChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onAccentChanged: requestPaint()
+    onVisibleChanged: if(visible)requestPaint()
+    onPaint: {
+        const c=getContext("2d");
+        c.reset(); c.clearRect(0,0,width,height);
+        BarPath.trace(c,width,height,corners,vertices,Theme.barMetrics.depth);
+        c.fillStyle=fill; c.fill();
+        c.clip();
+        if(stroke>0) {
+            c.strokeStyle=outline; c.lineWidth=2*stroke; c.stroke();
+        }
+        if(accent && Theme.barAccentEdge!=="Off") {
+            const h=Theme.barAccentThickness;
+            c.fillStyle=Theme.colors.accent;
+            c.fillRect(0,Theme.barAccentEdge==="Top" ? 0 : height-h,width,h);
+        }
+    }
+}

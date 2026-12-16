@@ -1,0 +1,80 @@
+import QtQuick
+
+Item {
+    id: root
+    {{ schemas[widget.id].component }} {
+        id: data
+        visible: false
+{% include "DesktopProps.j2" %}
+    }
+    WidgetSymbol {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        width: Math.min(64, parent.width / 3)
+        height: width
+        glyph: {{ widget.id | qml }}
+        ink: Theme.colors.accent
+        opacity: 0.1
+        visible: data.showIcon && {{ (widget.id != "lyrics") | qml }}
+    }
+    Column {
+        width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 12
+        Text {
+            width: parent.width
+            height: Math.min(implicitHeight, Math.max(24, root.height - 50))
+            text: data.text
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            color: data.foreground
+            font.family: data.effectiveFontFamily
+            font.pixelSize: data.fontSize
+            font.weight: data.textStyle === "Default" ? (cardAppearance === "global" ? Font.Bold : data.skin.weight) : data.effectiveFontWeight
+            font.italic: data.italic
+            font.letterSpacing: data.letterSpacing
+            horizontalAlignment: data.alignment === "right" ? Text.AlignRight : data.alignment === "center" ? Text.AlignHCenter : Text.AlignLeft
+            maximumLineCount: 4
+            elide: Text.ElideRight
+        }
+        Text {
+            width: parent.width
+{% if widget.id == "weather" %}
+            text: data.location || "Choose a location in QSGen to enable weather."
+{% elif widget.id == "lyrics" %}
+            text: data.player ? data.player.trackTitle : "Start an MPRIS player to follow lyrics."
+{% elif widget.id == "storage" %}
+            text: "Used space · " + data.mountPoint
+{% else %}
+            text: data.battery && data.battery.isLaptopBattery ? "Battery charge" : "External power"
+{% endif %}
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            color: Theme.colors.muted
+            font.pixelSize: 13
+            font.family: data.effectiveFontFamily
+        }
+{% if widget.id in ("battery", "storage") %}
+        Rectangle {
+            width: parent.width
+            height: 6
+            radius: 3
+            color: Theme.softAccent
+{% if widget.id == "battery" %}
+            visible: data.battery && data.battery.isLaptopBattery
+            readonly property real fraction: data.battery ? data.battery.percentage : 0
+{% else %}
+            visible: /\d+%/.test(data.usage)
+            readonly property real fraction: (parseFloat(data.usage) || 0) / 100
+{% endif %}
+            Rectangle {
+                height: parent.height
+                width: parent.width * Math.max(0, Math.min(1, parent.fraction))
+                Behavior on width { NumberAnimation { duration: Theme.motionDuration; easing.type: Easing.OutCubic } }
+                radius: 3
+                color: Theme.colors.accent
+            }
+        }
+{% endif %}
+    }
+}

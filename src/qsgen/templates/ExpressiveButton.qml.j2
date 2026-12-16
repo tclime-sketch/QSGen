@@ -1,0 +1,38 @@
+import QtQuick
+import QtQuick.Controls
+
+AbstractButton {
+    id: control
+    property color containerColor: Theme.material.primary
+    property color contentColor: Theme.material.onPrimary
+    property bool filled: true
+    implicitWidth: Math.max(40,caption.implicitWidth+24)
+    implicitHeight: 40
+    hoverEnabled: true
+    Accessible.name: text
+    scale: down ? .94 : hovered ? 1.025 : 1
+    Behavior on scale {
+        enabled: Theme.expressiveMotion
+        SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping; mass: 1; epsilon: .002 }
+    }
+    contentItem: Text {
+        id: caption
+        text: control.text; textFormat: Text.PlainText
+        color: control.contentColor; opacity: control.enabled ? 1 : .38
+        font.family: control.font.family; font.pixelSize: control.font.pixelSize
+        font.weight: Font.DemiBold
+        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+    }
+    background: Rectangle {
+        radius: height/2
+        color: control.filled ? control.containerColor : "transparent"
+        opacity: control.enabled ? 1 : .3
+        MaterialStateLayer {
+            anchors.fill: parent; corner: parent.radius; ink: control.contentColor
+            hovered: control.hovered; pressed: control.down; focused: control.activeFocus
+        }
+        border.width: control.activeFocus ? 2 : 0
+        border.color: Theme.material.primary
+        Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+    }
+}

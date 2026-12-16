@@ -1,0 +1,46 @@
+import QtQuick
+
+Item {
+    id: root
+    WidgetMedia { id: media; visible: false
+{% include "DesktopProps.j2" %}
+    }
+    Rectangle {
+        id: artwork
+        width: parent.width
+        height: {{ "Math.max(28, Math.min(64, root.height - 98))" if widget.style == "poster" else "0" }}
+        visible: height > 0
+        radius: media.skin.radius; color: media.skin.soft
+        Image {
+            id: cover
+            anchors.fill: parent; anchors.margins: 4
+            source: media.player ? media.player.trackArtUrl : ""
+            fillMode: Image.PreserveAspectFit; asynchronous: true
+        }
+        WidgetSymbol { anchors.centerIn: parent; width: 24; height: 24; glyph: "media"; ink: Theme.colors.accent; visible: media.showIcon && cover.status !== Image.Ready }
+    }
+    Column {
+        y: artwork.height + (artwork.visible ? 8 : 0)
+        width: parent.width; spacing: 6
+        Text {
+            width: parent.width
+            text: media.player ? media.player.trackTitle : "Nothing playing"
+            textFormat: Text.PlainText; elide: Text.ElideRight
+            color: media.foreground; font: media.textFont
+        }
+        Rectangle {
+            width: parent.width; height: 3; radius: 1; color: Theme.insetColor
+            Rectangle {
+                width: parent.width * (media.player && media.player.length > 0 ? Math.max(0, Math.min(1, media.player.position/media.player.length)) : 0)
+                height: parent.height; color: Theme.colors.accent; radius: 1
+            }
+        }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 12
+            WidgetIconButton { glyph: "previous"; hint: "Previous"; enabled: media.player && media.player.canGoPrevious; onClicked: media.player.previous() }
+            WidgetIconButton { prominent: true; glyph: media.player && media.player.isPlaying ? "pause" : "play"; hint: "Play / pause"; enabled: media.player && media.player.canTogglePlaying; onClicked: media.player.togglePlaying() }
+            WidgetIconButton { glyph: "next"; hint: "Next"; enabled: media.player && media.player.canGoNext; onClicked: media.player.next() }
+        }
+    }
+}

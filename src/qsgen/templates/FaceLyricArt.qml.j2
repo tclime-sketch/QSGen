@@ -1,0 +1,56 @@
+import QtQuick
+
+Item {
+    id: root
+    property var model
+    property bool disc: false
+    property bool spinning: false
+    property alias sampleAccent: cover.sampleAccent
+    signal accentFound(url image, real hue)
+    property string coverUrl: model ? model.albumCover || "" : ""
+    property var material: Theme.material
+    Rectangle {
+        id: surface
+        anchors.centerIn: parent
+        width: root.disc ? Math.min(root.width,root.height) : root.width
+        height: root.disc ? width : root.height
+        radius: root.disc ? width/2 : Math.min(width,height)*.16
+        color: root.material.tertiaryContainer
+        border.width: root.disc ? 4 : 0
+        border.color: root.material.primaryContainer
+    }
+    AlbumCover {
+        id: cover
+        anchors.fill: surface
+        source: root.coverUrl
+        disc: root.disc
+        onAccentFound: (image,hue)=>root.accentFound(image,hue)
+        RotationAnimation on rotation {
+            from: 0; to: 360; duration: 24000; loops: Animation.Infinite
+            running: root.disc && cover.ready && Theme.ambientMotion
+            paused: running && (!root.spinning || !root.visible)
+        }
+    }
+    Repeater {
+        model: root.disc && !cover.ready ? 3 : 0
+        delegate: Rectangle {
+            required property int index
+            anchors.centerIn: surface
+            width: surface.width*(.84-index*.10); height: width
+            radius: width/2; color: "transparent"
+            border.color: root.material.onTertiaryContainer; border.width: 1
+            opacity: .20
+        }
+    }
+    WidgetSymbol {
+        anchors.centerIn: parent
+        width: Math.min(parent.width,parent.height)*.40; height: width
+        glyph: "media"; ink: root.material.onTertiaryContainer
+        visible: !cover.ready
+    }
+    Rectangle {
+        visible: root.disc && !cover.ready
+        anchors.centerIn: parent; width: Math.min(parent.width,parent.height)*.12; height: width
+        radius: width/2; color: root.material.surfaceContainer
+    }
+}

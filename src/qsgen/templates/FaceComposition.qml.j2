@@ -1,0 +1,556 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Window
+import "WidgetMotion.js" as WidgetMotion
+import "Playback.js" as Playback
+
+// A layer compositor: there is deliberately no built-in card, title or grid.
+Item {
+    id: face
+    // Qt's software renderer can mark a whole offscreen grab opaque because of
+    // an opaque child tile/image. A sub-perceptual composition alpha keeps the
+    // surrounding desktop transparent without a GPU effect or extra texture.
+    property real reveal: 1
+    property bool ready: false
+    opacity: 0.999*Math.max(0,Math.min(1,reveal))
+    // Karaoke follows the player independently of the decorative motion clock.
+    readonly property bool inLyrics: role==="media" && Boolean(dataModel?.reading)
+    readonly property bool readingLyrics: role==="lyrics" || inLyrics
+    property real hoverProgress: hover.hovered && !readingLyrics ? 1 : 0
+    readonly property bool windowReady: Window.window && Window.window.visible
+    readonly property bool ambientEnabled: visible && windowReady && Theme.ambientMotion && role!=="visualizer" && !readingLyrics
+    PulseTap {
+        id: music
+        active: face.ambientEnabled && Theme.pulseDesktop
+        band: face.dataModel?.pulseBand || "Auto"
+        voice: ["media","clock","focus","battery"].includes(face.role) ? "Bass" :
+            ["weather","resources","storage","calendar"].includes(face.role) ? "Treble" : "Mids"
+    }
+    readonly property real pulse: interactionHeld ? 0 : music.level
+    property real ambientPhase: 0
+    property real rotationPhase: 0
+    objectName: "widget-composition"
+    function ownsFocus(item) {
+        for(let child=item;child;child=child.parent)if(child===face)return true;
+        return false;
+    }
+    function editingFocus(item) {
+        if(!ownsFocus(item))return false;
+        for(let child=item;child && child!==face;child=child.parent){
+            if(child.cursorPosition!==undefined && child.readOnly===false)return true;
+            if(child.down===true || child.pressed===true)return true;
+        }
+        return false;
+    }
+    // Hover, selection and ordinary keyboard focus are inspection, not editing.
+    // Hold the current pose only while actually pressing/dragging or typing.
+    readonly property bool interactionHeld: contact.active
+        || Boolean(Window.window && Window.window.active && editingFocus(Window.window.activeFocusItem))
+    property real motionBlend: ambientEnabled ? 1 : 0
+    Behavior on motionBlend { enabled: !face.readingLyrics; NumberAnimation { duration: Theme.expressiveMotion ? 240 : 0; easing.type: Easing.InOutCubic } }
+    readonly property var bodyPose: WidgetMotion.pose(ambientPhase,Theme.ambientPattern,Theme.ambientStrength/100*motionBlend)
+    readonly property real shapeMorph: bodyPose.morph
+    readonly property real dialPeriod: radialClock && dataModel ?
+        (dataModel.dialPace==="Half speed" ? 2 : dataModel.dialPace==="Quarter speed" ? 4 : 1) : 1
+    onAmbientEnabledChanged: if(!ambientEnabled){ambientPhase=0;rotationPhase=0;}
+    NumberAnimation {
+        target: face; property: "ambientPhase"; from: 0; to: Math.PI*2
+        duration: Theme.ambientDuration*(Theme.motion==="Calm" ? 1.65 : 1)*face.dialPeriod
+        loops: Animation.Infinite; running: face.ambientEnabled
+        paused: running && face.interactionHeld
+        easing.type: Easing.Linear
+    }
+    NumberAnimation {
+        target: face; property: "rotationPhase"; from: 0; to: Math.PI*2
+        duration: Theme.ambientDuration*4*(Theme.motion==="Calm" ? 1.65 : 1)*face.dialPeriod
+        loops: Animation.Infinite; running: face.ambientEnabled
+        paused: running && face.interactionHeld
+        easing.type: Easing.Linear
+    }
+    Behavior on hoverProgress { enabled: Theme.expressiveMotion && !face.readingLyrics; SpringAnimation { spring: Theme.spatialSpring; damping: Theme.spatialDamping } }
+    readonly property bool radialClock: role==="clock" && Boolean(Theme.clockDials[appearance])
+    scale: (.85+.15*reveal)*bodyPose.scale
+    rotation: bodyPose.rotation
+    transform: Translate {
+        x: face.bodyPose.x*Math.min(1.5,face.unit)
+        y: 16*(1-face.reveal)+face.bodyPose.y*Math.min(1.5,face.unit)
+    }
+    HoverHandler { id: hover }
+    PointHandler { id: contact; target: null; acceptedButtons: Qt.LeftButton | Qt.RightButton }
+    function replayArrival() {
+        if(Theme.expressiveMotion && !readingLyrics){faceArrival.stop();reveal=0;entryDelay.restart();}
+    }
+    function finishArrival() {
+        entryDelay.stop();faceArrival.stop();reveal=1;
+    }
+    onReadingLyricsChanged: if(ready && readingLyrics)finishArrival()
+    onWindowReadyChanged: if(windowReady)replayArrival()
+    Component.onCompleted: {
+        ready=true;
+        replayArrival();
+    }
+    Timer { id: entryDelay; interval: 80; onTriggered: faceArrival.start() }
+    SpringAnimation {
+        id: faceArrival
+        target: face; property: "reveal"; to: 1
+        spring: Theme.spatialSpring; damping: Theme.spatialDamping; epsilon: .001
+    }
+    Connections {
+        target: Theme
+        function onExpressiveMotionChanged() { if(!Theme.expressiveMotion)face.finishArrival(); }
+    }
+    property string role: "clock"
+    property string appearance: "square"
+    property string layoutVariant: "classic"
+    property var dataModel
+    property var values: ({})
+    property real referenceFontSize: 24
+    property string surfaceBackground: ""
+    property string surfaceBorder: ""
+    property int surfaceRadius: -1
+    property int surfaceOpacity: -1
+    property int surfaceBorderWidth: -1
+    readonly property var composition: Theme.widgetFaces[role][appearance]
+    readonly property bool themed: Boolean(dataModel && dataModel.useThemeColors)
+    readonly property var material: themed ? Theme.paletteMaterial : Theme.material
+    readonly property color ink: dataModel && dataModel.textColor || (Theme.expressive ? material.onSurface : themed ? Theme.colors.foreground : composition.ink)
+    readonly property color paper: surfaceBackground || (Theme.expressive ? material.surfaceContainerHigh : themed ? Theme.cardColor : composition.paper)
+    readonly property color accent: Theme.expressive ? material.primary : themed ? Theme.colors.accent : composition.accent
+    readonly property string family: dataModel && dataModel.fontFamily || (Theme.customFont ? Theme.fontFamily : composition.font)
+    readonly property real unit: Math.max(.25,Math.min(width/360,height/240))
+    readonly property real fontScale: dataModel ? dataModel.fontSize/referenceFontSize : 1
+    signal action(string key)
+    signal followLyrics()
+    QtObject { id: calendarSelection; property int day: new Date().getDate() }
+    function dispatch(key) {
+        if(["play","previous","next"].includes(key) && !Theme.allowPlayback())return;
+        if(role==="calendar" && key==="today")calendarSelection.day=new Date().getDate();
+        if(role==="media" && key==="lyrics"){dataModel.toggleLyrics();return;}
+        action(key);
+    }
+    readonly property bool tinted: role==="media" && Boolean(dataModel?.tinted)
+        && !surfaceBackground && !dataModel.textColor && !themed
+    readonly property color progressInk: tinted ? dataModel.tint : material.primary
+    readonly property var layers: {
+        if(radialClock)return [];
+        let nodes=composition.layers.map(n=>n.type==="form" ? Object.assign({},Theme.contours[n.shape],n) : n);
+        // Global Analog already resolves to Marigold. Explicit appearances own
+        // their layout; a stale variant must not cover the chosen readout.
+        if(role==="usercard" && layoutVariant==="greeting")nodes=nodes.filter(n=>n.value!=="$initial");
+        if(inLyrics){
+            const title=nodes.find(n=>n.value==="$track"), artist=nodes.find(n=>n.value==="$artist");
+            if(title && artist)nodes=nodes.filter(n=>n!==artist).map(n=>n!==title ? n :
+                Object.assign({},title,{type:"slot",kind:"playerLyrics",h:artist.y+artist.h-title.y}));
+        }
+        return nodes;
+    }
+    function pigment(value) {
+        if(Theme.expressive) {
+            if(value==="ink")return ink;
+            if(value==="paper")return paper;
+            if(value==="accent")return material.tertiaryContainer;
+            if(material[value]!==undefined)return material[value];
+        }
+        return value==="paper" ? paper : value==="accent" ? accent : value==="ink" || !value ? ink : value;
+    }
+    function inkFor(node) {
+        if(dataModel && dataModel.textColor)return ink;
+        const x=node.x+node.w/2,y=node.y+node.h/2;
+        let material=null,materialRole="";
+        for(const layer of composition.layers) {
+            if(!["form","block","paper","oval","arch","cut","ticket","book","stamp","squircle","capsule","cookie","softbook","clover","diamond","fan","cloud"].includes(layer.type))continue;
+            if(x<layer.x || x>layer.x+layer.w || y<layer.y || y>layer.y+layer.h)continue;
+            if(layer.type==="oval" && Math.pow((x-layer.x-layer.w/2)/(layer.w/2),2)+Math.pow((y-layer.y-layer.h/2)/(layer.h/2),2)>1)continue;
+            materialRole=layer.materialRole || "";
+            material=pigment(Theme.expressive && materialRole ? materialRole : layer.color || "paper");
+        }
+        if(Theme.expressive) {
+            if(dataModel && dataModel.textColor)return ink;
+            const onRole={primary:"onPrimary",primaryContainer:"onPrimaryContainer",secondaryContainer:"onSecondaryContainer",tertiaryContainer:"onTertiaryContainer",inverseSurface:"inverseOnSurface"};
+            if(surfaceBackground && materialRole)return Qt.color(surfaceBackground).hslLightness>.5 ? "#171717" : "#ffffff";
+            if(node.inkRole && face.material[node.inkRole]!==undefined)return face.material[node.inkRole];
+            if(materialRole)return face.material[onRole[materialRole] || "onSurface"];
+            return face.material.onSurface;
+        }
+        if(material && material.a>0) {
+            if(String(material)===String(ink))return paper.a>0 ? paper : Theme.colors.background;
+            if(String(material)===String(accent))return accent.hslLightness>.5 ? "#171717" : "#ffffff";
+            return ink;
+        }
+        return ink.hslLightness<.4 ? Theme.colors.foreground : ink;
+    }
+    function words(value) {
+        if (typeof value!=="string") return String(value===undefined ? "" : value);
+        if(value==="$selectedDate" && dataModel){
+            const day=Math.min(calendarSelection.day,new Date(dataModel.year,dataModel.month+1,0).getDate());
+            return Qt.formatDate(new Date(dataModel.year,dataModel.month,day),"dddd, d MMM");
+        }
+        if(value==="$timestamp")return Qt.formatDateTime(new Date(values.timestamp),"yyyy-MM-dd / HH:mm");
+        if(value==="$cpu")return String(values.cpuLabel || "—");
+        if (value.startsWith("$") && values[value.slice(1)]!==undefined) return String(values[value.slice(1)]);
+        return value;
+    }
+    function allowed(key) {
+        if (!dataModel)return false;
+        if (key==="save")return Boolean(dataModel.canSave);
+        if (key==="undoTask")return role==="todos" && dataModel.previousTasks!==null;
+        if (key==="clearFinished")return role==="todos" && dataModel.remaining<dataModel.tasks.length;
+        if (key==="lyrics")return role==="media" && dataModel.canRead;
+        if (key==="shorter" || key==="longer")return role==="focus" && !dataModel.active
+            && (key==="shorter" ? dataModel.durationMinutes>1 : dataModel.durationMinutes<180);
+        if (key==="refresh")return role==="weather" && Boolean(dataModel.location.trim());
+        if (["play","previous","next"].includes(key))
+            return Playback.supports(dataModel.player,key);
+        if (key==="follow")return role==="lyrics" && Boolean(dataModel.lines.length || dataModel.plainLyrics);
+        return true;
+    }
+    Loader {
+        id: dialLoader
+        // Qt rounds the parent's center anchor on odd sizes. Avoid compounding
+        // that half-pixel offset through the loader, dial and hand layers.
+        x: (face.width-width)/2; y: (face.height-height)/2
+        width: Math.min(face.width,face.height); height: width
+        active: face.radialClock
+        sourceComponent: ClockDial { face: dialLoader.faceRoot }
+        readonly property var faceRoot: face
+    }
+    Repeater {
+        model: face.layers
+        delegate: Loader {
+            id: layer
+            required property var modelData
+            property var node: modelData
+            x: node.x*face.width; y: node.y*face.height
+            width: node.w*face.width; height: node.h*face.height
+            rotation: node.rotate || 0
+            // Stagger the real surfaces, not the editor or button hit targets.
+            readonly property real arrival: node.delay ? Math.max(0,face.reveal*(1+node.delay*.21)-node.delay*.21) : 1
+            scale: .80+.20*arrival
+            opacity: Math.min(1,arrival)
+            visible: !((node.type==="glyph" || node.iconPart) && face.dataModel && !face.dataModel.showIcon)
+                && (face.role!=="lyrics" || !face.dataModel || (node.type==="button" || node.kind==="seek"
+                    ? face.dataModel.showControls : !["$track","$artist"].includes(node.credit || node.value) || face.dataModel.showMetadata))
+            sourceComponent: node.type==="text" ? typography : node.type==="button" ? actionButton
+                : node.type==="slot" ? contentSlot : drawing
+            onLoaded: item.node=Qt.binding(()=>layer.node)
+        }
+    }
+    Component {
+        id: typography
+        Item {
+        property var node: ({})
+        Text {
+            id: headline
+            property var node: parent.node
+            visible: !node.rolling || face.layoutVariant==="split" || !/^\d{1,2}:\d\d(:\d\d)?$/.test(text)
+            anchors.centerIn: parent
+            width: node.vertical ? parent.height : parent.width
+            height: node.vertical ? parent.width : parent.height
+            rotation: node.vertical ? -90 : 0
+            property real emphasis: 1
+            property bool textReady: false
+            Component.onCompleted: textReady=true
+            onTextChanged: {
+                if(textReady && Theme.expressiveMotion && (node.size || 0)>=28){
+                    valueChange.stop();emphasis=.94;valueChange.start();
+                }
+            }
+            scale: emphasis
+            NumberAnimation {
+                id: valueChange; target: headline; property: "emphasis"; to: 1
+                duration: Theme.expressiveDuration
+                easing.type: Easing.OutBack; easing.overshoot: .7+Theme.materialMotion/100
+            }
+            Connections { target: Theme; function onExpressiveMotionChanged(){if(!Theme.expressiveMotion){valueChange.stop();headline.emphasis=1;}} }
+            text: face.role==="clock" && face.layoutVariant==="split" && node.value==="$time"
+                ? face.words(node.value).replace(":","\n") : face.words(node.value || "")
+            textFormat: Text.PlainText
+            wrapMode: face.role==="weather" && node.value==="$temperature" ? Text.NoWrap : Text.Wrap
+            color: Theme.expressive || !node.color || node.color==="ink" ? face.inkFor(node) : face.pigment(node.color)
+            Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+            font.family: face.dataModel && face.dataModel.fontFamily || (Theme.customFont ? Theme.fontFamily : node.font || face.family)
+            readonly property real requestedSize: (node.size || 14)*face.unit*face.fontScale
+            font.pixelSize: requestedSize
+            font.weight: face.dataModel && face.dataModel.textStyle!=="Default" ? face.dataModel.effectiveFontWeight : node.weight || 500
+            font.italic: face.dataModel && face.dataModel.italic || false
+            font.letterSpacing: face.dataModel && face.dataModel.letterSpacing || (node.tracking || 0)*requestedSize
+            fontSizeMode: Text.Fit; minimumPixelSize: 6
+            horizontalAlignment: node.align==="center" ? Text.AlignHCenter : node.align==="right" ? Text.AlignRight : Text.AlignLeft
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        Loader {
+            anchors.fill: parent
+            active: !headline.visible && Boolean(headline.node.rolling)
+            sourceComponent: RollingTime {
+                value: headline.text
+                typeface: headline.font
+                ink: headline.color
+                accent: face.dataModel?.textColor || face.surfaceBackground ? headline.color : face.accent
+            }
+        }
+        }
+    }
+    Component {
+        id: drawing
+        FaceDrawing {
+            property var node: ({})
+            definition: node
+            liveSymbol: node.conditions || node.charging ? face.dataModel?.symbol || "" : ""
+            designUnit: face.unit
+            values: face.values
+            paper: face.paper; ink: face.ink; accent: face.accent
+            surfaceBorder: face.surfaceBorder
+            surfaceRadius: face.surfaceRadius
+            surfaceBorderWidth: face.surfaceBorderWidth
+            expressive: Theme.expressive
+            material: face.material
+            readonly property bool movingSurface: ["form","squircle","capsule"].includes(node.type)
+            pulse: movingSurface || node.kind==="wave" ? face.pulse : 0
+            pulseOffset: Math.round((node.delay || 0)*6)
+            morph: movingSurface ? shapePose.morph+(Theme.expressiveMotion ? (1-shapePose.morph)*.35*face.hoverProgress : 0) : 0
+            shapeMotion: movingSurface ? face.shapeMorph : 0
+            motionPhase: movingSurface || node.breathing ? face.ambientPhase : 0
+            rotationPhase: node.type==="form" ? face.rotationPhase : 0
+            motionStrength: Theme.ambientStrength/100*face.motionBlend
+            symbolInk: face.inkFor(node)
+            backgroundOverride: face.surfaceBackground.length>0
+            opacity: movingSurface && face.surfaceOpacity>=0 ? face.surfaceOpacity/100 : 1
+        }
+    }
+    Component {
+        id: actionButton
+        AbstractButton {
+            id: button
+            property var node: ({})
+            objectName: "face-action-"+(node.action || "")
+            readonly property bool transport: ["play","previous","next"].includes(node.action)
+            Accessible.name: ({play:"Play or pause",previous:"Previous track",next:"Next track",follow:"Follow lyrics",retry:"Retry lyrics",
+                toggle:"Start or pause",reset:"Reset timer",shorter:"Subtract five minutes",longer:"Add five minutes",skip:"Skip session",
+                nextMonth:"Next month",previousMonth:"Previous month"})[node.action] || node.label || node.action || "Control"
+            ToolTip.visible: hovered && face.role==="focus"
+            ToolTip.delay: 450
+            ToolTip.text: Accessible.name
+            enabled: face.allowed(node.action || "")
+            padding: 3
+            hoverEnabled: true
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            onClicked: face.dispatch(node.action)
+            contentItem: Text {
+                text: button.transport ? "" : button.node.action==="toggle" ? face.dataModel && face.dataModel.active ? "Pause" : "Start"
+                    : button.node.label || "↻"
+                color: button.node.treatment==="text" ? face.inkFor(button.node)
+                    : button.node.treatment==="tonal" ? face.material.onSecondaryContainer
+                    : face.tinted && button.node.action==="play" ? (face.material.dark ? "#101214" : "white") : face.material.onPrimary
+                opacity: button.enabled ? 1 : .35
+                font.family: face.family; font.pixelSize: Math.min(20,button.height*.5); font.weight: 640
+                fontSizeMode: Text.Fit; minimumPixelSize: 9
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                WidgetSymbol {
+                    anchors.centerIn: parent
+                    visible: button.transport
+                    width: Math.min(28,button.height*.56,button.width*.60); height: width
+                    glyph: !visible ? "" : button.node.action==="play" && face.dataModel?.player?.isPlaying ? "pause" : button.node.action
+                    ink: parent.color
+                }
+            }
+            background: Rectangle {
+                readonly property var profile: button.node.corners || [1,1,1,1]
+                readonly property real edge: Math.min(width,height)/2
+                function corner(index){return edge*Math.min(1,profile[index]);}
+                topLeftRadius: corner(0); topRightRadius: corner(1)
+                bottomRightRadius: corner(2); bottomLeftRadius: corner(3)
+                color: button.node.treatment==="text" ? "transparent" : Theme.mix(button.node.treatment==="tonal" ? face.material.secondaryContainer
+                    : button.node.action==="play" ? face.progressInk : face.material.primary,
+                    button.node.treatment==="tonal" ? face.material.onSecondaryContainer : face.material.onPrimary,button.down ? .16 : button.hovered ? .08 : 0)
+                radius: edge
+                Behavior on color { ColorAnimation { duration: Theme.expressiveDuration } }
+                MaterialStateLayer {
+                    anchors.fill: parent
+                    motionEnabled: Theme.expressiveMotion && !face.readingLyrics
+                    flow: button.node.breathing && face.ambientEnabled ? WidgetMotion.barPose(face.ambientPhase,Theme.ambientStrength/100,Theme.ambientPattern) : null
+                    pulse: button.node.breathing ? face.pulse : 0
+                    hovered: button.hovered; pressed: button.down; focused: button.activeFocus
+                    corner: parent.radius; ink: button.contentItem.color
+                    corners: [parent.topLeftRadius,parent.topRightRadius,parent.bottomRightRadius,parent.bottomLeftRadius]
+                }
+            }
+        }
+    }
+    Component {
+        id: contentSlot
+        Item {
+            id: cell
+            property var node: ({})
+            readonly property color cellInk: face.inkFor(node)
+            Loader {
+                anchors.fill: parent
+                sourceComponent: cell.node.kind==="portrait" ? portrait : cell.node.kind==="playerLyrics" ? playerLyrics
+                    : cell.node.kind==="notes" ? notes : cell.node.kind==="tasks" ? tasks
+                    : cell.node.kind==="calendar" ? calendar : cell.node.kind==="lyrics" ? lyrics
+                    : cell.node.kind==="lyricArt" ? lyricArt : cell.node.kind==="mediaArt" ? mediaArt : cell.node.kind==="media" ? media
+                    : cell.node.wavy ? waveSeek : seek
+            }
+            Component { id: portrait; Item {
+                AlbumCover {
+                    id: avatar
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width,parent.height); height: width
+                    source: face.dataModel?.portraitUrl || ""; disc: true
+                }
+                Text {
+                    visible: !avatar.ready; anchors.fill: parent
+                    text: face.values.initial || "?"
+                    font.family: face.family; font.pixelSize: Math.min(width,height)*.72; font.weight: 750
+                    color: cell.cellInk; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                }
+            } }
+            Component { id: playerLyrics; FaceLyrics {
+                model: face.dataModel?.lyrics || null
+                mode: "current"; options: ({size: 22, align: cell.node.align || "left"})
+                designUnit: face.unit; ink: cell.cellInk; accent: face.accent
+                family: face.family; material: face.material
+            } }
+            Component { id: notes; FaceNotes { model: face.dataModel; options: cell.node; material: face.material; mode: cell.node.mode || ""; variant: face.layoutVariant; ink: cell.cellInk; accent: face.accent; family: face.family } }
+            Component { id: tasks; FaceTasks { model: face.dataModel; options: cell.node; material: face.material; mode: cell.node.mode || ""; variant: face.layoutVariant; ink: cell.cellInk; paper: face.paper; accent: face.accent; family: face.family } }
+            Component { id: calendar; FaceCalendar { model: face.dataModel; options: cell.node; selection: calendarSelection; material: face.material; mode: cell.node.mode || ""; variant: face.layoutVariant; ink: cell.cellInk; accent: face.accent; family: face.family } }
+            Component { id: lyrics; FaceLyrics {
+                id: lyricView
+                model: face.dataModel; mode: cell.node.mode || "stage"; variant: face.layoutVariant
+                options: cell.node; designUnit: face.unit
+                ink: cell.cellInk; accent: face.accent; family: face.family; material: face.material
+                Connections { target: face; function onFollowLyrics(){lyricView.resumeFollow();} }
+            } }
+            Component { id: lyricArt; FaceLyricArt {
+                model: face.dataModel; disc: Boolean(cell.node.disc); material: face.material
+            } }
+            Component { id: mediaArt; FaceLyricArt {
+                coverUrl: face.dataModel?.albumCover || ""
+                sampleAccent: Boolean(face.dataModel?.coverAccent)
+                onAccentFound: (image,hue)=>face.dataModel.symbolAccent(image,hue)
+                spinning: face.ambientEnabled && Boolean(face.dataModel?.player?.isPlaying)
+                disc: Boolean(cell.node.disc); material: face.material
+                MouseArea {
+                    anchors.fill: parent
+                    objectName: "media-toggle-lyrics"
+                    enabled: Boolean(face.dataModel?.canRead)
+                    hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: face.dispatch("lyrics")
+                    ToolTip.visible: containsMouse
+                    ToolTip.delay: 500; ToolTip.text: face.inLyrics ? "Show track" : "Show lyrics"
+                }
+            } }
+            Component { id: waveSeek; WaveSeek {
+                backend: face.dataModel
+                ink: face.progressInk
+                animate: face.ambientEnabled
+            } }
+            Component { id: media; FaceMedia { model: face.dataModel; material: face.material; mode: face.layoutVariant==="compact" ? "strip" : face.layoutVariant==="poster" ? "sleeve" : cell.node.mode || ""; ink: cell.cellInk; paper: face.paper; accent: face.accent; family: face.family } }
+            Component {
+                id: seek
+                WidgetSlider {
+                    material: face.material
+                    activeColor: face.progressInk
+                    from: 0; to: face.dataModel && face.dataModel.player && face.dataModel.player.length>0 ? face.dataModel.player.length : 1
+                    value: Math.min(to,Math.max(0,face.dataModel?.positionSeconds || 0))
+                    enabled: Boolean(Theme.playbackEnabled && face.dataModel && Playback.supports(face.dataModel.player,"seek"))
+                    Accessible.name: "Playback position"
+                    onMoved: if(enabled && face.dataModel.player)face.dataModel.player.position=value
+                }
+            }
+        }
+    }
+    readonly property var contextMenu: ({lyrics:lyricMenu,media:mediaMenu,calendar:calendarMenu,
+        todos:taskMenu,focus:focusMenu,weather:weatherMenu})[role] || null
+    MouseArea {
+        anchors.fill: parent; visible: Boolean(face.contextMenu)
+        acceptedButtons: Qt.RightButton
+        onClicked: mouse=>{
+            face.forceActiveFocus();
+            face.contextMenu.popup(mouse.x,mouse.y);
+        }
+    }
+    WheelHandler {
+        enabled: face.role==="calendar" || face.role==="focus"
+        target: null
+        onWheel: event => {
+            if(!event.angleDelta.y)return;
+            const up=event.angleDelta.y>0;
+            face.dispatch(face.role==="calendar" ? up ? "previousMonth" : "nextMonth" : up ? "longer" : "shorter");
+        }
+    }
+    activeFocusOnTab: Boolean(contextMenu)
+    Keys.onPressed: event=>{
+        if(event.key===Qt.Key_Menu && face.contextMenu){
+            face.contextMenu.open();
+            event.accepted=true;
+        }else if(event.key===Qt.Key_S && (event.modifiers & Qt.ControlModifier) && ["notes","todos"].includes(face.role)){
+            face.dispatch("save");
+            event.accepted=true;
+        }
+    }
+    component LyricMenuItem: MenuItem {
+        property string actionKey
+        objectName: "lyric-menu-"+actionKey
+        Accessible.name: text
+        enabled: face.allowed(actionKey)
+        implicitHeight: 44
+        onTriggered: face.dispatch(actionKey)
+        contentItem: Text {
+            text: parent.text; color: face.material.onSurface; opacity: parent.enabled ? 1 : .4
+            font.family: face.family; font.pixelSize: 13; verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle { radius: 12; color: parent.highlighted ? face.material.secondaryContainer : "transparent" }
+    }
+    Menu {
+        id: lyricMenu
+        width: 200; padding: 8
+        background: Rectangle { radius: 20; color: face.material.surfaceContainerHigh }
+        LyricMenuItem { text: "Play or pause"; actionKey: "play" }
+        LyricMenuItem { text: "Follow lyrics"; actionKey: "follow" }
+        LyricMenuItem { text: "Retry lyrics"; actionKey: "retry" }
+        LyricMenuItem { text: "Previous track"; actionKey: "previous" }
+        LyricMenuItem { text: "Next track"; actionKey: "next" }
+    }
+    Menu {
+        id: mediaMenu
+        width: 200; padding: 8
+        background: Rectangle { radius: 20; color: face.material.surfaceContainerHigh }
+        LyricMenuItem { text: "Previous track"; actionKey: "previous" }
+        LyricMenuItem { text: "Play or pause"; actionKey: "play" }
+        LyricMenuItem { text: "Next track"; actionKey: "next" }
+        LyricMenuItem { text: face.inLyrics ? "Show track" : "Show lyrics"; actionKey: "lyrics" }
+    }
+    Menu {
+        id: taskMenu
+        width: 200; padding: 8
+        background: Rectangle { radius: 20; color: face.material.surfaceContainerHigh }
+        LyricMenuItem { text: "Undo last task edit"; actionKey: "undoTask" }
+        LyricMenuItem { text: "Clear completed"; actionKey: "clearFinished" }
+        LyricMenuItem { text: "Save"; actionKey: "save" }
+    }
+    Menu {
+        id: focusMenu
+        width: 190; padding: 6
+        background: Rectangle { radius: 20; color: face.material.surfaceContainerHigh }
+        LyricMenuItem { text: "Skip session"; actionKey: "skip" }
+        LyricMenuItem { text: "Add five minutes"; actionKey: "longer" }
+        LyricMenuItem { text: "Subtract five minutes"; actionKey: "shorter" }
+    }
+    Menu {
+        id: weatherMenu
+        width: 190; padding: 6
+        background: Rectangle { radius: 20; color: face.material.surfaceContainerHigh }
+        LyricMenuItem { text: "Refresh weather"; actionKey: "refresh" }
+        LyricMenuItem { text: "Switch °C / °F"; actionKey: "units" }
+    }
+    Menu {
+        id: calendarMenu
+        width: 200; padding: 8
+        background: Rectangle { radius: 20; color: face.material.surfaceContainerHigh }
+        LyricMenuItem { text: "Previous month"; actionKey: "previousMonth" }
+        LyricMenuItem { text: "Today"; actionKey: "today" }
+        LyricMenuItem { text: "Next month"; actionKey: "nextMonth" }
+    }
+}
