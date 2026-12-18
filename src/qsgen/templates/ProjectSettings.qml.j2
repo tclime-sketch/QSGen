@@ -8,7 +8,7 @@
     readonly property bool flat: false
     readonly property bool noBlur: true
     readonly property bool stars: draft.stars
-    property int page: 0
+    property int page: initial.shellMode === "Caelestia" ? 13 : 0
     readonly property var pages: [{name:"QSGen Settings"}
 {% for name in rows %}
         , {name:{{ name|qml }}}
@@ -23,6 +23,7 @@
         {group:"project", name:"QSGen", icon:"⚙", sym:"settings", pages:[11,7]},
         {group:"motion", name:"Motion", icon:"◎", sym:"animation", pages:[5]},
         {group:"audio", name:"Pulse Studio", icon:"♫", sym:"graphic_eq", pages:[6]}
+        , {group:"caelestia", name:"Caelestia", icon:"◈", sym:"desktop_windows", pages:[13]}
     ]
     readonly property var initial: JSON.parse({{ initial|qml|qml }})
     readonly property var defaults: ({{ defaults|qml }})
@@ -30,6 +31,10 @@
     readonly property var presets: JSON.parse({{ presets|qml|qml }})
     property var draft: initial
     property var changes: ({})
+    readonly property bool usingCaelestia: draft.shellMode === "Caelestia"
+    readonly property var barKeys: {{ bar_keys|qml }}
+    function isBarKey(key) { return key.startsWith("bar.") || key === "barOrder" || barKeys.includes(key) }
+    function barLocked(idx) { return usingCaelestia && [3,4,9].includes(idx) }
     property var geometry: ({})
     property var errors: ({})
     property string failure: ""
@@ -80,7 +85,10 @@
     function update(values) {
         if (saving) return
         const patch = Object.assign({},changes)
+        if (values.shellMode === "Caelestia")
+            for (const key of Object.keys(patch)) if (isBarKey(key)) delete patch[key]
         for (const key of Object.keys(values)) {
+            if (usingCaelestia && isBarKey(key)) continue
             if (JSON.stringify(values[key]) === JSON.stringify(initial[key])
                 && !(geometry[key] !== undefined && geometry[key] !== values[key])) delete patch[key]
             else patch[key] = values[key]
@@ -98,6 +106,9 @@
     function edit(key, value) {
         const values = {}
         values[key] = value
+        if (key === "shellMode" && value === "Caelestia") {
+            values.compositor = "Hyprland"
+        }
         if (key === "theme" && presets.themes[value]) Object.assign(values,presets.themes[value])
         if (key === "materialSeed") values.materialUsePalette = false
         const themed = ["barStyle","height","radius","margin","opacity","borderWidth","font","padding","spacing","widgetPadding"]
@@ -149,7 +160,10 @@
         else return ""
         return parts.join("+")
     }
-    function submit() { send(true) }
+    // Upstream native SettingsFile saves after a 500ms debounce. Keep waits
+    // for that save and the file watcher instead of dropping the final edit.
+    function submit() { if (usingCaelestia) settle.restart(); else send(true) }
+    Timer { id: settle; interval: 850; onTriggered: win.send(true) }
     function send(keep) {
         if (saving || Object.keys(errors).length) return
         queue.stop()
@@ -176,7 +190,14 @@
             const reply = JSON.parse(text())
             if (reply.seq !== win.revision) return
             timeout.stop()
-            win.failure = reply.error || ""
+            win.failure = reply.error || reply.previewError || ""
+            if (typeof reply.preview === "boolean" && reply.preview !== win.draft.preview) {
+                const next = Object.assign({},win.changes)
+                if (reply.preview === win.initial.preview) delete next.preview
+                else next.preview = reply.preview
+                win.changes = next
+                win.draft = Object.assign({},win.initial,next)
+            }
             if (!win.failure) win.geometry = reply.geometry || {}
             if (reply.kept) Qt.quit()
             else win.saving = false
@@ -205,7 +226,9 @@
                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                 readonly property string problem: Object.values(win.errors)[0] || win.failure
                 color: problem ? M3.error : M3.inkDim
-                text: problem || (Object.keys(win.changes).length ? "Previewing changes · " : "") + "QSGen only · Apply stays in the editor"
+                text: problem || (Object.keys(win.changes).length ? "Previewing changes · " : "")
+                      + (win.usingCaelestia ? "Project draft · Device actions are live · Apply stays in the editor"
+                                            : "QSGen only · Apply stays in the editor")
             }
             Btn { id: discard; text: "Discard"; variant: "text"; onClicked: win.closeNow() }
             Btn {
@@ -227,9 +250,18 @@
                         font.pixelSize: 14; color: M3.inkPrimaryC }
                     Row {
                         spacing: 8; topPadding: 16
-                        Btn { text: "Bar"; sym: "view_day"; icon: "☰"; primary: true; onClicked: win.page = 3 }
+                        Btn { text: "Bar"; sym: "view_day"; icon: "☰"; primary: true; enabled: !win.usingCaelestia; onClicked: win.page = 3 }
                         Btn { text: "Desktop"; sym: "desktop_windows"; icon: "▦"; onClicked: win.page = 2 }
                         Btn { text: "Shortcuts"; sym: "keyboard"; icon: "⌨"; visible: parent.parent.width > 460; onClicked: win.page = 12 }
+                    }
+                    Btn {
+                        objectName: "use-caelestia"
+                        text: win.usingCaelestia ? "Use QSGen" : "Use Caelestia"
+                        sym: "desktop_windows"; icon: "◈"; primary: true
+                        onClicked: {
+                            win.edit("shellMode",win.usingCaelestia ? "QSGen" : "Caelestia")
+                            win.page=13
+                        }
                     }
                 }
             }
@@ -256,8 +288,52 @@
 {% for title,items in rows.items() %}
             PageSlot {
                 nav: win; idx: {{ loop.index }}; cur: win.page
-                page: Component {
-{% if title in ("Bar widgets", "Desktop widgets") %}
+                 page: Component {
+{% if title in ("Bar design", "Bar layout", "Bar widgets") %}
+                    Item {
+                        anchors.fill: parent
+                        T {
+                            anchors.centerIn: parent; width: parent.width-48; wrapMode: Text.WordWrap
+                            visible: win.usingCaelestia
+                            text: "Caelestia owns the bar. Both QSGen and Nexus taskbar editors are locked. Your QSGen layout is preserved."
+                        }
+                        Loader {
+                            anchors.fill: parent; active: !win.usingCaelestia
+                            sourceComponent: legacyBarPage
+                        }
+                        Component {
+                            id: legacyBarPage
+{% endif %}
+{% if title == "Caelestia" %}
+                    Item {
+                        anchors.fill: parent
+                        Column {
+                            id: shellHeading
+                            width: parent.width; spacing: 8
+                            SectionTitle { text: "Shell"; sub: "Switch the project shell. Live preview is isolated; Keep saves the draft. Apply stays in the editor." }
+                            Repeater {
+                                model: {{ items|qml }}
+                                delegate: SettingField { required property var modelData; ctl: win; spec: modelData }
+                            }
+                        }
+{% if caelestia_ready %}
+                        Loader {
+                            anchors.top: shellHeading.bottom; anchors.topMargin: 12
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                            active: win.usingCaelestia
+                            onActiveChanged: if (active) setSource("CaelestiaSettings.qml",{ctl:win})
+                            Component.onCompleted: if (active) setSource("CaelestiaSettings.qml",{ctl:win})
+                        }
+{% endif %}
+                        T {
+                            anchors.top: shellHeading.bottom; anchors.topMargin: 24
+                            width: parent.width; wrapMode: Text.WordWrap
+                            visible: !win.usingCaelestia || {{ "false" if caelestia_ready else "true" }}
+                            text: win.usingCaelestia ? "The private Caelestia runtime is unavailable. See docs/CAELESTIA.md for setup."
+                                                   : "QSGen is active. Its bar layout is preserved when you switch to Caelestia."
+                        }
+                    }
+{% elif title in ("Bar widgets", "Desktop widgets") %}
                     WidgetSettings { anchors.fill: parent; ctl: win; surface: "{{ title.split()[0].lower() }}" }
 {% else %}
                     PageScroll {
@@ -301,6 +377,10 @@
                                 required property var modelData
                                 ctl: win; spec: modelData
                             }
+                        }
+                    }
+{% endif %}
+{% if title in ("Bar design", "Bar layout", "Bar widgets") %}
                         }
                     }
 {% endif %}

@@ -1,0 +1,2956 @@
+{
+  "upstream": "https://github.com/caelestia-dots/shell",
+  "tag": "v2.5.0",
+  "tag_object": "96470e43def69ceb5be106a1e53fa62beeed3fb9",
+  "commit": "d999d4878ee4cec134168e60d913714566a8cfa6",
+  "archive_sha256": "1f2d8e9aef09e013a9c40d3058e9fab52d49ee9e1a75bc8b5825820b16792fe4",
+  "license": "GPL-3.0",
+  "files": {
+    ".gitignore": {
+      "sha256": "c8a2e391da7b07d30a7ec0e114de4d90f37c1384909c7fb8fcd4c8ad88e5eb17",
+      "git_blob": "c30a6d92624584dca855a54e945c9fca7d8c7619",
+      "bytes": 47,
+      "mode": "100644"
+    },
+    "flake.nix": {
+      "sha256": "494acbb402d650d3edfcb39c82f8ebb56e9725853d77e1b6ae2168573e86611b",
+      "git_blob": "ac693aa98329537c33905a96f7352e7d25427925",
+      "bytes": 2175,
+      "mode": "100644"
+    },
+    "shell.qml": {
+      "sha256": "0b7082904dc2cfcae45ef093bc1a2981412320f98de128104e13cdb72db0055c",
+      "git_blob": "bc661e8dbc5dfd9013b0436c30c3324aa443798c",
+      "bytes": 847,
+      "mode": "100644"
+    },
+    ".clang-tidy": {
+      "sha256": "f8cc40cb27d503e50abc07dba3dcf16d2fdc447a863937d4cb5e3b7afc47e300",
+      "git_blob": "5ddc10675f5646714bfe6e3c69fc34916abf7464",
+      "bytes": 3098,
+      "mode": "100644"
+    },
+    ".clang-format": {
+      "sha256": "b28926fed932ceaa10970592f75508745804aadb8b6e25e2b9f1ee5c7940268f",
+      "git_blob": "2be7eaad4a2656a0e262839eb4e383eb26622b34",
+      "bytes": 1001,
+      "mode": "100644"
+    },
+    "LICENSE": {
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "git_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "bytes": 35149,
+      "mode": "100644"
+    },
+    ".envrc": {
+      "sha256": "37126253bf08931ef063f90e1a19765849a1987ba9f44104aa2610c1bc8b2c2f",
+      "git_blob": "e011c9296afb792e439c9c2d21e4d3bab02dc525",
+      "bytes": 931,
+      "mode": "100644"
+    },
+    "CMakeLists.txt": {
+      "sha256": "7de39458b1427de463608287d65b039262c2ab53f1dd9d89976471766ef81244",
+      "git_blob": "142da553689c3ff38393088483194fecaed94eb1",
+      "bytes": 2735,
+      "mode": "100644"
+    },
+    "flake.lock": {
+      "sha256": "77b20444e8229aa7d6f2cc00df4b8610f8258392d12b9c8c24ad6987b76697ef",
+      "git_blob": "da3fbf2dad3f45038fc42a916e04e6866eb45f45",
+      "bytes": 2320,
+      "mode": "100644"
+    },
+    "README.md": {
+      "sha256": "2a36a71c618bbd99eade08d9c5609f397f5082f5cdf5ebd8b4b2ffdb683f4bed",
+      "git_blob": "4b04a68e4ee5a47cbe7587390d798fff07c2e1fc",
+      "bytes": 33264,
+      "mode": "100644"
+    },
+    ".github/CONTRIBUTING.md": {
+      "sha256": "b925376baca2ad12406eedf886aeba31a73b4240c3948a18da6ffa823bbe93d0",
+      "git_blob": "d0239c06688a3e61f6847e36bd626885e322c9fd",
+      "bytes": 1153,
+      "mode": "100644"
+    },
+    "assets/wrap_term_launch.sh": {
+      "sha256": "5d49fcd54d4fcb7834c869a4a382ef32020926e0c25a641770814fe04551cd2f",
+      "git_blob": "caf60c74f584d7531174122b03b2a1b5a8d6f245",
+      "bytes": 85,
+      "mode": "100755"
+    },
+    "assets/bongocat.gif": {
+      "sha256": "1fba455dbbf57507f8021fa49ce7ebb1d4a6973f0f1b5a760ad60e473befddf4",
+      "git_blob": "f960fecd7d91c028506ddf7a7ace5bcb84c473bd",
+      "bytes": 7350,
+      "mode": "100644"
+    },
+    "assets/logo.svg": {
+      "sha256": "a699a549e370a68ce2eeb390c209b1dac13cd7df62bcfb44d2b95202754c286e",
+      "git_blob": "6879c92b96fa115b226fbddcaac58c72d9edb07e",
+      "bytes": 4379,
+      "mode": "100644"
+    },
+    "assets/wallpaper.webp": {
+      "sha256": "1b87f61b667d6a5fe4bc80b3ce761ba51a3ec0451e6705561a3632a5e9e7220c",
+      "git_blob": "ef273bbe9c62db363b58bece9643dbe24bd60806",
+      "bytes": 5571692,
+      "mode": "100644"
+    },
+    "assets/kurukuru.gif": {
+      "sha256": "750d6115bb86008ffbeb09dccd2a8b1e20a466da26295fc724a2170be70f8be8",
+      "git_blob": "38d203d9adb89fe337df810aa9483d70229fa57d",
+      "bytes": 99006,
+      "mode": "100644"
+    },
+    "assets/dino.png": {
+      "sha256": "39015398cf0f6094b851d30163b7ca4e11d1b556bc66a10fb2bcab2a0e4be137",
+      "git_blob": "b5bc7bb3bb76e96fec17939f8256f898ff330786",
+      "bytes": 9441,
+      "mode": "100644"
+    },
+    "scripts/trs-check.py": {
+      "sha256": "ee5e98aa77195d1c8bd6b853bbb9d7e1f58f733fb54ede88179caa065f6ccfc5",
+      "git_blob": "e994e9d7628e663bb766f781060dd667c7b5aec0",
+      "bytes": 21914,
+      "mode": "100755"
+    },
+    "scripts/qml-lint-conventions.py": {
+      "sha256": "161f12b61d05fc33d7a5222f176ed25daf493927396338444ef818424fb0be37",
+      "git_blob": "4661ec282064993cc5d99a4d96a87d6fa4eb12c7",
+      "bytes": 27805,
+      "mode": "100755"
+    },
+    "scripts/trs.fish": {
+      "sha256": "30a716aca00b07a549beb69192b14df93973fb9e0c415d0ff7a40d22f0b2aa71",
+      "git_blob": "ad1987c427ef02575f364634874ab0ab39a0e4d7",
+      "bytes": 2192,
+      "mode": "100755"
+    },
+    "utils/Images.qml": {
+      "sha256": "02b6f2e8bed87d801cbe1ebc53a3cfb2d8a5d914132fbe183955a55304ee2861",
+      "git_blob": "ac76f5118d2957b0b2fc622f5f90450e99c9336a",
+      "bytes": 384,
+      "mode": "100644"
+    },
+    "utils/Strings.qml": {
+      "sha256": "e95a20efc5aee569b163d57c9d5b02b8d3c5f266757ff4af7743d9f451942057",
+      "git_blob": "d2d245a8924174c3c67f4d83b22660f3de99f87d",
+      "bytes": 943,
+      "mode": "100644"
+    },
+    "utils/Icons.qml": {
+      "sha256": "5a2e6a5aa5d88e9ef956ab1bc09dd1d097bc123a635aa923d60016180c823b7e",
+      "git_blob": "a86f6620043e93452e3fe47d6c592775952e58ab",
+      "bytes": 7472,
+      "mode": "100644"
+    },
+    "utils/Paths.qml": {
+      "sha256": "8717c6e48cf9ffd7c3dc8233e687f83652aa59ee59b031d289bc58e4885b7844",
+      "git_blob": "97f6448a5763bc4c74864cbcb1938fbcafd836f1",
+      "bytes": 1641,
+      "mode": "100644"
+    },
+    "utils/Searcher.qml": {
+      "sha256": "e2e07fee106c95744a4859b3bd2ed2c45c6cd03507009a2dc028c47c4016419b",
+      "git_blob": "378f8bcc4bb294ccb8ab55f59a14bf2104af5e1f",
+      "bytes": 1582,
+      "mode": "100644"
+    },
+    "utils/NetworkConnection.qml": {
+      "sha256": "a582528bf3c456151e74c672ce11c18bf12775231fd07810d65f645d4882ff63",
+      "git_blob": "8331813d9087b36d5768ea82b460202430afd597",
+      "bytes": 4501,
+      "mode": "100644"
+    },
+    "utils/SysInfo.qml": {
+      "sha256": "19eea7b47f46abf2da55e3f7cc90cd8da54b135d518a650ec194cce27fcc51c5",
+      "git_blob": "23e4189c5007b6c691edd6dc652ec3bef7a682d8",
+      "bytes": 4613,
+      "mode": "100644"
+    },
+    "plugin/CMakeLists.txt": {
+      "sha256": "0976a208c4f4a1b902aa2d6dd6446407b633c4bcf0056e7bed4141673a766769",
+      "git_blob": "e37452b8deaf25b1c075771f5c35abc5f17e346e",
+      "bytes": 847,
+      "mode": "100644"
+    },
+    "components/StyledRect.qml": {
+      "sha256": "e0b161e3a5876dd276a26de9c93e7a0335b74e759399f03d1bd78f712179286e",
+      "git_blob": "f5d514395d0dad69c04438861d9099108e62ddd7",
+      "bytes": 117,
+      "mode": "100644"
+    },
+    "components/ScreenState.qml": {
+      "sha256": "19098aca8f4b357cfcd3eb3a919fca231bc6ac0a07b1d392bb113352ebf0aff5",
+      "git_blob": "7ec19090c7feec0e4501ced34c71fde3d29e4eaa",
+      "bytes": 393,
+      "mode": "100644"
+    },
+    "components/Logo.qml": {
+      "sha256": "8903d529a32ef7b1f9309feef0935205d545a7488a7552956cb36898b272b66d",
+      "git_blob": "7cd41e17f5f4f3a163ca522f2efe17d82ed448a8",
+      "bytes": 3242,
+      "mode": "100644"
+    },
+    "components/StyledText.qml": {
+      "sha256": "f4cf3c9571a206ea2f26a8e7a93d3e6fd445e05ee91558362dbf0cb89c18e368",
+      "git_blob": "e39e72e75fb74332631f825fa3f9f7805c775125",
+      "bytes": 789,
+      "mode": "100644"
+    },
+    "components/StyledClippingRect.qml": {
+      "sha256": "b2cd81d881f000c131f1ff192471cd31cd6666c463ff15ed7ec9d0a0ce155ad5",
+      "git_blob": "6484e0e6f9358a2bcd3765b90f087ecda3cf6674",
+      "bytes": 151,
+      "mode": "100644"
+    },
+    "components/CAnim.qml": {
+      "sha256": "39a3ca97b01db880e292ad753935c1cbb0e3a60d93c1ffefbf3019a2044bfd11",
+      "git_blob": "17168de3e567b1d892123575888cbd370887379d",
+      "bytes": 163,
+      "mode": "100644"
+    },
+    "components/StateLayer.qml": {
+      "sha256": "8f34998baf9c14e4e45ff10d813f059ea414d38d267398248b0b470f89f0f612",
+      "git_blob": "0bafc85b876dc371b26841c5e3345c82571a4421",
+      "bytes": 6082,
+      "mode": "100644"
+    },
+    "components/Anim.qml": {
+      "sha256": "b4c5e6a71bf673afa92c1c65d688454d847dcd8584763f7b3c63d2b2e32bc3e1",
+      "git_blob": "16f8bdb573fb4eada3cd140c810722f7493c8a08",
+      "bytes": 2151,
+      "mode": "100644"
+    },
+    "components/AnimLoader.qml": {
+      "sha256": "5621670b4f2d97711571d842ae09da861f871e644b9afe5941b05384c8ae5c8f",
+      "git_blob": "a3ef4ddc6c58fd907220cb822bb0c3a24c593d2e",
+      "bytes": 845,
+      "mode": "100644"
+    },
+    "components/AnchorAnim.qml": {
+      "sha256": "9d656ab66d9367a46d75603ee9a8537250ccdf61b0fbc53ef0e89a894f6ec719",
+      "git_blob": "dd62dc3666bdc2f03209419264d04a0923a53159",
+      "bytes": 1708,
+      "mode": "100644"
+    },
+    "components/MaterialIcon.qml": {
+      "sha256": "70308f059443f12d04defa684c56b351f3b7c22ba7bd8f871d425255518b5769",
+      "git_blob": "513244ad04c01e14d35645139c6c2982785c97b4",
+      "bytes": 349,
+      "mode": "100644"
+    },
+    "services/Nmcli.qml": {
+      "sha256": "e7f2dd58d2237fa2fa5c9b8da7b560fc42c2cb5008d62e5a2fa998c9ccfd905c",
+      "git_blob": "f263eaa008b2db01ee90b16037beeb7fb013b999",
+      "bytes": 70010,
+      "mode": "100644"
+    },
+    "services/ShellState.qml": {
+      "sha256": "de2bd7208ddb31a38fa37f55b2c19be736a7fc4a3878665568e7d148aeb48175",
+      "git_blob": "84672fea2b2b8b9cb5200ee6b314c947dd0543b3",
+      "bytes": 2541,
+      "mode": "100644"
+    },
+    "services/Notifs.qml": {
+      "sha256": "7a7d58b3cbec0b05d0eb5eaeae212e485bbe60dee6d3c71091148823c2264a10",
+      "git_blob": "318ea306ac9cc50ebdd9edf12b7ddc699f4aab5d",
+      "bytes": 4641,
+      "mode": "100644"
+    },
+    "services/Weather.qml": {
+      "sha256": "4f50153b2e52c264ad92aa0a309629db9cd531a7fb077d23f5a31215042471d1",
+      "git_blob": "27afd422bb9c02ec0a17728a0da94f7aa144aa9e",
+      "bytes": 14526,
+      "mode": "100644"
+    },
+    "services/Wallpapers.qml": {
+      "sha256": "4ca7c20c2b6e7b7c38e19781835b7d31aed0e76d3b9be1bf7d4411045879b397",
+      "git_blob": "916fc953ba433490ce3d11476adb009ec5c49eee",
+      "bytes": 3476,
+      "mode": "100644"
+    },
+    "services/Audio.qml": {
+      "sha256": "d45d8f0c572d8c5b26a1fd8a890e331444136edee10c5c7fa80dfd66f33af3ce",
+      "git_blob": "c83d80ab0b3966c9fd3bccc4dd33600bcf1bca5e",
+      "bytes": 6146,
+      "mode": "100644"
+    },
+    "services/NotifData.qml": {
+      "sha256": "92f89f953417b34f3df93d7311206101ddc409530864863d6ce2b26af57063b7",
+      "git_blob": "2bfcec3db86c24274f29e08b6920bd7a0f8c2581",
+      "bytes": 8427,
+      "mode": "100644"
+    },
+    "services/Players.qml": {
+      "sha256": "6f30a04d038d6e6a4e92f789f7bf6aea19792202dae06388f5967c412044844d",
+      "git_blob": "020d6579b634b34cf8cc380acdb0e4a5d95379f9",
+      "bytes": 5218,
+      "mode": "100644"
+    },
+    "services/GameMode.qml": {
+      "sha256": "c523d391fc5738757d464969e53dcda8c218595d2885abf44743c5393964eff1",
+      "git_blob": "358ea3919ef6e58cb8da1e4287b22a3afc9e72dd",
+      "bytes": 1896,
+      "mode": "100644"
+    },
+    "services/Colours.qml": {
+      "sha256": "c984e0afa48ec02212f17e0c2b2971fefb335b8904a708e7ad0dfea18408f79d",
+      "git_blob": "0b6440011df7d5c32575d523d774864e985434e3",
+      "bytes": 14417,
+      "mode": "100644"
+    },
+    "services/Recorder.qml": {
+      "sha256": "67e9c1cc29714264ad83cc09ccd2f6605ea50c8aec66b5cce724da34bfce797a",
+      "git_blob": "9938f7642a2bbf7905b10df069c4e80b5f687330",
+      "bytes": 3122,
+      "mode": "100644"
+    },
+    "services/Screens.qml": {
+      "sha256": "a67f9402dc91deec37860ae3a6ff8f919404fa7af19bbbe7c541f74a41f49d30",
+      "git_blob": "ac26d27d892793550e2cac7684f04bceed9ddd21",
+      "bytes": 330,
+      "mode": "100644"
+    },
+    "services/Time.qml": {
+      "sha256": "23d126e3823f339193c3b1716f922e2f46bb8dadeddc317c59838e21bfd9e3f3",
+      "git_blob": "4a471f2ddd65ff7bd251950c4748dbaa01c43d8c",
+      "bytes": 850,
+      "mode": "100644"
+    },
+    "services/Hypr.qml": {
+      "sha256": "51589f5877342b1a35c78b45985a2cc54ff3fc5109fd3a4c484b63ac296ba92d",
+      "git_blob": "402417b918f1b9e6bfd90cd0b9fb7e325c177204",
+      "bytes": 8259,
+      "mode": "100644"
+    },
+    "services/VPN.qml": {
+      "sha256": "5f7cbc974471606546ce9787f1d42d89919cf7af87a4a956e7354d5dc3d4ad69",
+      "git_blob": "6aa916ccded490e14a2d2c8bbbe436963ae90ef9",
+      "bytes": 31145,
+      "mode": "100644"
+    },
+    "services/IdleInhibitor.qml": {
+      "sha256": "3a6f125d4f7fdbcd1fad4a86ccc4e2a64eb53fb46d03f8be654cf21b535d6e1f",
+      "git_blob": "9f556b3a4b147dc3e5c91cdd53f6944340bb5e0a",
+      "bytes": 1074,
+      "mode": "100644"
+    },
+    "services/Brightness.qml": {
+      "sha256": "55379d529ce80cd00bb7722632a7d60522e57c390a934fe06a03215845e60e1e",
+      "git_blob": "ac34cbc1c762532c3d829e2d01c80e67c7d78781",
+      "bytes": 8365,
+      "mode": "100644"
+    },
+    ".vscode/settings.json": {
+      "sha256": "561932077d0f2e1be1ed78ff35d23dcd6033488e1037fe3eb80d9808365284a1",
+      "git_blob": "13763e4475eb0be5f4dbbbf7ef7af9dfaebdd130",
+      "bytes": 154,
+      "mode": "100644"
+    },
+    "modules/ServiceLoader.qml": {
+      "sha256": "ba1f3ebd3208fd0c24781bbf76bf109566bb6ce7a0ab5d5ce3c7640dbdd4f777",
+      "git_blob": "df8adaa9545b44d7303aa155544afb188ef16629",
+      "bytes": 385,
+      "mode": "100644"
+    },
+    "modules/GSFLoader.qml": {
+      "sha256": "1b6750279cc8c35889ad801df78d73001c0163481c8ebea9a4f247dcaf3ca4ce",
+      "git_blob": "179d59fc6d9cd8e6bbaeb67ed94de2b33e40d554",
+      "bytes": 171,
+      "mode": "100644"
+    },
+    "modules/Shortcuts.qml": {
+      "sha256": "444d585eb0e38416c610d521ce708b28bf6e928847b99a0039a44aacba670d3a",
+      "git_blob": "4231a2628cce9e78889d271cb7675382b70c1b6a",
+      "bytes": 5147,
+      "mode": "100644"
+    },
+    "modules/IdleMonitors.qml": {
+      "sha256": "6a80dc23e6e4faf9924d445a609060b141ea07fbb237a365ae763763413b52af",
+      "git_blob": "0ad758145120116faf0736f97f9fea842f92494b",
+      "bytes": 2356,
+      "mode": "100644"
+    },
+    "modules/BatteryMonitor.qml": {
+      "sha256": "b453eac2d132fe112d73fd2ba5bd3a760124e4486a93f97d29df924a74f1716d",
+      "git_blob": "f6ff35ade4d2e84a7a00bd427185cafbca0eeeee",
+      "bytes": 2602,
+      "mode": "100644"
+    },
+    "extras/CMakeLists.txt": {
+      "sha256": "8ca33d531ae0458d35dd72ae8bc1c769e59d8b14b33e54aae1a88796378c7b75",
+      "git_blob": "b0603f856f77b3c73b2d97fc493516e500e205c9",
+      "bytes": 276,
+      "mode": "100644"
+    },
+    "extras/version.cpp": {
+      "sha256": "75029cf77b00bf23fef60b7d91a06bc9edf3bbb0d4c1c3b109ac4fa091f6526e",
+      "git_blob": "dbd0ec6d1f47db0388d2a7f802a726ac6db3713d",
+      "bytes": 1000,
+      "mode": "100644"
+    },
+    "nix/hm-module.nix": {
+      "sha256": "2d9d7c3f685e861f01b6c9fec509d5b4e79357b9ba50232f369556be45a8b4d0",
+      "git_blob": "2976cf61711b2320d012a5d4d1d5bcf558cde582",
+      "bytes": 3957,
+      "mode": "100644"
+    },
+    "nix/default.nix": {
+      "sha256": "c7860a35d3dd0b7196af11e894f1ed6f9cd24b27869bdd90fb9a156dea80bbf2",
+      "git_blob": "738cb08af044f43a1394a7f56f9cfd343a62072b",
+      "bytes": 3848,
+      "mode": "100644"
+    },
+    "modules/bar/BarWrapper.qml": {
+      "sha256": "d393e75051ffe84672c536aeeec673d5aa77b53162299be8860b42f7e5b186ea",
+      "git_blob": "063c0d73a0d499a2c0b4d7433ac1839ce4d08dd3",
+      "bytes": 2511,
+      "mode": "100644"
+    },
+    "modules/bar/Bar.qml": {
+      "sha256": "7223977acf4279d694414843885d07a1ca49d7ae00793a94e6b96c3de0024a15",
+      "git_blob": "1ceb9b6cf43ef3624fa65ef66da4df318c911764",
+      "bytes": 7280,
+      "mode": "100644"
+    },
+    "modules/launcher/ContentList.qml": {
+      "sha256": "a49736fd80f025274f00732473158f7a8a0709829e0f4726af5259d33c2310e4",
+      "git_blob": "a2e25901f49d10e40d4971df4c357fe46b54f079",
+      "bytes": 4695,
+      "mode": "100644"
+    },
+    "modules/launcher/Wrapper.qml": {
+      "sha256": "b7579e9914cb3b0a0dc156cb6b2296de76f6d89291fb192d1bc7a0bc49f770ea",
+      "git_blob": "8956b80578b5f5bdc860aec2ca210cc39edbb51f",
+      "bytes": 1631,
+      "mode": "100644"
+    },
+    "modules/launcher/WallpaperList.qml": {
+      "sha256": "4754d4ed7f7b265538aec0e969b23aef53b3e3d44c29333c645e9e9387a84dae",
+      "git_blob": "c7047435f8b8e1e593e7a2d933ec67702303ed14",
+      "bytes": 3289,
+      "mode": "100644"
+    },
+    "modules/launcher/Content.qml": {
+      "sha256": "d3a3f3eaf365c169781035bf2fb27533bb0e4ae6235f202bf92940a50aafaa70",
+      "git_blob": "f5058f04ef186bdd959ecf277ee1965b6dbc9a38",
+      "bytes": 4355,
+      "mode": "100644"
+    },
+    "modules/launcher/AppList.qml": {
+      "sha256": "11b85781e9a35e372f0266658419bea5d2cb297006208f90c6a0a27d57b42b9e",
+      "git_blob": "185a6064c429b787ddcc1933e7dccb2913b71095",
+      "bytes": 6913,
+      "mode": "100644"
+    },
+    "modules/notifications/Wrapper.qml": {
+      "sha256": "7495ed90d38509005f013684acb8535823787c99d215b0c75e020c4268dfed39",
+      "git_blob": "c048e764b585051557d106f336c459e826dc7262",
+      "bytes": 600,
+      "mode": "100644"
+    },
+    "modules/notifications/Notification.qml": {
+      "sha256": "2a7746add154d7cec3b74e313c65ed539be0015597b301caf604addbd2818c36",
+      "git_blob": "48759b506d7c7a811b81a6fd1c180024d0de5fbe",
+      "bytes": 19226,
+      "mode": "100644"
+    },
+    "modules/notifications/Content.qml": {
+      "sha256": "bebed5aff704c4ca8e73dee18fcadfaa29a4200882e20037c1ce434037cdc7df",
+      "git_blob": "c65d34714cce630c210c868f76dd830afc6c7843",
+      "bytes": 6437,
+      "mode": "100644"
+    },
+    "modules/utilities/RecordingDeleteModal.qml": {
+      "sha256": "1f132a29b2edec60282244cd44c518371a5827d27dd4c34bd341e2a9c33d24fa",
+      "git_blob": "cc22e59385a3672cffa4f4a0254662a8d0ed5168",
+      "bytes": 7729,
+      "mode": "100644"
+    },
+    "modules/utilities/Wrapper.qml": {
+      "sha256": "8ca06d58e71eb89fca278328097869f1c377e1d56bf99f7c43b1527fbb3f0a44",
+      "git_blob": "9e6160c224eb5d9967656f99471b581af057c7bd",
+      "bytes": 2788,
+      "mode": "100644"
+    },
+    "modules/utilities/Content.qml": {
+      "sha256": "0972745cb43ce5894ad3da44f286b88418d0b1abd3cc401bbfc46963745a5299",
+      "git_blob": "7fe4373892ff41a9f973fac8d7df070f54c10ef3",
+      "bytes": 2052,
+      "mode": "100644"
+    },
+    "modules/utilities/Background.qml": {
+      "sha256": "0b5e6e86dd1ee046be2c0ce0a5af6fcd11f1d3dc963cfc4b5a514ff6b3b12df9",
+      "git_blob": "5b58b41e0722bd1ae089884528085e19a670f725",
+      "bytes": 1477,
+      "mode": "100644"
+    },
+    "modules/drawers/Interactions.qml": {
+      "sha256": "88ea719b1d0ab48c3e48ce7dc798220635f967261cd8fb5156d97b949063265d",
+      "git_blob": "3d94a5288aad6ace1a12b69edf75b8e559ffe275",
+      "bytes": 13485,
+      "mode": "100644"
+    },
+    "modules/drawers/Panels.qml": {
+      "sha256": "1166d39de4ee9d40ce4a19e189d7c162743c5ab954174ae5844ba42adca5e6fe",
+      "git_blob": "28a03564fe2325e85af25d6a573777207e70a831",
+      "bytes": 4228,
+      "mode": "100644"
+    },
+    "modules/drawers/Exclusions.qml": {
+      "sha256": "5ef6e34905a6034b7e9901b0e7d159fc337c27d3458dc08a1e5ff51481715764",
+      "git_blob": "fe72730c3e9a2f3efa755ce227cf078f1fff2f20",
+      "bytes": 768,
+      "mode": "100644"
+    },
+    "modules/drawers/Drawers.qml": {
+      "sha256": "0c959f41e5419de50c137441b580338f434a3ecd03622c45c52ec2fd590188a7",
+      "git_blob": "aad8f9f4032597d8f782fdf7ff7287d0f977b4a3",
+      "bytes": 405,
+      "mode": "100644"
+    },
+    "modules/drawers/Regions.qml": {
+      "sha256": "a7da0518d8f8d9fcabcb90101e082baba1550395dffef5e6957edfc19bd0d675",
+      "git_blob": "47ad0680441d8d5cf5057c9648fa00ee103157ad",
+      "bytes": 2370,
+      "mode": "100644"
+    },
+    "modules/drawers/ContentWindow.qml": {
+      "sha256": "404deaf9df20cd8b46ea82a144ac45eafe5e4dc065062f576f604cc4f8f5a12a",
+      "git_blob": "212682f9647c24b6f689882d1a99f1196a2638cb",
+      "bytes": 10994,
+      "mode": "100644"
+    },
+    "modules/areapicker/AreaPicker.qml": {
+      "sha256": "ca086c67278d3675ac8150785ecadd1a7771f8260880386fcef5a2eb73c63648",
+      "git_blob": "76cc10399c3f75545b3d265a8ae9088489b2a872",
+      "bytes": 3498,
+      "mode": "100644"
+    },
+    "modules/areapicker/Picker.qml": {
+      "sha256": "59af6c9fc1b357a47c33e17665c71c11b0a44e8e137f4eeeb82e2d6b680bce17",
+      "git_blob": "0804cfba025b502a8e651f4375d8767357f33786",
+      "bytes": 7855,
+      "mode": "100644"
+    },
+    "modules/session/Wrapper.qml": {
+      "sha256": "d26511941d915d1ef5305d3c21b64161cc37d6b659b5be5391f27a8048cd8d78",
+      "git_blob": "e93a5a06b5afe59de069b94ce9b50e36d5b44df1",
+      "bytes": 1056,
+      "mode": "100644"
+    },
+    "modules/session/Content.qml": {
+      "sha256": "828e58f2a16f4a99df6c8838b1116e90caf366efa70616afae9b6f19a14dd6c2",
+      "git_blob": "fedf603228e645356ea5ff6fc5d80cb5f12f07bf",
+      "bytes": 3875,
+      "mode": "100644"
+    },
+    "modules/dashboard/Tabs.qml": {
+      "sha256": "a53b9a028515d93605429816e2d97564115a5c8f626c6cc90380cf065da45400",
+      "git_blob": "73e0af272eab4c999f690d4199936a713a77064b",
+      "bytes": 5245,
+      "mode": "100644"
+    },
+    "modules/dashboard/Performance.qml": {
+      "sha256": "4d789916d390d05cda55ab5644d9fdc8f0391898584dc5b0bcbc983643601d47",
+      "git_blob": "e90ec7ed4575667c6203f8fd39bc8b2a101b4016",
+      "bytes": 4779,
+      "mode": "100644"
+    },
+    "modules/dashboard/Wrapper.qml": {
+      "sha256": "1d3d1bb6641c9baa223a821e7dbca68d7aebb363575e6691ae42d132f9753d0c",
+      "git_blob": "ecb2d2449948047f1fe1fab13f64bdb1b7f9d82b",
+      "bytes": 2027,
+      "mode": "100644"
+    },
+    "modules/dashboard/Media.qml": {
+      "sha256": "26b735e17e93b9f61043bc3ed4ba857fa9a4d0bd5ccca896b3d69604bfa039db",
+      "git_blob": "47e9c58865771a2910b5e3f874b84a4d1cdb75bd",
+      "bytes": 4621,
+      "mode": "100644"
+    },
+    "modules/dashboard/Content.qml": {
+      "sha256": "74a4a36b5b9edb7c0b706a55cafa50e66b356add2e7aee4538e4dec93147254d",
+      "git_blob": "a237d0df58c50dbc99fb6ca76b6b8650b794d7d3",
+      "bytes": 5989,
+      "mode": "100644"
+    },
+    "modules/dashboard/Dash.qml": {
+      "sha256": "f4379208a0e85fde33b7a1f358d5932353c0c73b6f21a72169290e3462c068c0",
+      "git_blob": "27bde70d32b2d5d8bd46d523580308090b17e3e9",
+      "bytes": 2127,
+      "mode": "100644"
+    },
+    "modules/dashboard/WeatherTab.qml": {
+      "sha256": "fb5c8a529ee462f99a3063f5cbde86d518de75ee8599d3e66c8d7b0b652da831",
+      "git_blob": "f0982a81ddf2ed690e3919e030658dfe4e724da3",
+      "bytes": 9415,
+      "mode": "100644"
+    },
+    "modules/nexus/PageRegistry.qml": {
+      "sha256": "460cd790c3c082f3455e33d952c93164ba364bcd23f5dcc3b1c3730bb79b8d11",
+      "git_blob": "90de4fb7478ab5bf163247431faa64f8f2d0e8f9",
+      "bytes": 2501,
+      "mode": "100644"
+    },
+    "modules/nexus/NexusState.qml": {
+      "sha256": "47f45e67f005e62fb2dd9f4742c01cddb1b4c6ee6fa262d2c363520896b79029",
+      "git_blob": "8e8744b0b28f9ce3e7db28c09438e236554e7da3",
+      "bytes": 914,
+      "mode": "100644"
+    },
+    "modules/nexus/Nexus.qml": {
+      "sha256": "79b8cce0d7edcb52844640db5e4ec683ab15773605dd5900cdd211ed892e964e",
+      "git_blob": "7c0e7d1ee8644df6de5b90374b1f6a5489b46db5",
+      "bytes": 2950,
+      "mode": "100644"
+    },
+    "modules/nexus/WindowFactory.qml": {
+      "sha256": "f347eea4b31134beb644bf342d0babe7b9cbb01cf678d63299ae2eb0e99b5ac4",
+      "git_blob": "ad9dfdfe5fa152066bb4311614c7f34b1429476b",
+      "bytes": 1378,
+      "mode": "100644"
+    },
+    "modules/nexus/PageCompRegistry.qml": {
+      "sha256": "ce2d0c6a670f77e2e3ee32af7a13959731e9ae057f9b953446f7ecce5c54d431",
+      "git_blob": "1b725a3a541cab611d22be44f581134c9feb632d",
+      "bytes": 5605,
+      "mode": "100644"
+    },
+    "modules/nexus/Pages.qml": {
+      "sha256": "c0b8dce3edb8aba28f1c77ab22ffa3c02da2dfd3d8cd2513fbb877983f5816a8",
+      "git_blob": "9501e33313fe2bf5fbae86836faf84f98bcdfdf0",
+      "bytes": 2459,
+      "mode": "100644"
+    },
+    "modules/nexus/NavPane.qml": {
+      "sha256": "f098b786866ed1974d8e248d3c5db217bfed450629039ce90ccce788a7904e4d",
+      "git_blob": "86bda9be15693cf4e43674737e604d82cd2c6bf7",
+      "bytes": 1222,
+      "mode": "100644"
+    },
+    "modules/lock/WeatherInfo.qml": {
+      "sha256": "37d81e6e10c11616d9cf98bb799a56f304403ca4f0a1160cc6e13dc1168e26f3",
+      "git_blob": "74ae255c42b53d2460dc62b2f7eda36b9d3ee46d",
+      "bytes": 1315,
+      "mode": "100644"
+    },
+    "modules/lock/NotifDock.qml": {
+      "sha256": "aba23d04cd34cd4572bbc76d7cb289e65df3e2a6a96c61d7615399de6af2d622",
+      "git_blob": "63d073515f74bb71d0bee698083123abfca5c12e",
+      "bytes": 4013,
+      "mode": "100644"
+    },
+    "modules/lock/LockSurface.qml": {
+      "sha256": "c52ee7f235592984f1837296c570c2424074083578a2e4e5c967939a9c8f4237",
+      "git_blob": "58dfa6b5871979fca46bfa9935a0da0edd1bd294",
+      "bytes": 6505,
+      "mode": "100644"
+    },
+    "modules/lock/Center.qml": {
+      "sha256": "817b15a25e2ffd2ac2b5404c903c9d66c6ab540df3c056b31418b5f8b1a02078",
+      "git_blob": "bfd747de265d85b62042cf24248722cd443e6cd0",
+      "bytes": 1408,
+      "mode": "100644"
+    },
+    "modules/lock/Media.qml": {
+      "sha256": "1b70a911e7c4d2542a4baf4dd695e6050a8ae7a3d4859f083fc56a03b7ef08f3",
+      "git_blob": "8ecdb24e3fd6dd6e0a81d172c8eb256fc13f964c",
+      "bytes": 3326,
+      "mode": "100644"
+    },
+    "modules/lock/NotifGroup.qml": {
+      "sha256": "921b690e5a9363f84fa79e19104c98087536891d28f239328ee9d582f3b7387a",
+      "git_blob": "c3558b6757ba1096eacbb667c9f282eccaac90db",
+      "bytes": 12584,
+      "mode": "100644"
+    },
+    "modules/lock/Content.qml": {
+      "sha256": "79f3f560a9345c8611f1331ad781edda2d3ad117dd046440d514e1492e1d9aff",
+      "git_blob": "0d47502aefc557f030c64de007e72ff7eeffa98c",
+      "bytes": 1171,
+      "mode": "100644"
+    },
+    "modules/lock/Lock.qml": {
+      "sha256": "53780d8e5545007b2f546c4822567b4c7717b3e54235a7e3c67beb33e80c9178",
+      "git_blob": "f852cb7ffd220933dbba4bd1128c70549f3b96da",
+      "bytes": 1571,
+      "mode": "100644"
+    },
+    "modules/lock/Pam.qml": {
+      "sha256": "097230876dae0ea21921952ac1b081d8b1e4733fa11fe23d01065f9d309c771a",
+      "git_blob": "f6c97470e367ed8ef68b86ab8401b10043a8ae3c",
+      "bytes": 7585,
+      "mode": "100644"
+    },
+    "modules/lock/Fetch.qml": {
+      "sha256": "31c07542f66812ca4c9bc7e6781f812ab498b27ca8fb54ad5ffb865152b4bd41",
+      "git_blob": "e817527a365f1a098cf1cadd3d448e6bee10d0a0",
+      "bytes": 6346,
+      "mode": "100644"
+    },
+    "modules/lock/Resources.qml": {
+      "sha256": "5ec619f3eabdc83c962b6c9ad850a26f86d7df4c387d397da31d86f433dbfdd3",
+      "git_blob": "dc9f074de407da9deb2bc808a1ab3ab2e9498a1b",
+      "bytes": 5353,
+      "mode": "100644"
+    },
+    "modules/osd/Wrapper.qml": {
+      "sha256": "aac845d3e40dc1dfa0cf5be87a817ac6eae4495864cd44b8c156b532eb76789e",
+      "git_blob": "b79bbfbcb6d7d1650a8d10efff8c8ba6cf32cf37",
+      "bytes": 2868,
+      "mode": "100644"
+    },
+    "modules/osd/Content.qml": {
+      "sha256": "9435648051cdc59b83efd90228f74c43985b891559520366c62e7a11241dadc2",
+      "git_blob": "52c1fc57306d72a7282c41a4567781a05bd43c38",
+      "bytes": 4219,
+      "mode": "100644"
+    },
+    "modules/sidebar/NotifDock.qml": {
+      "sha256": "20cf80f5e08098e9013c945962964be0f23339b2366ab51fd9474dbc07a555fa",
+      "git_blob": "6200d2f76dc991bc45179741d62d1ed182ff9eea",
+      "bytes": 5910,
+      "mode": "100644"
+    },
+    "modules/sidebar/NotifGroupList.qml": {
+      "sha256": "5245f021b413b4db889d3d86d4f18260ff77fe21242fe2b099f2c374168701b0",
+      "git_blob": "71cfb9399e22ec800bbd51c3d6f78c20e42531cc",
+      "bytes": 4703,
+      "mode": "100644"
+    },
+    "modules/sidebar/NotifDockList.qml": {
+      "sha256": "46170b47c05aea5b78e7b40a50f016e3afe6c9389d461b21c734c7dabeda6582",
+      "git_blob": "f4906b8eb027682af62cdd6f9e1deccbf54f4623",
+      "bytes": 4381,
+      "mode": "100644"
+    },
+    "modules/sidebar/NotifActionList.qml": {
+      "sha256": "e7a555fef29509ba375e70afed7da8d97b1e3cba17011acec4dd84f6eec0406b",
+      "git_blob": "ed787b66e284053e1759e8a2e002fceb5bc4e6fd",
+      "bytes": 6034,
+      "mode": "100644"
+    },
+    "modules/sidebar/Wrapper.qml": {
+      "sha256": "5e434b5319b47407119abbede6c371e9aac8631c4e8abd751b8f804147092c28",
+      "git_blob": "8e24ac2cb5ca7acc68e297acb1bbe14ac036bc59",
+      "bytes": 1199,
+      "mode": "100644"
+    },
+    "modules/sidebar/NotifGroup.qml": {
+      "sha256": "11d8edf2d9f62663870eeee290143d26f7eab6bec4f0d3c16a350164d59e90a8",
+      "git_blob": "ddd3754263f0fefaa4b4968c39d1346957eccb19",
+      "bytes": 9798,
+      "mode": "100644"
+    },
+    "modules/sidebar/Notif.qml": {
+      "sha256": "c986d1ca73004a068c1eb55400c9b33af2b167f5efb9c47ca73a6fba4e9e59ad",
+      "git_blob": "0f94f24e93bf191d0806478cb123592782ef69eb",
+      "bytes": 5755,
+      "mode": "100644"
+    },
+    "modules/sidebar/Content.qml": {
+      "sha256": "83433f0ec8ae83ab112db77d6714ac2a268d1099806f8b5b8f8fa1910f139f34",
+      "git_blob": "5afe64a5126d3a4cb6e524bc08c9e533bcd1a019",
+      "bytes": 914,
+      "mode": "100644"
+    },
+    "modules/sidebar/Props.qml": {
+      "sha256": "2689cf71454c14625afd7270f6e4aa36f150c1bafe8937a957b072881d487b14",
+      "git_blob": "46139424f65c49905f88f7d875f0a1791a98193e",
+      "bytes": 118,
+      "mode": "100644"
+    },
+    "modules/windowinfo/Buttons.qml": {
+      "sha256": "e8cf997915bd587d3e6abf460ba6c25a9c66e6352f6405ffae1a1ff00fd893ed",
+      "git_blob": "0f119661e0bb1a23e000e8660aab4fb1559c60f5",
+      "bytes": 5656,
+      "mode": "100644"
+    },
+    "modules/windowinfo/WindowInfo.qml": {
+      "sha256": "ad60c980357833e07bcf686071a208e707e25e040680c02420fa8f3af5693f82",
+      "git_blob": "a3e039edc82767d4cfa870a4d3c536052eb36dda",
+      "bytes": 1498,
+      "mode": "100644"
+    },
+    "modules/windowinfo/Details.qml": {
+      "sha256": "ea000fdbafc61bab927d84372d240f02e40061be656c5db0f64bdb560238e409",
+      "git_blob": "21dbebea24bc8aff61f39f6d5cabb5172e7395ba",
+      "bytes": 5488,
+      "mode": "100644"
+    },
+    "modules/windowinfo/Preview.qml": {
+      "sha256": "e1541adb79fda4db806de86733a725d2cf2bc1b64e8949fe361b262c0f5c951b",
+      "git_blob": "7543a46a93680226bd3f3d284743a2b381f07569",
+      "bytes": 3037,
+      "mode": "100644"
+    },
+    "modules/background/Wallpaper.qml": {
+      "sha256": "8339a889dd31202cb909b2423845f7f8f9e5990ac8545fe6aa600375036cadea",
+      "git_blob": "1f3d497236c2b1fa0751b994ab5244694e6b9cad",
+      "bytes": 3797,
+      "mode": "100644"
+    },
+    "modules/background/DesktopClock.qml": {
+      "sha256": "108c57b39a92b02615314b71579c3c3f4f5ff5b142449dacdc9b6562f50710d8",
+      "git_blob": "c38a285af911d316f6c6340686e36b977832b7b1",
+      "bytes": 5859,
+      "mode": "100644"
+    },
+    "modules/background/Visualiser.qml": {
+      "sha256": "060d214af6d9f97aa4e284fee3c77dc4f000f33bfd462f53aaec361e41da0311",
+      "git_blob": "22622f4d813da870973aa3eab8a76985e1eaded9",
+      "bytes": 2744,
+      "mode": "100644"
+    },
+    "modules/background/Background.qml": {
+      "sha256": "dc99ebea9dee7893a185322d07348b3f7b54337e55bc71626b0c755d9dfa1ddd",
+      "git_blob": "9730f626b4770a50fb7174d690cb8313953ef61f",
+      "bytes": 4899,
+      "mode": "100644"
+    },
+    "modules/lock/center/ProfilePic.qml": {
+      "sha256": "b38f25dd2604223bbf2dae1f2046399bd80182c17742710893a06dad64fe90a9",
+      "git_blob": "dafd7ba83168682c474e42db7f2d0d114f6bb539",
+      "bytes": 1244,
+      "mode": "100644"
+    },
+    "modules/lock/center/PasswordInput.qml": {
+      "sha256": "56e0a542ea61519160047971428039ef6c97b2447e7031e75eaec8c07c45a7cf",
+      "git_blob": "076e711878690b6d59719951dfed560a36bd7d87",
+      "bytes": 5933,
+      "mode": "100644"
+    },
+    "modules/lock/center/StateMessage.qml": {
+      "sha256": "4cf8948acfececb5d8f28f26b4331b0583f60f2e88f15d7ee246306f3281870e",
+      "git_blob": "6be3b40839393eef96c204dc73aa95c84b21d9e3",
+      "bytes": 8038,
+      "mode": "100644"
+    },
+    "modules/lock/center/Clock.qml": {
+      "sha256": "57e91ab131ac89fbd8b79c63434a0c8d9f9b6304cf39e1a265beabd04cbcdfe5",
+      "git_blob": "01d9bc9188a7ac63adc40f612443ea0bb7089aa8",
+      "bytes": 2588,
+      "mode": "100644"
+    },
+    "modules/lock/center/InputField.qml": {
+      "sha256": "95bf76b4d140afcc63fa26214a223a6b4095cacb2b627eef15f92af5f3807c7a",
+      "git_blob": "ce27e9960f7dc677ae6ff8a74bf75e94fdcbd64d",
+      "bytes": 7525,
+      "mode": "100644"
+    },
+    "modules/lock/weather/Forecast.qml": {
+      "sha256": "3cce55bf490338754384813f7cddb850fffbfca12a5889b84d7e9fa9d42e7daf",
+      "git_blob": "c79dbc091eef4b625ed31cf422c41eafdea44df9",
+      "bytes": 3542,
+      "mode": "100644"
+    },
+    "modules/lock/weather/BriefInfo.qml": {
+      "sha256": "43fa0225cc2085987f7a534ca53a24372d29ebf2ad881417503723b22008c409",
+      "git_blob": "59e48564edb284c0dda068e570aedd548cd907d4",
+      "bytes": 1953,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/AppsPage.qml": {
+      "sha256": "bb3a422b18029bb966b25bc51751a664209a2f2ce6ae7d2939247fd7e4865351",
+      "git_blob": "363119b0639370e5ee07980c0760023e76bc0a8e",
+      "bytes": 6132,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/WallpaperAndStyle.qml": {
+      "sha256": "510906901f1f61657330f0e1e58f22e4ac087378c0a12d0f22078c0a34b7001e",
+      "git_blob": "9d3c52b376d7d023bcf778b4aa49a9ee87f5031a",
+      "bytes": 6660,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/ServicesPage.qml": {
+      "sha256": "44f095513785ef5906459fb6229ae204f1ac2aedd8eec017de82a908bb1bbfdc",
+      "git_blob": "c9f94362e65f7d0982a56c2de0dfe4d72b234cd6",
+      "bytes": 7067,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/BluetoothPage.qml": {
+      "sha256": "2e1c1e5d353a04fee008a1b049a9ff502d3bb90d0b4a254ca92b86ae6a57eb19",
+      "git_blob": "1078422bdde1e346c722536b063e973c9faf42f5",
+      "bytes": 8714,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/NetworkPage.qml": {
+      "sha256": "e79b266466733138f424230536858f460794d8f70ec9d1d5dca478a816af0370",
+      "git_blob": "a16fd88d92dcad3cc3e9e2cf9627308529d450b6",
+      "bytes": 14264,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/AudioPage.qml": {
+      "sha256": "6d41c536db7117dbc9d931b0ac7a1f3e4a31f26ecbe83c89ea9051497b7a9b52",
+      "git_blob": "f53d072425b38ee859b5d4f96a95c7955a000c11",
+      "bytes": 2701,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/LanguageAndRegion.qml": {
+      "sha256": "f9f1b19e1edfe05d576de5e6b45d71fee90e247a7bef3cc2c43eb2de35decdd6",
+      "git_blob": "46ea9743345f39ec3440dda36b11773123620767",
+      "bytes": 6128,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/PanelsPage.qml": {
+      "sha256": "3f6c248dda9ef0fa22f29b70e7fd164ae47d3b536efbdec5310dcaf2576d8070",
+      "git_blob": "ee9382d104657455905aab3c34ec77aa9a298418",
+      "bytes": 1760,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/AboutPage.qml": {
+      "sha256": "14b413013349ce4faf2caba7f91225134138417dd53447027c50850e26d6252d",
+      "git_blob": "5471eb99bde1a3b5ca367234a01dc38ceb18a746",
+      "bytes": 4298,
+      "mode": "100644"
+    },
+    "modules/nexus/navpane/NavLocations.qml": {
+      "sha256": "7556881624a94722a19e9ba029bad5e758adb7e855a6ed57b8002822e1512b96",
+      "git_blob": "fc07bd197aa712448a8352474b58e7e7ce2aa6f4",
+      "bytes": 5253,
+      "mode": "100644"
+    },
+    "modules/nexus/common/NetworkList.qml": {
+      "sha256": "57585f622595d32b6344aa4677d543f186a9755be6b92fd0a9ce97116a3ad715",
+      "git_blob": "fe3495608d3b945cf7b313ff3a51073c9271d240",
+      "bytes": 6533,
+      "mode": "100644"
+    },
+    "modules/nexus/common/ListEditor.qml": {
+      "sha256": "29c9af035890ad70f88f60bd1b940da12cc1b66dfce0e3692daa4df2daac7e3f",
+      "git_blob": "6bda112e7269b996fd4f5dfd85aaae308864facf",
+      "bytes": 9528,
+      "mode": "100644"
+    },
+    "modules/nexus/common/SectionHeader.qml": {
+      "sha256": "eecfe13d3f4423b27cde003c93fd9340360b7fb12a0eed76576c6879b9579930",
+      "git_blob": "442990d592e832f75ace8b313c546f3722849fd6",
+      "bytes": 480,
+      "mode": "100644"
+    },
+    "modules/nexus/common/RowButton.qml": {
+      "sha256": "13d995f9cd8ff4746b224691643a648af39ff78fd27675e0343a5bd59a3726c2",
+      "git_blob": "ed71ca7c78fd6a630148829f97974cdbfe0bfbab",
+      "bytes": 2273,
+      "mode": "100644"
+    },
+    "modules/nexus/common/BlobPopup.qml": {
+      "sha256": "0838742b5f9d3fb8abe94b3dba11a35bd4efcfbacc195cbc4ab2e40449c3c364",
+      "git_blob": "74b1aa6b02fec81a58787a01af25bf1caed9e380",
+      "bytes": 3296,
+      "mode": "100644"
+    },
+    "modules/nexus/common/InfoRow.qml": {
+      "sha256": "88f48737f81eb359e7199e5e5c031a36039ac14e3b4a0640d999f7af514f3220",
+      "git_blob": "09903fcfc4819a290f45b9debbff07df70ddfe0b",
+      "bytes": 2040,
+      "mode": "100644"
+    },
+    "modules/nexus/common/StepperRow.qml": {
+      "sha256": "532820239160fd6c94114cc2a380de04eafa1dbaae8581a7818364f6903202f3",
+      "git_blob": "98b98cf1be63c6dd0bfa026cb1b1a4b716c98df3",
+      "bytes": 1603,
+      "mode": "100644"
+    },
+    "modules/nexus/common/NavRow.qml": {
+      "sha256": "fb376b72b7f6db45681986d703879154ed39f861ddab251f6870c5876208980b",
+      "git_blob": "a5fa3a71127f64acbf404c4af5f6399f90e31d64",
+      "bytes": 91,
+      "mode": "100644"
+    },
+    "modules/nexus/common/SliderRow.qml": {
+      "sha256": "2aa69c8b1fefdc035c2d162505c5d8400a2de1760cc109341dc045308d704ba8",
+      "git_blob": "e4cdf239a8d051200de68db21a64af3a6c96548c",
+      "bytes": 2526,
+      "mode": "100644"
+    },
+    "modules/nexus/common/PageBase.qml": {
+      "sha256": "cc1e5552780f796fe409a2f0db6fcc35cc6fd0127dddf31c5052b8da62cd5445",
+      "git_blob": "74c22fd69f08e7cd79b4d9b0a512e3fa7aacd1c5",
+      "bytes": 2232,
+      "mode": "100644"
+    },
+    "modules/nexus/common/DialogSelectButton.qml": {
+      "sha256": "6b87ab5fb4a3d61b6f4692e9023d5c96116fb821488b45bbcfd5ee9c5e9465b4",
+      "git_blob": "4b68cb070408e490057e32734d990c9936ab25f5",
+      "bytes": 3152,
+      "mode": "100644"
+    },
+    "modules/nexus/common/AudioDeviceList.qml": {
+      "sha256": "45353542ec8e382d7336e72a6c36658bf8e0726aee857b09fb894f49bef609fd",
+      "git_blob": "22647964cf524a66bf1d70a005b9137719a711ae",
+      "bytes": 3106,
+      "mode": "100644"
+    },
+    "modules/nexus/common/ItemList.qml": {
+      "sha256": "1a88785b287cfcaf524ff8c2d962d73052e47e77570047193e2118fed318ea80",
+      "git_blob": "1d9cc11ab58bdbec11a7e2298aa7fd21eba5c774",
+      "bytes": 2827,
+      "mode": "100644"
+    },
+    "modules/nexus/common/SelectRow.qml": {
+      "sha256": "618dac7c8af00f1f6ada25dbe6fbd2965e6acdbdf5106d09ce3b1bf573219102",
+      "git_blob": "cb537407023bcd9b03687d9d218f64f1d669b6fe",
+      "bytes": 1805,
+      "mode": "100644"
+    },
+    "modules/nexus/common/EthernetSection.qml": {
+      "sha256": "a56b6222eff30507861bd00bba1c196aec1a658b5a361d9c340c17dc5a196ebb",
+      "git_blob": "493f2e7b2f0b5efcb92499288b6f6b69f6589a2f",
+      "bytes": 9288,
+      "mode": "100644"
+    },
+    "modules/nexus/common/ConnectedRect.qml": {
+      "sha256": "131b59bb4e7f31976bc559960a0ee79f9a7e0b3c23fe8690a1d87064b2932ddc",
+      "git_blob": "df5b21ae439646fbc7235920a7f5c144c879b83a",
+      "bytes": 528,
+      "mode": "100644"
+    },
+    "modules/nexus/common/PopupRow.qml": {
+      "sha256": "62d44ffa5c6613e9c789c4446cb822a6a1f870cf439a9608838c5ac6081d766c",
+      "git_blob": "dafc941175a457381b2a5a22fbacbf8364d800fd",
+      "bytes": 3550,
+      "mode": "100644"
+    },
+    "modules/nexus/common/TextFieldRow.qml": {
+      "sha256": "29d3147c7857cb5577ce49701de59fd60c42f8d8f3b0de080d43c5509d04ce28",
+      "git_blob": "9ee415910f9b50ebbe9e6d0865c18bfe2ecd0236",
+      "bytes": 2551,
+      "mode": "100644"
+    },
+    "modules/nexus/common/WallItem.qml": {
+      "sha256": "d3bc3977dbe9ed34e97f77820d134c6a5e4c7ef382c19935a8a1de095b7e1568",
+      "git_blob": "39dd22e39bc5804721cb3d8e54e1312dfcbecba1",
+      "bytes": 2996,
+      "mode": "100644"
+    },
+    "modules/nexus/common/StackPage.qml": {
+      "sha256": "4fb085fe09e7f3fb562bff4adda7e388e4fe9b2d7fe5d14b1498e4cc364dcef5",
+      "git_blob": "f104652e0066a54cd8e9f571f7e7d2ef30842925",
+      "bytes": 3073,
+      "mode": "100644"
+    },
+    "modules/nexus/common/AnimatedLogo.qml": {
+      "sha256": "d91ad38b8a17846c3289238c19636491acb876629778e96dddbe5579c21574ab",
+      "git_blob": "6d2aaa0037645f452f9b6f7a498aa3cb997e6722",
+      "bytes": 16469,
+      "mode": "100644"
+    },
+    "modules/nexus/common/DialogRowButton.qml": {
+      "sha256": "727a5d35670f37748747840ded40e8cfa922f3afe698a7dc6aab4c2a0172b323",
+      "git_blob": "5b6fab9e93887f234f924f4fe5a338cdde7a9233",
+      "bytes": 7721,
+      "mode": "100644"
+    },
+    "modules/nexus/common/ToggleRow.qml": {
+      "sha256": "3b7420daf3ae184ad4d99e7e2450a1227b29c94ac9344b13f789b92bf2067f7f",
+      "git_blob": "9a6cd04b7a19e4a0bc00cb8c7a2a1ff6d4145e6e",
+      "bytes": 2173,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/audio/AppVolumes.qml": {
+      "sha256": "beca823eac3ce0f55a19bd12be7df5fa269c355347a91d558f67e034359a3e66",
+      "git_blob": "fb4bc9d473d771247e8682dfabf094716a337b65",
+      "bytes": 2209,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/apps/AppInfo.qml": {
+      "sha256": "a367b0c4f7df742117219ef9c33cd74e29a60f458550cb1315973823ae1f9349",
+      "git_blob": "73d9325111d065a7499e7727cc9b7f5592f9203f",
+      "bytes": 5498,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/apps/AllApps.qml": {
+      "sha256": "ca29a70b04c83e6bd11ca37f10246e4ba998fd6f5f5e29079dc778af6347b92d",
+      "git_blob": "c56570b5e851b8387578462812fe446e71d2b01a",
+      "bytes": 3366,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/DashboardPanel.qml": {
+      "sha256": "cb13e75d8d532e568e4c71f16023e5348f3cb9d200bd23b6d2937b6e1bf22bef",
+      "git_blob": "71fb1f3c58b04877ddc04c709410159d3b9d16f5",
+      "bytes": 4053,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/LauncherPanel.qml": {
+      "sha256": "24dc1599c4d329bb942882379237a578839c6a61e9fe7ae0728ad416079e2e93",
+      "git_blob": "169e6f738705270ac99efabf1b81a3dd45039adf",
+      "bytes": 4784,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/UtilitiesPanel.qml": {
+      "sha256": "1f13ab63f7c1be935ae5b22a83dff413dd36d6cd170fe079708917185b428907",
+      "git_blob": "5863037250ca3d27de76f7932f873428de0e4330",
+      "bytes": 4449,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/SidebarPanel.qml": {
+      "sha256": "58abf6fa0a6d2ed09730213664376c722f6394bc570f892e0898b03fd6b47cc6",
+      "git_blob": "2292e17f82be7ec918c0ee375c68ce6c92b4244c",
+      "bytes": 1073,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/TaskbarPanel.qml": {
+      "sha256": "019d3eb6b4b1addb7894d4aeb09490f9f5ae7622ee9608e923b454d63205bd5f",
+      "git_blob": "79f615e614eb9fc467dc617285f22596a718434a",
+      "bytes": 3509,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/network/AllNetworksPage.qml": {
+      "sha256": "265c16eacf23e75fd8db8453352a6ecc1d36217e14ea77d328c649acbd8cdcf3",
+      "git_blob": "66a2bccfd93c4ebdabb2d687ec058afb38a32ec8",
+      "bytes": 5492,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/network/NetworkDetailPage.qml": {
+      "sha256": "c1a7b44f0574c7e24965723569d7d12fb00b0f7a269a2a321b1dd15719fb5087",
+      "git_blob": "a295675b314a4c60effaccf0ca865af61cf96ad9",
+      "bytes": 17018,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/network/SavedNetworksPage.qml": {
+      "sha256": "e4f490fd163b0a335afa227685a117f66e8277d7aa266b540f480387f52bacaa",
+      "git_blob": "e00bfada14ed760eeafbc8e94fe819d612431bf6",
+      "bytes": 4719,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/network/EthernetDetailPage.qml": {
+      "sha256": "7460c111dc96c55ece848430c662e19acac2280c8abd395ed459124ce7a69ecc",
+      "git_blob": "e9b5c64e842b0187b7c3a59ab0981677fd118fb8",
+      "bytes": 12260,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/network/AddNetworkPage.qml": {
+      "sha256": "2205f9a93e561c50ba9f3cfd3e6df71980206d3a34f5fa8d087ba0f6d11748f5",
+      "git_blob": "c77bbc40adb10694da47bddff5e82ddf381ddd43",
+      "bytes": 8411,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/network/AddVpnPage.qml": {
+      "sha256": "24fea177cbe71088be7cbb6f16949f1ac0d4392f3a3fed3b59883851079d0750",
+      "git_blob": "6573660aaadb6195e5152999f19be9bd5088e989",
+      "bytes": 8024,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/bluetooth/BluetoothPairing.qml": {
+      "sha256": "9ddf68f710cabdb4d021885c18b8053f9d590fbeaaaebf5db2bd783331aaea31",
+      "git_blob": "25c50447157e19edca7dec05e38355e51e450cb3",
+      "bytes": 6680,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/bluetooth/BtDeviceInfo.qml": {
+      "sha256": "78c8fc39624cb93df6e2e99b42f66046ca0ee40d25baa519c706367726f45e58",
+      "git_blob": "d41a78f6a72991bb243f70d016defcee104a7533",
+      "bytes": 8972,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/services/NotificationsPage.qml": {
+      "sha256": "9c7a44bb423d2e19d9200caa074230edc75e9d127f9f6aad20a984d4ca6a42e2",
+      "git_blob": "3d2650bd1d4dd79d0895e800ccb8ec077ec80a78",
+      "bytes": 6711,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/wallandstyle/ColourSelect.qml": {
+      "sha256": "13ed125b028da85ab86e23d15222731b5e5c1b3fe701810aba7134620d91033f",
+      "git_blob": "e1145e4d0f3f8aa3f31635156007abb3ed0fa923",
+      "bytes": 1324,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/wallandstyle/WallpaperCategory.qml": {
+      "sha256": "e49c2f7a21519ede49f878cad9819fb4b011f7c8c93f117eb0835733555de0b6",
+      "git_blob": "7b35fb3ade06daee3c034156780dc079e246d247",
+      "bytes": 1532,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/wallandstyle/WallpaperSelect.qml": {
+      "sha256": "892abc0f519d58b18b7c1b15da925278e06a78d0d664eafdfde685f32cefe36e",
+      "git_blob": "588dbc16a1d524bf4bff882a8bd17a63164e7d0d",
+      "bytes": 6516,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/taskbar/BarWorkspaces.qml": {
+      "sha256": "b64b6873121b1959afc3f221083c4ef24d537f41227f2942f48be6a1f8b38bb2",
+      "git_blob": "3daf046e7d8c3471d37afb62532514c8373e9191",
+      "bytes": 3055,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/taskbar/BarActiveWindow.qml": {
+      "sha256": "6c82b8ec5c34a215e514c287237d7f35b1df41159f8353cdad1865f896c7aec0",
+      "git_blob": "6ef77f245254db6dc38e705f48d90ffdbfe83467",
+      "bytes": 1489,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/taskbar/BarStatusIcons.qml": {
+      "sha256": "81bdfa3a8b572854fd241135eda34f428fc0b36dbefb9ad5839fdb0d1ab52908",
+      "git_blob": "9fd63f1cf47eda2cb0ca9fbb11c3c0e2208b073d",
+      "bytes": 2971,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/taskbar/BarClock.qml": {
+      "sha256": "5b59e888e839e04954efda4062e2035fd7e89332c27269ae97edb4700a6144bf",
+      "git_blob": "8b358a368dc3a66a98519c8234eae4c5e489cca9",
+      "bytes": 1239,
+      "mode": "100644"
+    },
+    "modules/nexus/pages/panels/taskbar/BarTray.qml": {
+      "sha256": "1ec8e7b2b3f48f8c907ee26101c2e5fb70b765a6d6a1753132c075729bb24664",
+      "git_blob": "55742988c1ecaf1f55c94a2bcf2e4a51b5958200",
+      "bytes": 1400,
+      "mode": "100644"
+    },
+    "modules/dashboard/dash/DateTime.qml": {
+      "sha256": "651c1817bd0fef304f33a80bb22dce48cc3894063cc02be8ce064b3ee25f04b4",
+      "git_blob": "9b3c01811e016cb25e958c1cddbc2594b9b1023e",
+      "bytes": 2620,
+      "mode": "100644"
+    },
+    "modules/dashboard/dash/Calendar.qml": {
+      "sha256": "43fec6e6129d1fde3bdfcd190bc9b5a1b4fbf4531d59dcf1e567e922985649ee",
+      "git_blob": "b763d80751d68c63ab9c5b4e4da0436b24839609",
+      "bytes": 8408,
+      "mode": "100644"
+    },
+    "modules/dashboard/dash/User.qml": {
+      "sha256": "1cc273afb374ee49235ca1ad16a3bde4046498878c0bae8e4be5e6e4d1bf88c7",
+      "git_blob": "b6e4f74b1a696fd033e900b6564b16aa105fcca6",
+      "bytes": 8322,
+      "mode": "100644"
+    },
+    "modules/dashboard/dash/Media.qml": {
+      "sha256": "b526526a3a1e8fbd63c2213ab6a01a3a21f19f07c1afa91d4de017150513e74d",
+      "git_blob": "37c0564233da4916452e0eca3c835cf974287b0b",
+      "bytes": 5160,
+      "mode": "100644"
+    },
+    "modules/dashboard/dash/SmallWeather.qml": {
+      "sha256": "9517df7f9dde6fc287180543b7af86db265b021c2aac890daa44c9d139f42730",
+      "git_blob": "017ead11365fcd9bbf2c49999e15424287d33aaf",
+      "bytes": 1691,
+      "mode": "100644"
+    },
+    "modules/dashboard/dash/Resources.qml": {
+      "sha256": "1ddde3ab29a61da7373da2523de25030e95de25b9228892c4c7247804db2a0ce",
+      "git_blob": "898f69a41561936d6d9eb9d5cd338ddf3e3bb194",
+      "bytes": 1572,
+      "mode": "100644"
+    },
+    "modules/dashboard/performance/NetworkCard.qml": {
+      "sha256": "2d18f130e65204866a78d67d208deb589cc0de8d3f615ae1727be423a86d9d8a",
+      "git_blob": "a23ce4eecd73263a343a4be76c8c039aa68e2809",
+      "bytes": 5852,
+      "mode": "100644"
+    },
+    "modules/dashboard/performance/BatteryTank.qml": {
+      "sha256": "2f797414d678535ca4f46909be5a10dc0ee2d870601ae32aeb29342a1c536424",
+      "git_blob": "cf755e5cd934133e7240c3c7f259c3b5beb49384",
+      "bytes": 4719,
+      "mode": "100644"
+    },
+    "modules/dashboard/performance/HeroCard.qml": {
+      "sha256": "81c3604b91a29242c0b2000b2a26ec03f88e9d20ab067a93119bf12717bc26a7",
+      "git_blob": "379881773b4b4617ecf5e02879e10126f4507462",
+      "bytes": 4398,
+      "mode": "100644"
+    },
+    "modules/dashboard/performance/MemoryCard.qml": {
+      "sha256": "0d4d3dc7edf82eb1cb71270cc03faa1371ab3cb573ed986bd55436c4495ba13e",
+      "git_blob": "61c6377ed4d0e0c8aaa09f0e0a1874e2ebbd4f75",
+      "bytes": 2601,
+      "mode": "100644"
+    },
+    "modules/dashboard/performance/StorageCard.qml": {
+      "sha256": "6a90355537de504a26ab880300c06d67e85c369addd669f7d0ec42e776ce1d18",
+      "git_blob": "482a544a42541567e76c3345745389f11b75395e",
+      "bytes": 3931,
+      "mode": "100644"
+    },
+    "modules/dashboard/media/BackgroundShapes.qml": {
+      "sha256": "d12dac4b46c2160321a344d8b31af4e7250499ca4c2fc6293c51fdd12813621a",
+      "git_blob": "8523b9b1eabdb165b6b0c8ce67455c23ce9bc108",
+      "bytes": 3300,
+      "mode": "100644"
+    },
+    "modules/dashboard/media/LyricsAndSelector.qml": {
+      "sha256": "8a7fad5274884daa7abf8c68216d0332f2f6cc8148d2ea74a47ad98975a607cb",
+      "git_blob": "8037c507e9eb67e9c0bb20a61fee39583aa1fd16",
+      "bytes": 2243,
+      "mode": "100644"
+    },
+    "modules/dashboard/media/Details.qml": {
+      "sha256": "9c81d9b1952f055560cd14e71c4ee58d2e47308d77b3821a33d20886534cfbf4",
+      "git_blob": "28ce147defc224d3bc5b125426b6b9c2b4c10bf3",
+      "bytes": 6405,
+      "mode": "100644"
+    },
+    "modules/dashboard/media/LyricsInfo.qml": {
+      "sha256": "b317a2e51edf77a4a4618b5898497814fc4c8595a33b6ed8c25a30b269762745",
+      "git_blob": "4586a26f530329f8dd7796a27c81b037b5d3c239",
+      "bytes": 6235,
+      "mode": "100644"
+    },
+    "modules/dashboard/media/CoverVisualiser.qml": {
+      "sha256": "d326d57c082df97f29c7f7e90067519b52e63e0f39e2c825dfa0ac4df185d008",
+      "git_blob": "e642b466386922f4d5e3c0c879a1d4d4ca11bf11",
+      "bytes": 2534,
+      "mode": "100644"
+    },
+    "modules/dashboard/media/LyricList.qml": {
+      "sha256": "2274d3992d1eff15b32c9334abcc5f64090d0920719e191e8c1eea5642378b8e",
+      "git_blob": "44b939080da5cfcbdb95b03c4b20f41330f0ddd8",
+      "bytes": 9105,
+      "mode": "100644"
+    },
+    "modules/utilities/cards/Toggles.qml": {
+      "sha256": "e3ef2ec0c1d4241d0c67a9e6096b8f261efdf0dd73c385ed1728f1043386b9f9",
+      "git_blob": "4cb09978182852d23fbcbb3e18f8e447a72bd111",
+      "bytes": 5385,
+      "mode": "100644"
+    },
+    "modules/utilities/cards/IdleInhibit.qml": {
+      "sha256": "9c5b26774266e9414dfb4f060fca2b7e9b50be20a6f2568d791010a873196a8e",
+      "git_blob": "c38465a25886eeac0853ae330b16de9e9e956e07",
+      "bytes": 3747,
+      "mode": "100644"
+    },
+    "modules/utilities/cards/RecordingList.qml": {
+      "sha256": "57b8f303ee7a990973ba2bfb68627c73b444a20b7fb9dfd088b7071694351896",
+      "git_blob": "be4848d6bb59a41a5738fa9e724456b5e219449f",
+      "bytes": 7285,
+      "mode": "100644"
+    },
+    "modules/utilities/cards/Record.qml": {
+      "sha256": "3a579fadbb4c09be57b20cdd92d609ce6fa008f38efadf1729744b2f1ea9e071",
+      "git_blob": "cdaaad0bd851708eae0a9867b4ff33e864063a62",
+      "bytes": 10202,
+      "mode": "100644"
+    },
+    "modules/utilities/toasts/ToastItem.qml": {
+      "sha256": "2a9d35b52e1e823e4283a83bc9d3d639f865409d4d5378c1cf270efdccf09666",
+      "git_blob": "0b3a68ee4000677dfcbb0a403e54784b1c95ac0d",
+      "bytes": 4570,
+      "mode": "100644"
+    },
+    "modules/utilities/toasts/Toasts.qml": {
+      "sha256": "8a929f5ec48932d7d248a5dee4ac1ce98fd1fe2fee5581add68fa80a93244793",
+      "git_blob": "4f6cef1850fdf8e5e7a068c11419d4a1db97e27f",
+      "bytes": 4172,
+      "mode": "100644"
+    },
+    "modules/launcher/items/SchemeItem.qml": {
+      "sha256": "a99363cdfdfb7612f9af26decf49af860bbc15034c0ba5aac9710dc4bf607bb2",
+      "git_blob": "a2f466ccd935643fd3443c69c20537bfc1da9e01",
+      "bytes": 2940,
+      "mode": "100644"
+    },
+    "modules/launcher/items/ActionItem.qml": {
+      "sha256": "da1fd29446f865e196e7c666bb5ae757e09f6a0c854990335bad399afca4b824",
+      "git_blob": "b7bbebbb9d13ad6d18e769a1b5b041ac7cb3644f",
+      "bytes": 1722,
+      "mode": "100644"
+    },
+    "modules/launcher/items/CalcItem.qml": {
+      "sha256": "fb796488b4f1414e1fd38e585d90cb09f65993ee3118995709c2a0e045307295",
+      "git_blob": "945602b89cc92319ced602bf495cf3ba37ebb67d",
+      "bytes": 3752,
+      "mode": "100644"
+    },
+    "modules/launcher/items/AppItem.qml": {
+      "sha256": "1fa6918474e12c649debdbba9c4d70bcc5c2ed0c7f0bd0f3224698d8d2ec7c9e",
+      "git_blob": "6f14e919492ab4026e879657001a992cfe7897a6",
+      "bytes": 2465,
+      "mode": "100644"
+    },
+    "modules/launcher/items/VariantItem.qml": {
+      "sha256": "1edab66efbef98b56a304372ffb65f1eaf9c3d71eabbf44bcb78b585018d9dfe",
+      "git_blob": "fa3fb25919f37f163584651fb354d4f68c9ffbde",
+      "bytes": 2092,
+      "mode": "100644"
+    },
+    "modules/launcher/items/WallpaperItem.qml": {
+      "sha256": "0b8b0a3916159f30072cd493653de60b74dc66964d5b2675f1c474c6a37bb3b1",
+      "git_blob": "66f6df3317b055662c6e05b8b6e1649af54e3d16",
+      "bytes": 2744,
+      "mode": "100644"
+    },
+    "modules/launcher/services/M3Variants.qml": {
+      "sha256": "9525ea54a4b83d080c72acab582f45c0ad6f97afbab1bc9e4c6ead9d668c75d6",
+      "git_blob": "967e4631d06359fd7a66eac036d58409ad7af07d",
+      "bytes": 3071,
+      "mode": "100644"
+    },
+    "modules/launcher/services/Actions.qml": {
+      "sha256": "ee6cf7e9067eba0d4aeac8b412fffb50256c356487fdb6ea55972ef39b3dc1af",
+      "git_blob": "b1990cd6b2813db93a8bbe0d298b8af04562ba86",
+      "bytes": 2013,
+      "mode": "100644"
+    },
+    "modules/launcher/services/Apps.qml": {
+      "sha256": "dc6b8778cb46e14c9f7b9920747a07f350369cf6a90bd2457ee1b935802d3832",
+      "git_blob": "1b8740e9b59332cb1b76747e45a515e08f1eb9a7",
+      "bytes": 2409,
+      "mode": "100644"
+    },
+    "modules/launcher/services/Schemes.qml": {
+      "sha256": "79a36ae84ae7a0d370dc5260834e1c2795d903114555a40f66e658e08c8d19c1",
+      "git_blob": "c7dcbdfb665977889a064312223c636276aaf71a",
+      "bytes": 2382,
+      "mode": "100644"
+    },
+    "modules/bar/components/StatusIcons.qml": {
+      "sha256": "2e2dc140a2109481f430bf74efe88ff7d948e40aa6cc37a486bceac23d38b30e",
+      "git_blob": "90ad09b5d5a9431ab28c51282d990f2ef1d83089",
+      "bytes": 5777,
+      "mode": "100644"
+    },
+    "modules/bar/components/OsIcon.qml": {
+      "sha256": "ef3e9a19d933f11a39be7dc02d2a54fe4cb3e557410c589931fa6a311f503dbe",
+      "git_blob": "a4546fd53976aca03b8eeb4086f1cd999b5c9277",
+      "bytes": 1156,
+      "mode": "100644"
+    },
+    "modules/bar/components/TrayItem.qml": {
+      "sha256": "d39fa9a7d1ae72072f94dd59af2ec41cca2967c7c5c21439f42273ce4296ffc7",
+      "git_blob": "5bc9f99339a45f459711cebc8ef0b351511c7f2e",
+      "bytes": 822,
+      "mode": "100644"
+    },
+    "modules/bar/components/Tray.qml": {
+      "sha256": "ffc8ed0a18e899bcadceca5336eed185130558f65f5361bfe76e872f0afdf40f",
+      "git_blob": "de9aa9512a60b97d9b6863b933bf096d326cd3f6",
+      "bytes": 3599,
+      "mode": "100644"
+    },
+    "modules/bar/components/Clock.qml": {
+      "sha256": "879e47048840ab8fe21fb81030c3985683dacc45a3e16825079f43285f75b047",
+      "git_blob": "8b812edc17fb59878619af9f241f43986959c8e3",
+      "bytes": 4486,
+      "mode": "100644"
+    },
+    "modules/bar/components/Power.qml": {
+      "sha256": "b9cec6eef9df3c807128296877ef2fe28f9e0f51d2232d98b1463cdfdc2c753d",
+      "git_blob": "0740e14bb3f35664ced08e7c3f0cfce3d148542f",
+      "bytes": 855,
+      "mode": "100644"
+    },
+    "modules/bar/components/ActiveWindow.qml": {
+      "sha256": "141b9ccca379eb7cce6643e7175d4f7d1e55a3169601461330c3576ef11429d9",
+      "git_blob": "e23cb6f6dafc904a97a3dce9002c0ed688ef40dc",
+      "bytes": 4113,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/LockStatus.qml": {
+      "sha256": "48b1c2af8b9604e56007e2be0c2e8d6caf97beba043f7dc67b89994b0c126dc8",
+      "git_blob": "30f778c3b2f94cc94abc6f058966386e1765ec43",
+      "bytes": 380,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/Bluetooth.qml": {
+      "sha256": "7a227a67a38a45d186120dcaab642c7eb802dd0118f84bf2b2de3853c6436120",
+      "git_blob": "27bf58955356d7963985a260d40430bdb6990baf",
+      "bytes": 7071,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/ClipWrapper.qml": {
+      "sha256": "7622cbb2909049ec2b43ef148ec3384cf46a4d0a2184529b970ad2c61bdc44a9",
+      "git_blob": "997852197cdfeb3e79d3b10c5311ec75dd047c98",
+      "bytes": 1627,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/WirelessPassword.qml": {
+      "sha256": "bab956a4939530753de0c341dfeee549dc9deae8c1d3122656a31825daa0facd",
+      "git_blob": "2763223d507a1d55b1bc3fad8c5265284ce46be8",
+      "bytes": 22653,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/PopoutState.qml": {
+      "sha256": "7e202ed323c64a5e8b9e01062bc130ec72df52f57647dacf35234872a930b47a",
+      "git_blob": "6be8169b4aec278bdac6d7e309d415c82d9204cf",
+      "bytes": 132,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/Battery.qml": {
+      "sha256": "7359e58ad66bf7bc8be737c4c563b350ab9c9120371bc8d981ef3bb0ec02a1a2",
+      "git_blob": "37ae38b6d54fec052b5e28adbb4379e37be4c43f",
+      "bytes": 8226,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/TrayMenu.qml": {
+      "sha256": "e944a3940e03ad16d4bf8dd9b173a6b3ac51e0b9003e7cdd72ce6e11f32c0977",
+      "git_blob": "59a88e91e64ade8dcd74f7553e2786f55cab2b30",
+      "bytes": 7481,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/Wrapper.qml": {
+      "sha256": "03682cbad2e76be151e9520a00f095711e4114e478e165767425686de15be87a",
+      "git_blob": "c0772e617780614378e1f7299c67eb2fc8d096f4",
+      "bytes": 5997,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/Content.qml": {
+      "sha256": "cb07dc42ecc66651c8e0f45b70621980543c28541cd024a363392ab31a1a1fcc",
+      "git_blob": "2ba14cdc3d29e50a1154cfddf95b9e8e00ded768",
+      "bytes": 6608,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/Network.qml": {
+      "sha256": "2cc9daffe541b8eb4c9c968d6102005c5f5ff4d295f11465f1e864cb4811420c",
+      "git_blob": "5d022e14ab1d00603771ea0aab0148e6e3d46613",
+      "bytes": 13816,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/ActiveWindow.qml": {
+      "sha256": "bbf0371c2f774f147f6f6f6c167749c1e7f2161d8285c3bdbcd2fc4b8ffcd174",
+      "git_blob": "dc2ef8cf57ddef9e2ce217dd7e38937d38bf952e",
+      "bytes": 2818,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/AudioPopout.qml": {
+      "sha256": "7ea5e3158479af91f694ec134a053200ebbd4307f4e9364c37991dd251615990",
+      "git_blob": "d9a072877374cac2f3291da2e0c3117cd5e10650",
+      "bytes": 3324,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/kblayout/KbLayoutModel.qml": {
+      "sha256": "64c200fe4a34be1ddd81d22746154f70a7815faa144cc73bdc34496782a93e0d",
+      "git_blob": "26ab109bc02b385a070de0b7e096946f2fca35ce",
+      "bytes": 6636,
+      "mode": "100644"
+    },
+    "modules/bar/popouts/kblayout/KbLayout.qml": {
+      "sha256": "34755e8783ac7b6aeb0e71435ad3f22afe3da6fe5994efededb8d807c80845aa",
+      "git_blob": "a474448d7f72dab34c36c593d9c3927299c6bb1a",
+      "bytes": 5630,
+      "mode": "100644"
+    },
+    "modules/bar/components/status/LockStatus.qml": {
+      "sha256": "d9b5b0af2957b0e7a78dad963d550bb7ab94b835a04eb5fdd42bbf9a39811342",
+      "git_blob": "eb6da0d621bcc9dd59fe3302cfcf564c8cf122ca",
+      "bytes": 1969,
+      "mode": "100644"
+    },
+    "modules/bar/components/status/BatteryStatus.qml": {
+      "sha256": "70eee8a13cc2fd0499a7b26d8dd634130a5d707f04ad6a3685d456ffcf0cee5f",
+      "git_blob": "93daed09654b2956908830ca99a5d1a4e5957ca5",
+      "bytes": 828,
+      "mode": "100644"
+    },
+    "modules/bar/components/status/BluetoothStatus.qml": {
+      "sha256": "b48500b71ec5ca9327ea620758ef54d27d4122b51b52f9619ffff86426730376",
+      "git_blob": "300ebdf86cc01cd5c72926d3634890d20c0acd9d",
+      "bytes": 2275,
+      "mode": "100644"
+    },
+    "modules/bar/components/workspaces/OccupiedBg.qml": {
+      "sha256": "9b1018a0c9782c8f6a4493e8c1f25c62a823f41577cfa5425f95dc7a2aaf7b8f",
+      "git_blob": "2c484743cdeee92db90662730c551ae73ae1f7d3",
+      "bytes": 3010,
+      "mode": "100644"
+    },
+    "modules/bar/components/workspaces/SpecialWorkspaces.qml": {
+      "sha256": "16b08befa5cc52885fb59466f159295a6fb5439f13e7a558b1e74b9d85f6e175",
+      "git_blob": "5eb602ff5b5bd054c2246af38d9154bd17c51d87",
+      "bytes": 6391,
+      "mode": "100644"
+    },
+    "modules/bar/components/workspaces/Workspace.qml": {
+      "sha256": "ef040ff72929a13791ccb484dfb39f19a4818c3fb9197ba8ea36d951bd3f9e50",
+      "git_blob": "af314c2940d5775dd2dfba58d819b9575f2cf19d",
+      "bytes": 8758,
+      "mode": "100644"
+    },
+    "modules/bar/components/workspaces/ActiveIndicator.qml": {
+      "sha256": "4be3a79ceac9f6e37effb0358c06336858b6ceb711360fbd6681179de031517f",
+      "git_blob": "a4501529972565bf0cd5f5d2b00b4c3518204fc3",
+      "bytes": 2007,
+      "mode": "100644"
+    },
+    "modules/bar/components/workspaces/GapMarkers.qml": {
+      "sha256": "7bc61bf3708dbf0f049087dc15b71811fb18cd1f2b9ae0bc7193659aef9ed6e2",
+      "git_blob": "7b57ff43d41f8b958aa1920ad1898ce6801acbb8",
+      "bytes": 1540,
+      "mode": "100644"
+    },
+    "modules/bar/components/workspaces/Workspaces.qml": {
+      "sha256": "6ba4feb941c6e14277b9375c23134d25c55879077433a8734e39a53f73b7baf4",
+      "git_blob": "53523179919aca28dedda5d4b3717f5871eb3ecb",
+      "bytes": 7074,
+      "mode": "100644"
+    },
+    "components/misc/CustomShortcut.qml": {
+      "sha256": "b5351e36bc106c7e06206b597be28262715eb73423864a498f794423af147208",
+      "git_blob": "9bbcf1f76155691f786c57db2c0a7c697374dc11",
+      "bytes": 143,
+      "mode": "100644"
+    },
+    "components/misc/Ref.qml": {
+      "sha256": "9d00330ddda0749f754260f0340dc59532051243a419a0e507e0f4a103104cd5",
+      "git_blob": "0a694a472d54939142a17c6be34a010605312e70",
+      "bytes": 158,
+      "mode": "100644"
+    },
+    "components/effects/Colouriser.qml": {
+      "sha256": "2646e63eeb85b4b7e1ef48e867481521e3a9c9eb61b9268026f0a187a3b63c21",
+      "git_blob": "b8abebb14880877683debe1cce9ef56db9a8e3fb",
+      "bytes": 242,
+      "mode": "100644"
+    },
+    "components/effects/Elevation.qml": {
+      "sha256": "1b10528634ae9c5397da7f6f60d155b18e0b7276fd8cb9554b9aad87775d5645",
+      "git_blob": "9b8822c5a12fbfde4a43b0b048c71649313eae33",
+      "bytes": 400,
+      "mode": "100644"
+    },
+    "components/effects/ColouredIcon.qml": {
+      "sha256": "9904403fa23b2ab0d310f0f355ac6c964f413c2c817548a8295fcc85a804c105",
+      "git_blob": "f5556be7b50a6d3fde8c1cca0b1529d0233a0e30",
+      "bytes": 655,
+      "mode": "100644"
+    },
+    "components/effects/Mask.qml": {
+      "sha256": "3b3c61882775eaf6b1d79d054b0d81da0fcb8f9a280f35fa43b28886070d1624",
+      "git_blob": "fb463adf06af6771e040e8328a5655b4124853e0",
+      "bytes": 111,
+      "mode": "100644"
+    },
+    "components/images/CachingIconImage.qml": {
+      "sha256": "d789eb02b012d4001ddde6bfd250440fc734eb325e8ba80201aa0a5d1590088f",
+      "git_blob": "001e95de4d6591e1eccfee1da5dd34638dfe5d34",
+      "bytes": 1014,
+      "mode": "100644"
+    },
+    "components/images/FadeImage.qml": {
+      "sha256": "0508b06456979d969c854ea21ed58ae83f625da0cbd71e2c399cbc243d40f57e",
+      "git_blob": "a397863b57c402c3c65d47dad9786ccd5b4952ca",
+      "bytes": 1862,
+      "mode": "100644"
+    },
+    "components/images/CachingImage.qml": {
+      "sha256": "1975baaa613da28cabd65a685ea0884682b475fd161d92d11cbee03ba7fbd159",
+      "git_blob": "1e932dbada980a4afbcafba5fb94a42ea0c8375e",
+      "bytes": 365,
+      "mode": "100644"
+    },
+    "components/widgets/ExtraIndicator.qml": {
+      "sha256": "14b9aa3fbe05811ee840d028e16395bd139e361e9fa4dfdc918f7af9dd91d33e",
+      "git_blob": "2aeeee88617b0135582fb30b1b24e375aef4e8aa",
+      "bytes": 1079,
+      "mode": "100644"
+    },
+    "components/widgets/CoverArt.qml": {
+      "sha256": "373542849aa3a57f66e626357054453460bea101df34a7b5cafeecb30298e791",
+      "git_blob": "1c7fbdb0264f0406717bdb67877be4da3cf002e5",
+      "bytes": 2497,
+      "mode": "100644"
+    },
+    "components/widgets/WavyTopRect.qml": {
+      "sha256": "673f19f6d52ac8ce33f007de59aadd391fd713b665ff11af842ea966d5dca9e6",
+      "git_blob": "4d42e7b77d9b2717ddf0bc7ce62feb658a59259a",
+      "bytes": 1185,
+      "mode": "100644"
+    },
+    "components/containers/VerticalFadeListView.qml": {
+      "sha256": "3aa925c29a150b2c86a2f90dc7cf4017b2f016f4e335e7e22300091c696d5995",
+      "git_blob": "8950939defa267c6bb5205d1965b1107f788b0fe",
+      "bytes": 1952,
+      "mode": "100644"
+    },
+    "components/containers/VerticalFadeFlickable.qml": {
+      "sha256": "a6c2c3fc27616297b80fddbf8c94cab38ff576c2353b0b7419557b43ec72fc10",
+      "git_blob": "020972ffbcdbc9a36a91a58e2865badc07f2b0f6",
+      "bytes": 1918,
+      "mode": "100644"
+    },
+    "components/containers/StyledFlickable.qml": {
+      "sha256": "531148039587e360ef37d330b350891de017f3b965b5bc2823122b4df8422f6d",
+      "git_blob": "5411c4e145a868bc0bf3d9a551404ef14af7e4ed",
+      "bytes": 614,
+      "mode": "100644"
+    },
+    "components/containers/StyledWindow.qml": {
+      "sha256": "fc3b79e63a890353accf857ccdbc7e40c8c91833f8ea7b81ff418bb86408affc",
+      "git_blob": "72bbed6f15a74dc38f98ab475d7422ea5e2b94e6",
+      "bytes": 356,
+      "mode": "100644"
+    },
+    "components/containers/StyledListView.qml": {
+      "sha256": "b20a6f5857306586710bd66a867177440bd3679c8ee3d22d9fd71bf3dbe4b24c",
+      "git_blob": "484421e542c9deed8eb5ee0d4a841e5369de173a",
+      "bytes": 613,
+      "mode": "100644"
+    },
+    "components/controls/CustomMouseArea.qml": {
+      "sha256": "76fb4fd1f8924acc82294fa5606f84bbf919f3fa79c7732d52ad7df5115aca7b",
+      "git_blob": "7c973c244b6bcfb90cde6905e535ab94b544369a",
+      "bytes": 537,
+      "mode": "100644"
+    },
+    "components/controls/StyledSlider.qml": {
+      "sha256": "9cf87590407f2b87849dc4780203652bd4efaefa46f05678050a17b368cd72f4",
+      "git_blob": "aaf95cafd7fefd5df5a78eb1afa14cf8e8d1dc86",
+      "bytes": 5525,
+      "mode": "100644"
+    },
+    "components/controls/FilledSlider.qml": {
+      "sha256": "8773dca713ee89c2c2f17da23a71ed0365bb955882476492df8e186a9c759a39",
+      "git_blob": "5dd8b64119dd2894e8ac45f3e75bcd3ee4979ec4",
+      "bytes": 3268,
+      "mode": "100644"
+    },
+    "components/controls/CircularIndicator.qml": {
+      "sha256": "fa5ccc4c39451aa0d516ab2bbe523aae685e400f1e28d96ff7e6343ab182738d",
+      "git_blob": "5624050346ea53c8e213b43790fc1e38312bf0b9",
+      "bytes": 2825,
+      "mode": "100644"
+    },
+    "components/controls/ButtonBase.qml": {
+      "sha256": "6fad0b4054107bfaa021a2608f6afd452a9da63c80dac5935dfd63bca8c62b76",
+      "git_blob": "48231e47d9f025ae2d39190183627ef41b4d42b2",
+      "bytes": 2768,
+      "mode": "100644"
+    },
+    "components/controls/TextFieldBase.qml": {
+      "sha256": "9c9f5f22021903602dab8ab95cbf631d47775770023e9831c5ad7453a5e155fd",
+      "git_blob": "84488f3bb20d64cc4285eac88b8d6eda87fd72a9",
+      "bytes": 2350,
+      "mode": "100644"
+    },
+    "components/controls/SearchBar.qml": {
+      "sha256": "5727782ac353981d69048801ea8e07758716898dc078c3b891f0244ecb69e32b",
+      "git_blob": "8f4b20a767855b1ff69f2bfc7aed4ff92773d0d8",
+      "bytes": 2403,
+      "mode": "100644"
+    },
+    "components/controls/IconTextButton.qml": {
+      "sha256": "f9bc9a1f587f84ad861c51ac15551dbc8d1819604b67aff844532a37a7103b1f",
+      "git_blob": "30e66890ca8ba7c1ab07e424113825b7d03d6604",
+      "bytes": 2252,
+      "mode": "100644"
+    },
+    "components/controls/StyledTextField.qml": {
+      "sha256": "d53cb05509638d54b5fcfe9f5a6cf17633606be04e1c2289a9c40c69224175c9",
+      "git_blob": "bdd984e91a8b8379f65e0ed988f6b18405e4b622",
+      "bytes": 10596,
+      "mode": "100644"
+    },
+    "components/controls/Menu.qml": {
+      "sha256": "37788e7f392521f59ae22cd8a7e458d7307c7133b9f729249abb58ccdebaf854",
+      "git_blob": "f0a3da3a97b9db1a3be1ef76f907bf9de9bc706d",
+      "bytes": 6887,
+      "mode": "100644"
+    },
+    "components/controls/StyledSpinBox.qml": {
+      "sha256": "3401c5f2065782af9bd531dfbbad8fbf71bdb022967434740d29cdcf9fc7fe58",
+      "git_blob": "35a7b7c0b546673aac8d27d4ee17df03a485994c",
+      "bytes": 4725,
+      "mode": "100644"
+    },
+    "components/controls/StyledScrollBar.qml": {
+      "sha256": "06c8256f2c8fe90b61566f5b467c3c98781d09a0fe9993d7661b94f7ce5b10dd",
+      "git_blob": "6a61391cba6b75adb5fbc534fbc76e48dc164762",
+      "bytes": 6386,
+      "mode": "100644"
+    },
+    "components/controls/TextButton.qml": {
+      "sha256": "f559fbbf7daa1fe09b9cf8b422599d59fa7188d4b00bc934eaa3b5bce66bd33e",
+      "git_blob": "3597152564781ca704664bba262bfaa7c0eaa282",
+      "bytes": 1427,
+      "mode": "100644"
+    },
+    "components/controls/CircularProgress.qml": {
+      "sha256": "7a9a6c458bc1226d5cf12a116ab9b548afa5dff392a038cd286fce845f274c36",
+      "git_blob": "a501e12b4d69b3e3fb5c8824b02aeb94f97472bb",
+      "bytes": 3909,
+      "mode": "100644"
+    },
+    "components/controls/StyledProgressBar.qml": {
+      "sha256": "3cf0523868422d87c37997eb29d59a95d2613e1664748564bb9312b6d8c40cae",
+      "git_blob": "8ecbeb0bb243a593a0726d7d08c9a136ab885a62",
+      "bytes": 7733,
+      "mode": "100644"
+    },
+    "components/controls/IconButton.qml": {
+      "sha256": "55de51ad579c966c8ccf8504fed23aa908e93e2cb14515936a41e8489eaa9291",
+      "git_blob": "60316083464891bb95964fe31a5f2d6263693f99",
+      "bytes": 1710,
+      "mode": "100644"
+    },
+    "components/controls/MenuItem.qml": {
+      "sha256": "22641d916d45a07dae3433b7286de037f04d586dadf8fe66e778f6bf86a9b397",
+      "git_blob": "6f83e291049166908288fc34fa7ac960c8a77088",
+      "bytes": 238,
+      "mode": "100644"
+    },
+    "components/controls/StyledRadioButton.qml": {
+      "sha256": "5f8f10f18f0e927355b277c14f79eb4bddb6a30d949706a8545542a67e1f2c8e",
+      "git_blob": "ea095797fd8f6f3afc247c365a0630b5c811f1f6",
+      "bytes": 1537,
+      "mode": "100644"
+    },
+    "components/controls/LoadingIndicator.qml": {
+      "sha256": "9dde4a8bec380ed622004c941fc68ba82eb58c958e25eee985ad4a007b181bd6",
+      "git_blob": "8503c8893a61369e39e0e5b96807ba7b57d5faa7",
+      "bytes": 3586,
+      "mode": "100644"
+    },
+    "components/controls/StyledSwitch.qml": {
+      "sha256": "c69d78fa605026b5446d40f85abc837b8acbdd82335be608a15883dc0654a8e4",
+      "git_blob": "982f18daed0fac1f328d18f064014a054c3d2212",
+      "bytes": 6073,
+      "mode": "100644"
+    },
+    "components/controls/SplitButton.qml": {
+      "sha256": "05779902f79d29bc2b793da71a47642aaa1f7e133caa9d836e1913d64a6fcc0f",
+      "git_blob": "98d1bf3ec534b1aa57baf5f5485b8fe3092d116b",
+      "bytes": 4760,
+      "mode": "100644"
+    },
+    "components/filedialog/HeaderBar.qml": {
+      "sha256": "7a1c0e0f9229cc3dc0824783fefe142a794c813ff4d7650975513fe29c9611fa",
+      "git_blob": "19cb75a5f51aad21dfebda44d70ecd7ee195382f",
+      "bytes": 5017,
+      "mode": "100644"
+    },
+    "components/filedialog/FolderContents.qml": {
+      "sha256": "a28f378a089b1ee7e977bbc5fc114fbeca6fa7afb22fba03747b981bd1dd462b",
+      "git_blob": "ff9e6abeff30d260bf87fb82b85397f0267937d6",
+      "bytes": 6510,
+      "mode": "100644"
+    },
+    "components/filedialog/Sidebar.qml": {
+      "sha256": "e3671d38688107dba5c888fbdaf61cffb5aa73ec00b213a0053ccc50b00ed86b",
+      "git_blob": "8993dc437b045f39035e26f11f3066347c0f7e61",
+      "bytes": 4145,
+      "mode": "100644"
+    },
+    "components/filedialog/DialogButtons.qml": {
+      "sha256": "7eeb4e0565c2a5e0b8c77ae0a49b5f9b5bd4de5535610878da8545019c3b4efe",
+      "git_blob": "35b425ffea394983662cdd954a33dad180c68314",
+      "bytes": 2786,
+      "mode": "100644"
+    },
+    "components/filedialog/Sizes.qml": {
+      "sha256": "fd3637d2c748ba04d4e119df7d054d96fe2a7b54d59c9f2c9f45d4cc0d0b0663",
+      "git_blob": "c75202e3d13826f9c673c7f52a2cee163d209c03",
+      "bytes": 118,
+      "mode": "100644"
+    },
+    "components/filedialog/FileDialog.qml": {
+      "sha256": "9a2cf466bf50da3c0e21d7d4e22bae96de67ecf679191bd8c2fd8e0086cf0689",
+      "git_blob": "aa8f0007d6c07dc4b68b0b8a6b1d6d41f1d73db4",
+      "bytes": 2494,
+      "mode": "100644"
+    },
+    "components/filedialog/CurrentItem.qml": {
+      "sha256": "4865e66d600dcdfe70d91a56dbc625714c73b1d20d57e1ae3de009de5c7c256d",
+      "git_blob": "6f1753115d8e0276411ebd6bf7678c03c71af67c",
+      "bytes": 3112,
+      "mode": "100644"
+    },
+    "plugin/cmake/pch.cmake": {
+      "sha256": "108cd25007ac70f6bf2656bbc46e80a9599f67b220d87ce5263d9d7a9828f495",
+      "git_blob": "6027de6f0a1425b4ed7e5df08e652fa9c82e81cf",
+      "bytes": 285,
+      "mode": "100644"
+    },
+    "plugin/cmake/sensorslib.cmake": {
+      "sha256": "9a05859932cba1f79812845b17f9e15f2a9120fa2255e8ca4de44af7fb4a3120",
+      "git_blob": "67d9117af3db56cadd38aaa30ad94757e3c0f2c3",
+      "bytes": 378,
+      "mode": "100644"
+    },
+    "plugin/cmake/qml-module.cmake": {
+      "sha256": "786daccdfd0eda7c0027b41c133afd2cd86583256326137c56d57da8960b6cdd",
+      "git_blob": "7dde2a318e7d176032aff9ff84414c7c04aa27d3",
+      "bytes": 2627,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/requests.cpp": {
+      "sha256": "e911ec043eb05a28acb754252e15f6c7cc7745d68ecaf418fd5490bb497e23f1",
+      "git_blob": "0a49d081d4719ca9eb09d5badf7dfdc8d4ca0d30",
+      "bytes": 2740,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/requests.hpp": {
+      "sha256": "695c24d784b9fa79fae0d271248e9505070cfeee953f6db1f1c6449a09714f78",
+      "git_blob": "0933ef225e6929fba23c49be8314133ca29b7da2",
+      "bytes": 539,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/qalculator.hpp": {
+      "sha256": "cb107fb1308be583f09fb2f64b55e850c77197d0cf8f2b15554baa59664e4013",
+      "git_blob": "e5f8e2c1ea2f5ab3fcfefcf0aa0e40a3eb3e62f3",
+      "bytes": 1215,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/circularbuffer.hpp": {
+      "sha256": "e6e7c9b181bfba6c033a6ca791c61a7807be6aa2d97841127dfc55f5a15ff476",
+      "git_blob": "cf12bff286decc70e7ac64654769b69b50b473de",
+      "bytes": 1069,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/toaster.hpp": {
+      "sha256": "87dfe979922efbe7c759e53e22ddd0259f9b7f64af132f62b294224ea1e12716",
+      "git_blob": "0f7761517a451ea1ee049e0e68b435f16243d93c",
+      "bytes": 2119,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/qalculator.cpp": {
+      "sha256": "41a3cc424d63bcccfb81a4567224fd3d804cab0b6c7ab47e85dd95ffbdf34921",
+      "git_blob": "94cd9d0fee0def43323aab030f9192f7df8871b6",
+      "bytes": 3686,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/CMakeLists.txt": {
+      "sha256": "0c25e475ecc0f62088535b88daa1c48971ce9f951072a24fc342edc2db5634a3",
+      "git_blob": "86b3ce14c034aa91ca28efd3355e8bfe8f6cc279",
+      "bytes": 901,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/circularbuffer.cpp": {
+      "sha256": "addb5987c2bcb139161b0dc9f1fb78d2ac12975c3133779d782ff1fe45deada6",
+      "git_blob": "e6328dd64b6108753133c9c60037ad61e313f6b0",
+      "bytes": 1987,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/toaster.cpp": {
+      "sha256": "f35796c67ae2b22882d121da4b2b287d71298a4d1fc0869eb9cff2d67d149faa",
+      "git_blob": "92c03c796fdb0b37955e403771044ef845a2fb5a",
+      "bytes": 2827,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/cutils.hpp": {
+      "sha256": "f4c3c2dfc3ca0a36719288ae9751ba41a99d6377a0b7a254a802a82540098778",
+      "git_blob": "7d4591f19fcbdf7546abf9a8079c0fd8af63fca1",
+      "bytes": 1466,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/cutils.cpp": {
+      "sha256": "1066cddfd694651a6fa10331197b1ec820996699c3aa3eeecb754df0e1f66e4d",
+      "git_blob": "a15998d82013185f6b77918c128396ad9d521752",
+      "bytes": 7144,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/anim.hpp": {
+      "sha256": "248911c1268e3639f12472ba8ba43194132e5226ab5ebaf1bafbba76953a09b6",
+      "git_blob": "895b8e067935bf1fca97e91430e4499e8f49c580",
+      "bytes": 3185,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/tokensattached.cpp": {
+      "sha256": "941777762d5d16ba5fdb35765cb09ee5e98f974a1e389fc57b129760367fa68a",
+      "git_blob": "ab1a9ef0522b04976721bba560f6b6af1be69885",
+      "bytes": 3777,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/osdconfig.hpp": {
+      "sha256": "e03aa2faf7b8f00d35642b9ffd22484e461a07469f37ac003eb774989afeb556",
+      "git_blob": "d66220231d998ace6494aa7fef59e8ce07971861",
+      "bytes": 422,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/sessionconfig.hpp": {
+      "sha256": "59af8d202456a1823065a4c3774951deb45fb4aa7c38908381f52fdbb1a32392",
+      "git_blob": "88058b5be0776efec8b0491f4afdfcf62c81a68a",
+      "bytes": 1241,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/tokensattached.hpp": {
+      "sha256": "3102a96bc8ccb7bdc6f35ad8cc4b5d20940843c9f2f1563f01a302d9010eeb4f",
+      "git_blob": "333ff619c6caa094ff52f98afc2ccb3a42255da0",
+      "bytes": 2457,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/sidebarconfig.hpp": {
+      "sha256": "90df8e21f4795b7c21b8df691f5fbd884ecf50f68a519686b9312a67a4e009e5",
+      "git_blob": "ad5e9f82c17e9ccb901bc72bd774024926178ef2",
+      "bytes": 426,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/anim.cpp": {
+      "sha256": "a1386e7741cef9cb7de0faacb9d1dcdf8833b6cf9bcc1b19d0b5235620b969cb",
+      "git_blob": "53ef5b783e1c403adb2146de4a61c312ec3b33e3",
+      "bytes": 3309,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/barconfig.hpp": {
+      "sha256": "6fd539f73b8b2724e3b66d458511bdb8a0f9d192d5c0aed1cf5354f4978ddd31",
+      "git_blob": "c68a1b1d37b683883d7f26be1eb7187186beee78",
+      "bytes": 4949,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/borderconfig.cpp": {
+      "sha256": "9480db27176b5a154bdebff7d85bdfcdfcc6f89d751fbbd077d35abc3e4b6b4f",
+      "git_blob": "29684727f4597496ee60a051d732e478bc65c3fc",
+      "bytes": 265,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/rootnodes.hpp": {
+      "sha256": "2746697d8a966e85fffd5c0bdfe6f4b99454632bbf6bc93cd27ce8c813634e02",
+      "git_blob": "03050f56e9bd230d6dcb330e733ae8e53b3f1033",
+      "bytes": 5276,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/backgroundconfig.hpp": {
+      "sha256": "7f609aadb659b6cc3ed553b6ca64f739824d109faa08408c53aae9eecd95c872",
+      "git_blob": "e4173be11d5df42e95a3aa08f862500374c1a6fc",
+      "bytes": 1725,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/font.hpp": {
+      "sha256": "a04f9413a2d125480f6cafc7cba225ecd2887914b8ac4f0aab750325751f2510",
+      "git_blob": "85e7af9bb5e7ca7e60799769f4b47b91198d62b2",
+      "bytes": 4553,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/borderconfig.hpp": {
+      "sha256": "485ef3e375f27bda655e47fc9993e62349b9c3eb0ab0f2ad47dd7fcdca6f71df",
+      "git_blob": "9edcbbe913f8d6e65900bc22e225ce4a22559492",
+      "bytes": 609,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/configattached.cpp": {
+      "sha256": "e0639c2d481eb10d4d46d0bce06000bda4b8c30161492f9d6261df9a22b844c0",
+      "git_blob": "2eadf77e80fffdc031ef37533a2397ebeaf7e4de",
+      "bytes": 3425,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/enums.hpp": {
+      "sha256": "a75544226290b2cdf0db1e98fdaacd81642c8dc2b6bbf6a02633bed19505d7cd",
+      "git_blob": "1a1c0c827029af25a3b6893b46c11facd7d7cd74",
+      "bytes": 1852,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/nexusconfig.hpp": {
+      "sha256": "e1afd70aa97943081655506f04109fe7270b610b2002edc148e628c94386ebc9",
+      "git_blob": "e6637aedb49c926b9c53cb19266d57eb9c3b96a3",
+      "bytes": 396,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/CMakeLists.txt": {
+      "sha256": "ca163e4166823a5932df40f059fa115f2df0e0008fc0ad8deb6705ff1b07a228",
+      "git_blob": "e8b278de620687773b89d616bad5abb1c76c3146",
+      "bytes": 915,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/notifsconfig.hpp": {
+      "sha256": "d71e2f20a4443ed5c3cdc741c8af9242faf782f96be7a0ed662ec726899e5f94",
+      "git_blob": "ccb592c0a1fc1ad806fcd2c82ce403f2fa8a3bcc",
+      "bytes": 760,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/fontbuilder.hpp": {
+      "sha256": "2a3c77cb573c7e0770109286e2201cbb848a49dc6ea1bea54ca12016f18fb2ce",
+      "git_blob": "924457bf129635eb86b1817242d4b27599263ba9",
+      "bytes": 1328,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/launcherconfig.hpp": {
+      "sha256": "b377f11c97e0503febd4841924567877712969758c9e1df946c46bb0a332b28d",
+      "git_blob": "c20ffee6f8e67e2bd55c718083bc005a491a8dbd",
+      "bytes": 6103,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/rootnodes.cpp": {
+      "sha256": "8e929d014d193fe5901b34d08f8393d24f15c7dfbc47fd6d67fd1109496d461e",
+      "git_blob": "1026c4903d3e119ca3ba8f65069b057737df11b6",
+      "bytes": 8405,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/configattached.hpp": {
+      "sha256": "8bf5b120f1cbe99f828523b74960f7c5a344fca3aef73c99bec3a86b6f951035",
+      "git_blob": "f032a3f3065b88354f7fd60c4937173b65ffae23",
+      "bytes": 3545,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/fontbuilder.cpp": {
+      "sha256": "9a7ad044f490a024ecb35874914ab489d59d165bf4cf2107faff3557375b10a9",
+      "git_blob": "e4511430e51bf27502c971f7e5a51d8068f77c25",
+      "bytes": 2581,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/appearanceconfig.hpp": {
+      "sha256": "745f6d371e4d4246ef4e8b64daac95aa29a6e13a582920cfe5b3fcfde7095321",
+      "git_blob": "07858f645ccbc29fdebc41871997d03eba05ac71",
+      "bytes": 11566,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/generalconfig.hpp": {
+      "sha256": "133cef17f877bf6a3623fe12ae6759b664e61da8661c2ef1747b49989d629b6b",
+      "git_blob": "afa829116f934faba46dae8aa12ccabbbc7ae85f",
+      "bytes": 4132,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/common.hpp": {
+      "sha256": "a0e65526e03c903a2302ac377779994656b1a5b02d07b2d83c99294aa86a9206",
+      "git_blob": "b0e44bf6a868c099b50249f45db916f6a5179c4a",
+      "bytes": 3775,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/lockconfig.hpp": {
+      "sha256": "42758bd9eeffb22d397404eafe7b41190161996257f07fad9a9eddbae3789b65",
+      "git_blob": "4c1561bc771c4152def4dbf0c80a35671b453aa4",
+      "bytes": 684,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/dashboardconfig.hpp": {
+      "sha256": "6af3a8de921ca9284ab3e80e69c53b4f83044ff6c8fba28bb316ab97d23c0a7f",
+      "git_blob": "2fb17f316f8cf9d2555bbf29ff2828ddbed10a8c",
+      "bytes": 1176,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/appearanceconfig.cpp": {
+      "sha256": "9297c5ef823933bc4b053c6328301fbcb4a3c92dc840c4fe0131e1481fae8531",
+      "git_blob": "f1bbab1bb197d93c923160513f415b753d609c35",
+      "bytes": 5885,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/utilitiesconfig.hpp": {
+      "sha256": "a4b25d9d2fd1197cd27e3150338d45a58679282052add574769740b804fc74b1",
+      "git_blob": "1d11c80518dc4a39559096cc6b817146900f1472",
+      "bytes": 2589,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/tokens.hpp": {
+      "sha256": "1e637e19571ebd9159b047b0bf8bbc5ce667f2b1502c78a75e6f4d358b48fb15",
+      "git_blob": "8bf8b02af60ae7b3f913c54668588644181c997e",
+      "bytes": 9423,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/userpaths.hpp": {
+      "sha256": "ffba057497faf352de572f32ddbd0d5ef290e4c5e0497f9a41e54b93fbe58c28",
+      "git_blob": "d85f10f90dfea9373656054b2fa30536390b9136",
+      "bytes": 900,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/font.cpp": {
+      "sha256": "46edf8846ba6b894b513e10e32ba4bf0a5ff47767a1ef5c36dee49ebe2b1a9a3",
+      "git_blob": "75b6c00fcd157b1bad428b95c503be228af1b88a",
+      "bytes": 7254,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/common.cpp": {
+      "sha256": "9a21fc780d175e97dcc52c47bc807c6c68739de94831b76b6aff1f8d0deab686",
+      "git_blob": "961311e2328a4eea1ac50626816e3a4d235cbae4",
+      "bytes": 418,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Config/serviceconfig.hpp": {
+      "sha256": "b1b63d01c8d3472822a7021989a374db717f22c0d54fafcd4203d67f0d0757f2",
+      "git_blob": "962436cdc763d5c03fcf4ffbc6b88360206e2e58",
+      "bytes": 1870,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobgroup.hpp": {
+      "sha256": "925581cc37f7ff190ca1d612822182c22849d3b11a182df48299f8bf9753d8f0",
+      "git_blob": "2b49b0e1d8b5da8fc763ad9ac8f82b433b5cccf7",
+      "bytes": 1563,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/CMakeLists.txt": {
+      "sha256": "688a42600f0f7aba875527f8c08ed68486b4f3d61fdfb69ae35a3b76a116d27a",
+      "git_blob": "9506f7f44a360a1c44af1aaf0051b0d88e25d6e8",
+      "bytes": 400,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobrect.cpp": {
+      "sha256": "6eb65c078a3c5a3a334c91e18d9cdd615d2a365d32d7f79559388fbb2424936e",
+      "git_blob": "b94eec5e985fb7baef6283085c1ee255c9e20fd9",
+      "bytes": 11232,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobinvertedrect.hpp": {
+      "sha256": "9fe93dabbbf4138af9fe4b1ce532383ce4107ad999f9b5b4825662550e9d8a23",
+      "git_blob": "d69f7a955811d06384179dcc79e9f4d3113a25cf",
+      "bytes": 1498,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobrect.hpp": {
+      "sha256": "aa51b30bc428a56469defee91f7b69c4a4e5a3914d29c08a0aefd9d1ce5dab9b",
+      "git_blob": "a8782e42c38c91f27b7f9f712a07250c58265b4e",
+      "bytes": 4413,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobshape.hpp": {
+      "sha256": "fe33202a08fbe8948473e9ccbf6acd13024f3c4d57a034f8e5d5cddcd552ba75",
+      "git_blob": "19f9c17f3799f545e9aea4ef74c8d3c939ef2547",
+      "bytes": 3359,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobinvertedrect.cpp": {
+      "sha256": "4857b88ef0d83979739750cec5f6170e2f9217ff6ff71d31c144cf85f7bb81d9",
+      "git_blob": "18375817da1bbabddfb67f066e3923adb9191d8a",
+      "bytes": 6018,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobmaterial.hpp": {
+      "sha256": "fe999776db0e991924cfac3ca55859502f23a0256a1e618512dd405cfff50125",
+      "git_blob": "f570f0d61ac4e256dda9f1ac7a619d8d8a6be229",
+      "bytes": 1784,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobmaterial.cpp": {
+      "sha256": "1c79a5b5335bd57d35009b209aff2d8a42506394b4383c84d8f3ce807ea7ae2d",
+      "git_blob": "c66b5e654cb2ceb441d21e2ab23f00778992e3e2",
+      "bytes": 3500,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobshape.cpp": {
+      "sha256": "1b2fb539080b213b4e57c15dad51c6856b3eaf64768e613b986cddc047aef8f2",
+      "git_blob": "f024a976337fbd095e27492df01d9d022486ee58",
+      "bytes": 17479,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/blobgroup.cpp": {
+      "sha256": "5ebf20464e051aefd88fc6e90425406b06520d63246662745bff6b7399bfc794",
+      "git_blob": "cdf935b96d2f4b1b20c12460c382fe51bbd8f0b5",
+      "bytes": 3462,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/iutils.hpp": {
+      "sha256": "ce2398f979fa6882ea714b09c2887a95a1968ed8d509d5a1f0141bc196097ef4",
+      "git_blob": "67ae60d4bbe19535596c1adfcba60c0e7dc39a52",
+      "bytes": 488,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/imageanalyser.hpp": {
+      "sha256": "0e5fad8123f67cdbfa8bb01a508057717f205726b37c4dfb1d31acf6026864e2",
+      "git_blob": "35b9ba0d08b7e286f8f1e271cbc951c512dd2204",
+      "bytes": 1730,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/imagecacher.cpp": {
+      "sha256": "f50fce9ef56766de6dd63aa99388bdf6872cca6690dcf7c6c2e4be4f0250cbf7",
+      "git_blob": "1ce18a2eea5fd2604abf6ac53b309570821f0d0c",
+      "bytes": 4659,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/iutils.cpp": {
+      "sha256": "dd79d2f99f5e1b6760a967203cac54b0a48f8181f702de56fd84148054bfdf90",
+      "git_blob": "40d65d807c4381f7d03e287ba74d53d271a434c8",
+      "bytes": 1240,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/CMakeLists.txt": {
+      "sha256": "aeb267d42818e45a297cc5d04a045b105c0782570fb0d61ac27dc3847ef942bc",
+      "git_blob": "6b1c19f957a1809eafe5995440adfbfe6944a744",
+      "bytes": 240,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/imageanalyser.cpp": {
+      "sha256": "1fd3523f3c436cf2c82e57b4d000d4a71480cab8ca9dd4b72879f991fa6cd2d7",
+      "git_blob": "ef6fe0119d856e3f91c27f61d5aa5e9e7e1111c4",
+      "bytes": 6681,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/cachingimageprovider.hpp": {
+      "sha256": "9944c4fbfec75618d7e570a0a0b8e8b211fe6b6646b465b4325bc4aced11a285",
+      "git_blob": "f1d71bc844568fbb2e49875e7a70d7b062a25600",
+      "bytes": 453,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/imagecacher.hpp": {
+      "sha256": "378bfb7379a33ed09b36d711fb9aa728a8ba6f4ec657c5bd6e61c4d1fca6838c",
+      "git_blob": "5558c075f3afd9b50d701820e4f5a0d37d8a1ee0",
+      "bytes": 926,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Images/cachingimageprovider.cpp": {
+      "sha256": "a4624e5eb0fd228977001fddbb6436522fd4c39b3304899991e3c85863a9c11f",
+      "git_blob": "d62c399d90c8e3529acd7173f555309ce727a48e",
+      "bytes": 4104,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Models/filesystemmodel.hpp": {
+      "sha256": "c279814db87b941d339ae5dbdf0b4adc3f86267683998b095646fa5713591c28",
+      "git_blob": "68bfc5f4418f6082717b2503d1ff61ff599aafb4",
+      "bytes": 5341,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Models/appdb.hpp": {
+      "sha256": "e97ea870023f76dab334242d9b090bffc4e98d6703043c8636893cb3ae0a804e",
+      "git_blob": "c4bbe8a19a558eee2f1fff37682cecefdafa3f14",
+      "bytes": 3787,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Models/filesystemmodel.cpp": {
+      "sha256": "874cde03555397810281a7e1b7a5bf24dae8bfa0519dd8ba375965491bdb257d",
+      "git_blob": "68c2bb284691be12125c2c722d4cf622a12bada4",
+      "bytes": 12239,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Models/CMakeLists.txt": {
+      "sha256": "00882de2fed9139b11c0ea5f61bc8d5c5c2b9a7a862f81aafdcb2302a8eb0401",
+      "git_blob": "f0e90d3a9f23f24e0850ea2c1d5c4814b598ca00",
+      "bytes": 182,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Models/appdb.cpp": {
+      "sha256": "e3ba9876496d05eaa3a8240ff1997b7f74d2c9604ffaa7701ace7a693c5488bb",
+      "git_blob": "f6cea8ce45553482b2420071e1fe34874cb9b3b9",
+      "bytes": 8361,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/node.cpp": {
+      "sha256": "92d6d3d6759f28c4bc00843e935d300f6b284449d0e5cafc29d69edf867975f0",
+      "git_blob": "5991f91e1e59b6e615f3fd24c27e158c7a021c6a",
+      "bytes": 8613,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/macros.hpp": {
+      "sha256": "9a45e76780ba07cf065e4b7c53b3436a3fe552e7ed126bc6e1b6837f173f837b",
+      "git_blob": "a3598dbc2b0d8525391e00e1b77ff76555200806",
+      "bytes": 15756,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/codecs.hpp": {
+      "sha256": "220a3e8a88a67e3a2e7aaa83b11185cc648c5c9c6aadd70afb06bcaee41167f0",
+      "git_blob": "556ec42aa8deffa5d69c14c6d8de54711f41e2df",
+      "bytes": 3751,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/changebatcher.hpp": {
+      "sha256": "5494fe0275d87273d5b08db749b571f965c06f0ec99ca478bf432d85d3c8656e",
+      "git_blob": "07d9fc95977c9624f3d0a3c59853fc8f03f0e39e",
+      "bytes": 320,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/listnode.cpp": {
+      "sha256": "c454fd6580fbb6414894a8fa6acc4a3cf13135fd6bb0433560ab1909eca683e5",
+      "git_blob": "8171c386e18e0875b8b4fed5a62b3ee7e988556b",
+      "bytes": 13380,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/settingsfile.cpp": {
+      "sha256": "06caa5245415ed81a852a182ab876800d193293590e399470a5c8f3039f9afa2",
+      "git_blob": "14be1c2106d264183ea209f11e27002fdf57db80",
+      "bytes": 6445,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/quarantine.hpp": {
+      "sha256": "a4d7052b5beaae272200bb2152fa324bf6c80eb43635bd31b4c44b9e36dd935d",
+      "git_blob": "e5aaca976a5e0043d91ea74bf72bd7080c7160f3",
+      "bytes": 936,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/objectnode.cpp": {
+      "sha256": "74c8c73752eaabe5e9f634598b7a82285bbd061beecdd26df55514c98eed2fb9",
+      "git_blob": "80df8cd2313629fa50ff033be5409e3879e68c6f",
+      "bytes": 6442,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/quarantine.cpp": {
+      "sha256": "3cc5f2ed5206a38bf8f1e3dc97accd851d766d5e702625a562c5f1e96096eded",
+      "git_blob": "6e110422cd9b516b3cb4e0dfe10da5d58f0cd885",
+      "bytes": 708,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/schema.hpp": {
+      "sha256": "47a27139013933e531742f64d8e879cabcb6de8d2a1d32eca96ee748f6774e0c",
+      "git_blob": "a44462e8f684e5ab793e9ca82e088d6b2a3d1ed5",
+      "bytes": 2887,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/CMakeLists.txt": {
+      "sha256": "211659b3048325ba7c47cf6a90d2b4092d7b1e2428bbb34bfea6dd2e9024d78e",
+      "git_blob": "1fdae608ca39c823ee84c8fe019484f1a2413be7",
+      "bytes": 349,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/settingsfile.hpp": {
+      "sha256": "e230316307a25bbc00dc64fb86af632ac4000152594872f08b92f357da5892ab",
+      "git_blob": "04ad2ae8703b5d06c72ec59e938a1ddbaf64586e",
+      "bytes": 1110,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/common.hpp": {
+      "sha256": "261124ea09cd6b71aa6cefa73bb677bdf2119e0e045d5ac2d56c963f763201e2",
+      "git_blob": "98cfe1e6258c3894d5dbc691c73a919273ca6cb3",
+      "bytes": 1944,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/layerregistry.hpp": {
+      "sha256": "a47edac3b19bf2d4f3eb5ab8d96358b2cb63fd92d20ac8a5f5305cf79878ddb8",
+      "git_blob": "66f80b1b6c75235c832270858e5c3001c4c39cf0",
+      "bytes": 2095,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/node.hpp": {
+      "sha256": "b8bc1577f33545ae2b4ed7fe33845dc4bb99f73936eaaaa22284754cc4c9bfda",
+      "git_blob": "439a8fa414d3be1d37debc95d22f467154fd9ac4",
+      "bytes": 4095,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/listnode.hpp": {
+      "sha256": "656d1cd10a2db783ecb6e8adc759310ef2fff18f4b1e0f07f6ec8d8947c9d9d9",
+      "git_blob": "3c2ab9ff0ba0d348b06baaf05a9a6ac702a739d7",
+      "bytes": 2594,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/objectnode.hpp": {
+      "sha256": "de4d43c201156a8691036f96362c2b498a01944c313d584770ebe9bff9b910bf",
+      "git_blob": "160c70bd4ba8f1de524ad98cdf3ef7e31c43e6fb",
+      "bytes": 844,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/codecs.cpp": {
+      "sha256": "087e0c70f5c061d7c721eb7376d57859b654f11b6b3b7fe71f8be0dd7825aca5",
+      "git_blob": "cc3f1990d4830cd127cf04d1c84924ca39edfcad",
+      "bytes": 12517,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/schema.cpp": {
+      "sha256": "ba6ab721a472929870ebb3033a498aded3ecf92301eba9526d2fa2f231e2bc2d",
+      "git_blob": "feebef5baa2e57f3bd172eb9c24c44015da84a2f",
+      "bytes": 4193,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/rootnode.cpp": {
+      "sha256": "f7426b45ca8d1081c99e3bda35709bb73c2af4f22a30f903399173a1c05b837c",
+      "git_blob": "f8cf5d3d1e04e21da6d0cc93168f5e3ac23d196d",
+      "bytes": 1316,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/common.cpp": {
+      "sha256": "9e597aa031dc0981611da139932a1db1abf29921f512e6fa2223ab6e2b2f4ccb",
+      "git_blob": "d740ad8155abb664cf1028e550f8b3aff722b016",
+      "bytes": 4093,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/rootnode.hpp": {
+      "sha256": "36d805c5214757777c181a001ce46f31ed3319fc35d3510dd186b3a1a9ea3dec",
+      "git_blob": "052e9a5d8220cb4e68f6e97017390bb279e08c29",
+      "bytes": 834,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Settings/changebatcher.cpp": {
+      "sha256": "b42d601a113cb4194e779619dbb3b08be342209e51f5acf40f38388444b35305",
+      "git_blob": "904287fc4f931a5a7bbfebad890a42e524ffde8f",
+      "bytes": 469,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/linearindicatormanager.hpp": {
+      "sha256": "1a6d821644295da984f73c96ff84e32ddc8454fbf7101353ab74a9ae05eee1fb",
+      "git_blob": "c06f9c37676dc90376fab5fd536a0b2c8ac988be",
+      "bytes": 2400,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/visualiserbars.cpp": {
+      "sha256": "bff1902841b8ba90a418e4f827774abfde03d75d4c613f8b3f389b3a972c9475",
+      "git_blob": "18c1e9190343742ac150eebe7f1e319e59cae9f8",
+      "bytes": 4889,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/sparklineitem.hpp": {
+      "sha256": "589dbf4714700aa835feacf138149b19e58ac3d1c30855aa4798fd75c12b4d42",
+      "git_blob": "a171bb1f6a83186df64456fa38e8eedc713b39d7",
+      "bytes": 3077,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/circularindicatormanager.hpp": {
+      "sha256": "2783651ad315f5defa528f4551dab739934c4fe9d9758c1ec65c8f1a57fd1d14",
+      "git_blob": "4f2f2eea048843296e288c2d1cfc1450cb0ad52d",
+      "bytes": 2401,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/wavyline.hpp": {
+      "sha256": "42352f988182e005650557b535b6127ef5f8b87b1f4cff01b31cf97d3637f0df",
+      "git_blob": "657656ef9a79312b3f61d97f48861de1c048172b",
+      "bytes": 3376,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/animatedrepeater.cpp": {
+      "sha256": "65b03577e018b2cc5dc6998897e36faeb673dd3c59dea1c1f6c900da36a6bd23",
+      "git_blob": "e8cee33d48eb1bc8a1d1e3a8da68ee6b24326bb2",
+      "bytes": 13403,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/lazylistview.cpp": {
+      "sha256": "6cf1e1537fd434c711f54d6aba0aa67e8bd0ed1809ef1d418ba45857bbfb662f",
+      "git_blob": "3357f7ef7a65a3b8648b06d885e8348e6f1c3faa",
+      "bytes": 36178,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/circularindicatormanager.cpp": {
+      "sha256": "d48a10d228897cd88bc1634f337a724c1626ead828fd5e1247eac69da8a63e4e",
+      "git_blob": "3bb52515b8d73d1db2868ca18b3d0dea26e57317",
+      "bytes": 7056,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/visualiserbars.hpp": {
+      "sha256": "794f14330b18df18d9fc87842683c826ba52ed43f8e6f83b8abf10f41d439773",
+      "git_blob": "9760605a1250c491eed3c6cbdb4d68287a77ca21",
+      "bytes": 2224,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/CMakeLists.txt": {
+      "sha256": "d2113beba4e26c75e0052035e98a99bfe0b62b318e2c08635cdf5f383e5b5952",
+      "git_blob": "df134f69f072cc9f794ba484945065250b341b6c",
+      "bytes": 403,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/buttonrow.cpp": {
+      "sha256": "e78c1d073206f531c7359adcfedb33c222f3ac93594f5e86965382c77e68873f",
+      "git_blob": "6177ae4fa8a8de37af548c667bac3236cfead3cb",
+      "bytes": 4171,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/buttonrow.hpp": {
+      "sha256": "c0da3ded84e811a42d99d2f9c3cf87b776dc9a03360f865115b7eea3a5a00984",
+      "git_blob": "43359e30204cf0d746d00e141eb6a92cbfb134ff",
+      "bytes": 760,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/linearindicatormanager.cpp": {
+      "sha256": "9ce8e752a2f083e03d99f751b56a8d1c39e5e99c50d72fbb660ec65ead4f36e7",
+      "git_blob": "a0522abcd7339a3d01badbbe830d19cbf45a9c83",
+      "bytes": 3597,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/wavyline.cpp": {
+      "sha256": "c3460da137599ac4b594ba7ec87443146284b7c5df8ab6d4529cd218cdb4d427",
+      "git_blob": "5e62fb407f58d437ef57856dc658666f14dd0021",
+      "bytes": 6238,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/animatedrepeater.hpp": {
+      "sha256": "fcf421ffc20abd6a417ce544e098509236f2b153f737b5d479f64221b23aa2c6",
+      "git_blob": "2f49e18a0275af53475a696a991a6ecb4179b79a",
+      "bytes": 4097,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/lazylistview.hpp": {
+      "sha256": "b5c0b871f31129d528e71944dec8166c16ec3d6ff5de58deaeac32b3b1dd7912",
+      "git_blob": "f4743c31aa415b11067fd44b575405611a9b4bdd",
+      "bytes": 10501,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Components/sparklineitem.cpp": {
+      "sha256": "c3b333accb31d5d0c2b27ed69cd0d063e3a9a8761c94e145b13cccc80d56b892",
+      "git_blob": "5d666df36f6bc04e684e9cbd6d9bdff78155bacf",
+      "bytes": 5284,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/sessionmanager.cpp": {
+      "sha256": "729b0a5fb616a13530f5e416367b53bd62a36d44a2da935ac7c29abbc8de58db",
+      "git_blob": "61d2689b2ed2c55756f35f879e87bf09c2e79387",
+      "bytes": 6723,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/diskinfo.hpp": {
+      "sha256": "744376c31ffb2c78e251fc0a8384a4ac2d522665bd05d933afb0db6b26578cc8",
+      "git_blob": "331d87b6e42bd6f614c49f3d96cf6a1cdcab513b",
+      "bytes": 1281,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/lyrics.hpp": {
+      "sha256": "b7715c7217cc92a187034d4e0f241b492172169d2da429bfecb15f4c4427bf13",
+      "git_blob": "f31859caef5c79dec896a4484dc68ecf12971d16",
+      "bytes": 5336,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/lyriccandidate.hpp": {
+      "sha256": "5c09e89a9910794070dbd9c480c87907e5d56f0ad7451bbf467d372edea35d6c",
+      "git_blob": "417b86bc47f1338fc1d58f6b07279fc7f937520d",
+      "bytes": 1337,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/memory.hpp": {
+      "sha256": "1c14d6783a2c0052c342fd4f15d560125b40d1621c99fda58fd98a70c577f9cf",
+      "git_blob": "fdc65ba6d5c9a7459bade454a3798177e4c668aa",
+      "bytes": 789,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/memory.cpp": {
+      "sha256": "1c2f444f71f9d808257efb5c3dbd546753012626388fc3fe5c2682b6f242d08a",
+      "git_blob": "8156d5d20d4b7dea4dcc5d7e112be00691baf492",
+      "bytes": 1520,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/hyprextras.hpp": {
+      "sha256": "767bfce44da17da5256db20a89ea6e493acd4a882d0d45fc70411ff8df2818e9",
+      "git_blob": "95f340d25f463f1d274f829488449e40cdf37bb0",
+      "bytes": 1810,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/hyprdevices.hpp": {
+      "sha256": "dc0db064ba65d76fdbbb81f5cd287bb49cbba825f5ff635336731a8357a8c876",
+      "git_blob": "01be60a1f4c446c1d1d8708821feb22394c19ea1",
+      "bytes": 2220,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/cavaprovider.hpp": {
+      "sha256": "c6fa0f4c4016216024eac6d84e74e8374e8e882dcf018f553db38561fa1bd78a",
+      "git_blob": "99e08c47f21f7be8c52fbc9d6399b1c127ed2227",
+      "bytes": 1210,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/audioprovider.cpp": {
+      "sha256": "585731931f4a53e6d7b74fa5c6d512b0377dee019a34f7eddc9ba1e5cf49ce5e",
+      "git_blob": "5a4e2f40989100709139073994d99fef13187a3a",
+      "bytes": 2105,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/service.cpp": {
+      "sha256": "a50ecc58bff6e87657a5696a376705e3e61948ff65d8b5858268254da227e5ed",
+      "git_blob": "2e8924e254d7203209e0816b84e3b6e182bd62c7",
+      "bytes": 457,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/service.hpp": {
+      "sha256": "6910cb974cccec2248fe5f3a7a2a6b1f3183de40fe1390446bffd4da0eada9ad",
+      "git_blob": "f8af03a77af85e48b331161941124acf5431427b",
+      "bytes": 392,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/audiocollector.cpp": {
+      "sha256": "fd06a3e9502aecdf1f6fd0a95f1d1e2576057db65f7b2a37c3ce618e0aeff274",
+      "git_blob": "6733cac28014dd850fc1be9ea8038ea73b4118f9",
+      "bytes": 7700,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/lyriccandidate.cpp": {
+      "sha256": "8d8ce0e07924ae2c9b94a639a7d9133ccb7146a0bd679a6327a6e7a5646bf96d",
+      "git_blob": "3183c9bf7343029e27c81661ad0f26f3249cd6b7",
+      "bytes": 1105,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/serviceref.hpp": {
+      "sha256": "5b423182623de4ddcbdbd9caccce76a75a5f437249aab7cac894c74757fe8243",
+      "git_blob": "90c016a4b0aef4cb7dda8c8eb5f275161e6c6b35",
+      "bytes": 587,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/cavaprovider.cpp": {
+      "sha256": "67b72b333b083d39eb333871c3aed3cd7f9585958d690c7f1e4800bdd6f4b685",
+      "git_blob": "1a524b733629ab0b7c5894780856f99dc660e1d1",
+      "bytes": 3304,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/hyprextras.cpp": {
+      "sha256": "2b9c30917ea64f969a0ba6efe6265d79fa2a004eecf25972cdb38aec6a7ffdd3",
+      "git_blob": "210af8129146e0c9934775eccdf2501fa10553e7",
+      "bytes": 7221,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/storage.hpp": {
+      "sha256": "7a5162f51f8a06f98868dc6570ab10ffa18ad5efc2416b4fc80ddfca524ef15d",
+      "git_blob": "4d4f01237d21dbb1c57d3d6c0a33ef4cc6541969",
+      "bytes": 2634,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/lyrics.cpp": {
+      "sha256": "32601549659464a0831a224b87bdbe03ea1865a375e9f40b1322154d2db53976",
+      "git_blob": "aa5987910b7a11e83aed39d724956fcf6a6b33d4",
+      "bytes": 32065,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/beattracker.hpp": {
+      "sha256": "01ba7b89f1e0da8e0cbe1357f5fdeb39c2df57ad35cbe1a507a36ca4aa90f22b",
+      "git_blob": "ffbc61523cadb886feaad2b3ce96a1ee552761db",
+      "bytes": 832,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/networkusage.cpp": {
+      "sha256": "e971e6d059fa77db626072940e01f526b681b3837ffb451ef7eb35933db30fea",
+      "git_blob": "58dfff57df2f62019058b94d5769695217bdded6",
+      "bytes": 3321,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/CMakeLists.txt": {
+      "sha256": "13f23c92047ea65230cd982e6d9ec8aac0b6ae80962817ef19c7781e32e0926e",
+      "git_blob": "8401cbaec92a446f81943eb789e351688797b4da",
+      "bytes": 810,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/cpu.cpp": {
+      "sha256": "a8477316ffba664596b0f77b7846a4902a4b0a1fbe570337bc6777244d111a6f",
+      "git_blob": "8a75767c7d817df54d9fee63ae6fdbd082a1e9c2",
+      "bytes": 2892,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/cpu.hpp": {
+      "sha256": "a638ca64eefa28e95b28d94adbcdd8c57faa6ecf4cc32ad684b2662b57848f4a",
+      "git_blob": "6a38c1601abfc76ab8fbfe81ee30f9c2970c17ea",
+      "bytes": 1079,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/gpu.hpp": {
+      "sha256": "f6ac6f76abc50af1098d5553b215e31ffff7c856a99b1af62de60fb63842012b",
+      "git_blob": "91425d5b666ac620dc9a663c4765ae9e9b15b5e3",
+      "bytes": 2849,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/audiocollector.hpp": {
+      "sha256": "7f054687725d3e93fb38215435c537bbaed4d0baec1dd0f2e9c320bf34d0f207",
+      "git_blob": "2073051f6ea70a2d48e9520a5462eaf956045846",
+      "bytes": 1763,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/sessionmanager.hpp": {
+      "sha256": "6eb8d34f68f11e012d901a1e04544dcbb76fd54fee7a539a8632163150f28e33",
+      "git_blob": "811a23224bc2ce6b4a0ec68893102c9dc3124bde",
+      "bytes": 1274,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/networkusage.hpp": {
+      "sha256": "d867c7726c6cac3cfce03a26e07191828b7d3a5c049dccdd6eb84b5064db0374",
+      "git_blob": "9201fd1c9718bab1dca608a57134013432554e8b",
+      "bytes": 1658,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/tickingservice.cpp": {
+      "sha256": "166b72878d4838bbc5113caeec9c58dd495138356e61c7782855db6a5a014f0c",
+      "git_blob": "fc2c2868c2ae1f444dd767e9e08bd1a4373045c4",
+      "bytes": 1219,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/tickingservice.hpp": {
+      "sha256": "d9645d322500613a19a9a42d172f1653c53a4f9fb998bea29bd2a4d4993a25ad",
+      "git_blob": "01e0a4e926dee42e5ba7f411c88e41115db530f6",
+      "bytes": 633,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/diskinfo.cpp": {
+      "sha256": "a774a5b538a1e1850e427e8f4726e969ce390e38b876b2eba43c2637861c3667",
+      "git_blob": "ca031846b07e83acd53afa353f890932b94761f9",
+      "bytes": 1588,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/serviceref.cpp": {
+      "sha256": "6453ff5a9c4b81fd0a9fa89b62015ee1eaaecb0f63c3be12091fc8ef8111b3ea",
+      "git_blob": "db1a3f2087b62bd42bf5a4f04f255d363a3f37aa",
+      "bytes": 626,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/hyprdevices.cpp": {
+      "sha256": "edb68bdc4f53875a2d5efc15b17ffd8189f815ea043c60b01b57ce86ee919a4c",
+      "git_blob": "79076f09931cd8549a63435c87027a1c59e1e55e",
+      "bytes": 5510,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/audioprovider.hpp": {
+      "sha256": "058e8b1e500c863b2e6c4d814873cf22cb602e73a17011e9588553d3e462bc46",
+      "git_blob": "f566ba865938aebd5236f3aee71a51b843f1a093",
+      "bytes": 764,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/beattracker.cpp": {
+      "sha256": "20f7c84dd9fb7daad182e5bf05f8094a46a4c8f1e77fa3bbca047f1280f509c9",
+      "git_blob": "6dffb5c0eda3eff850d2ed1f4e5acfea9ba3d556",
+      "bytes": 1310,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/sensorslib.cpp": {
+      "sha256": "643e2ee95f6086ebd739b7cb86db8fa42462e0374d7a7b8ea64042be2658fcbf",
+      "git_blob": "53fa433e57749a6c295af0f749a79ac50a199c60",
+      "bytes": 5268,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/sensorslib.hpp": {
+      "sha256": "9e8aae044110f0a3b3fa522fb3f5549723c8b1bee81e06f34443b6bc3d39bb0a",
+      "git_blob": "8c305a6f3f22aa64660cbe619972fd9c548294cb",
+      "bytes": 259,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/gpu.cpp": {
+      "sha256": "adef3f1ee556c75c8cd7835a3c203764b6d45654db5e392d215b12c021a5e693",
+      "git_blob": "06363234a7c93f46b3a3107cc562eaf5675ef514",
+      "bytes": 10851,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Services/storage.cpp": {
+      "sha256": "9805c6fedfce411332801664fb08254f8cbad76c190ea21375b7425ac6542007",
+      "git_blob": "aa66ca734324b1ff724c8d693a41174a94bff72c",
+      "bytes": 9871,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/pluralrules.cpp": {
+      "sha256": "3b333b2ffeb084a845b931be9ca490ad5766fed103619d02b467608ce7f32956",
+      "git_blob": "170c2a6f24c0d4e45d8c91afcd37c799a07b2d15",
+      "bytes": 7378,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/translator.hpp": {
+      "sha256": "8db83553e2ba43b36a1a826bf15eb334809f0c4ebdc27ce0a97a64ab42e57d2c",
+      "git_blob": "69980d4aabf1c448e5b3a2c0eef0962f1a5243f5",
+      "bytes": 2844,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/CMakeLists.txt": {
+      "sha256": "98cc296f79d3fc58e056e54b828963dbc7afb91ba901579670617f1c161e3c61",
+      "git_blob": "d45bf02f5eab8c10f2209ad6b2b4e0b045365ca4",
+      "bytes": 1503,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/pluralrules.hpp": {
+      "sha256": "0efb23d31b88fcf873d5201bd846805c421c532fc6fb187036a3e603794105c1",
+      "git_blob": "abb03a24018a8ce2f7342ced31e6279faee4aad2",
+      "bytes": 1730,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/translator.cpp": {
+      "sha256": "ca12f807d670822209aafd1a66ab0debb149dc45ed728b80a36acd0e695dc32e",
+      "git_blob": "3f4096277ffa48239ade8b5d05d7b35eeebbcf02",
+      "bytes": 10767,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/Tr.qml": {
+      "sha256": "c782a8dba70e13b55e2ee22863aad415c0e63a8a1177acf397eb40ebb20aede3",
+      "git_blob": "437edda96e9439015ce82d323141abbfb69e7e06",
+      "bytes": 847,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/I18n/Units.qml": {
+      "sha256": "61cae7c6774c155e7e7320fd56c6318244027d87cc0483079eaf88c182fcb2bf",
+      "git_blob": "761b77977e807c0cd87061988d800a6551221e9d",
+      "bytes": 4516,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/shaders/blob.frag": {
+      "sha256": "91ad1522eb7d1a2d8f4913fcd7babc6861af050369e50eca1d14f48a1234d747",
+      "git_blob": "138928fad736b91892df0aa5810466100583066e",
+      "bytes": 12023,
+      "mode": "100644"
+    },
+    "plugin/src/Caelestia/Blobs/shaders/blob.vert": {
+      "sha256": "5a1baadc89f63a86cc3f61a02cb1aac0401b056183bfd2354777ebbfc10841b8",
+      "git_blob": "e71d81042b91e7433b053ccb0f69d19fcda092d9",
+      "bytes": 617,
+      "mode": "100644"
+    },
+    "plugin/include/util/i18n.hpp": {
+      "sha256": "58c9efffa5e57929f04c050d429cefb25faa98c09b1a3258f09d41e49f056d84",
+      "git_blob": "8ceb08127fad1b0befb8c4efbf74cea06a12aab1",
+      "bytes": 3456,
+      "mode": "100644"
+    },
+    "plugin/include/util/metaenum.hpp": {
+      "sha256": "da269dc8e7d2aea111445420f84a7abe594acc288c132c34544e0f4dec000e7f",
+      "git_blob": "bc13182936c9f056479dde89bb5942813f98189f",
+      "bytes": 1302,
+      "mode": "100644"
+    },
+    "utils/scripts/fuzzysort.js": {
+      "sha256": "19fdf028c3135674e346aedaa26b44b054437dc93b7d65a78fed14ec929184ba",
+      "git_blob": "94308fff7e613df8ad7a02b9ba2c1601db4c43c1",
+      "bytes": 27426,
+      "mode": "100644"
+    },
+    "utils/scripts/fzf.js": {
+      "sha256": "ce06080572d93af0465a74d114ab3ca034b7e51ce7cfe5b4769ca9e6fd084e6d",
+      "git_blob": "995a093c775e0dfad2b32256cf8af2add812b5f6",
+      "bytes": 34869,
+      "mode": "100644"
+    },
+    "assets/pam.d/fprint": {
+      "sha256": "a8c05438bbe3343d842b222f435d1b24648a47b1d7cb1c6b26286e78b974af45",
+      "git_blob": "d4814e9466f67f73c888a80ec67e59f7a0ff264f",
+      "bytes": 59,
+      "mode": "100644"
+    },
+    "assets/pam.d/passwd": {
+      "sha256": "ab02891a8616badb86e014a3a09dafef229c5ff4a546cccb8904b06b3ef095cc",
+      "git_blob": "4b1406432a5c56c013778a090310f35a86cc2210",
+      "bytes": 268,
+      "mode": "100644"
+    },
+    "assets/pam.d/howdy": {
+      "sha256": "de3f2c5a168aca57a68b8e1385168729f46365b4e1f5e6eb62028e699b345e10",
+      "git_blob": "2a670cffb9c893e9029058f931a1410ffa678b8b",
+      "bytes": 59,
+      "mode": "100644"
+    },
+    "assets/google-sans-flex/LICENSE": {
+      "sha256": "fb755fa3280d1d215a20df2e64fe6a0f75f8208439b11671978214aae60d2997",
+      "git_blob": "e1fa6e8fe0ed5da4c6f16b7d1bd50b6a809f114d",
+      "bytes": 4302,
+      "mode": "100644"
+    },
+    "assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf": {
+      "sha256": "2510a8b7a24beb1fe8163e9a49813ccfe96b5453444b9443d42665ca4fa320c9",
+      "git_blob": "83f272d2271c17ade8b4cda6363d7dfc777cd3eb",
+      "bytes": 3997148,
+      "mode": "100644"
+    },
+    ".github/ISSUE_TEMPLATE/issue.yml": {
+      "sha256": "4449a28421dbb382fb428e913543529cb641af4e670cbdbe1ddfeac6ae77300e",
+      "git_blob": "b7671041858c46b2d040323e20fc963ecc9d2ab3",
+      "bytes": 3148,
+      "mode": "100644"
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "sha256": "1f103c6a9dd07cd13a9a6f17ace6b813f47747eb9cb7e00488cb2073caaf91bb",
+      "git_blob": "3ba13e0cec6cbbfd462e9ebf529dd2093148cd69",
+      "bytes": 28,
+      "mode": "100644"
+    },
+    ".github/ISSUE_TEMPLATE/crash.yml": {
+      "sha256": "ad68ba8d0ba54bb809379ea53f5c80174dba80be41dcd740850d2f3af2911e21",
+      "git_blob": "e37198c91ee9933e30f4f2e47b916c6158ea24d7",
+      "bytes": 1726,
+      "mode": "100644"
+    },
+    ".github/ISSUE_TEMPLATE/feature.yml": {
+      "sha256": "ea331d41ba926094466a5ac08e4e3d6f8b427d5e569ffa3bd85f2bf71661a76d",
+      "git_blob": "c5caffa35bca28411405b981a0508fdf51072f16",
+      "bytes": 786,
+      "mode": "100644"
+    },
+    ".github/workflows/check-pr-title.yml": {
+      "sha256": "b6b709c6b8b79dc65792bd783b4971016bcee5a7e9de58c016c631328e5a6f56",
+      "git_blob": "a6c923916a4fab1c150aaa9edba57205ead08882",
+      "bytes": 1699,
+      "mode": "100644"
+    },
+    ".github/workflows/check-pr-approvals.yml": {
+      "sha256": "05ecc43cd6460f3483ced57d76f1f03c77da49810a727a66835ec01820507b23",
+      "git_blob": "9eaebeb5de1ee151f36a55b44ac9f403ab8ebfc5",
+      "bytes": 495,
+      "mode": "100644"
+    },
+    ".github/workflows/check-format.yml": {
+      "sha256": "1f33585fdc53b72ae7cde5e40af7b9b94509dbdebb5494defd8b945cc40d062a",
+      "git_blob": "cbfc640be8f4140b6ec2fa7168796217eca3f398",
+      "bytes": 1023,
+      "mode": "100644"
+    },
+    ".github/workflows/build.yml": {
+      "sha256": "d1651740bb297536db1748393b9572b49226264805662eb3a3510a96f00279aa",
+      "git_blob": "648ca911ce81118fa962996c3fcce117a2d6f25a",
+      "bytes": 2346,
+      "mode": "100644"
+    },
+    ".github/workflows/update-image.yml": {
+      "sha256": "e766ce0a165fd80c1664b88a2c2d1cd7e55d346b3a0b308022e30404f65feaf4",
+      "git_blob": "6a19e8a732a3ebbb6e8605ce6ae0489289d71aab",
+      "bytes": 2091,
+      "mode": "100644"
+    },
+    ".github/workflows/release.yml": {
+      "sha256": "2837901e4a01f727776bfa7caddaa85adb924148b609345af4f32dd0339bbc06",
+      "git_blob": "a4fd25da9c1503031ca44e9a951a985d31fc6733",
+      "bytes": 1060,
+      "mode": "100644"
+    },
+    ".github/workflows/lint.yml": {
+      "sha256": "62f9e5a55e5c74b0d5b4911f876cc7235a0dcc7cb416c49d3c5f4208d0891de6",
+      "git_blob": "db6096554e56a205c0051a3f1daef2c378748b46",
+      "bytes": 2189,
+      "mode": "100644"
+    },
+    ".github/workflows/update-flake-inputs.yml": {
+      "sha256": "8190cdc9680b1227af5a56c33e3c0bdedcf810303d6224c997619ad50f91fc2b",
+      "git_blob": "f436c4ca3d97d258a98b203bb0437206bad63776",
+      "bytes": 1047,
+      "mode": "100644"
+    },
+    ".github/workflows/check-issue-title.yml": {
+      "sha256": "91b7aaf1290a926e75ebbc0faa396c06e8ba43163a473313abe87d4091ae4d44",
+      "git_blob": "67c40a56ee7475099ea97fa3795c11fb94412570",
+      "bytes": 554,
+      "mode": "100644"
+    }
+  }
+}

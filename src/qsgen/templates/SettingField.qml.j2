@@ -10,10 +10,11 @@ SettingRow {
     readonly property string path: prefix + spec.key
     readonly property var value: ctl.geometry[path] ?? ctl.draft[path]
     readonly property var fallback: prefix ? spec.default : ctl.defaults[path]
-    readonly property bool locked: !!prefix && !!ctl.draft[prefix+"locked"] && ["x","y","width","height"].includes(spec.key)
+    readonly property bool locked: (ctl.usingCaelestia && (ctl.isBarKey(path) || path === "compositor"))
+                                  || (!!prefix && !!ctl.draft[prefix+"locked"] && ["x","y","width","height"].includes(spec.key))
     objectName: "setting-"+path
     label: spec.label
-    desc: locked ? "Unlock placement to move or resize" : spec.desc || ""
+    desc: locked ? (path === "compositor" ? "Caelestia requires Hyprland" : ctl.usingCaelestia && ctl.isBarKey(path) ? "Caelestia owns the bar" : "Unlock placement to move or resize") : spec.desc || ""
     opacity: locked ? 0.6 : 1
     enabled: !locked
     changed: JSON.stringify(value) !== JSON.stringify(fallback)

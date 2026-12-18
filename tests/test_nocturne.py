@@ -38,7 +38,10 @@ def test_original_settings_and_scoped_exports():
     assert "QSGen" in private["shell.qml"] and 'source: "qsgen.svg"' in private["MoonLogo.qml"]
     assert "HomePage.qml" not in private and not any(name.startswith("Live/") for name in private)
     for path, contents in private.items():
-        if path.endswith(".qml"):
+        # The original QSGen chrome remains side-effect-free. The separately
+        # hosted real Nexus modules intentionally include upstream services;
+        # their draft/device guards are covered in test_caelestia_runtime.py.
+        if path.endswith(".qml") and "/" not in path and not path.startswith("Caelestia"):
             for marker in ("Quickshell.env(", "execDetached(", "Process {", "rice-settings", "Live shell"):
                 assert marker not in contents, (path, marker)
 

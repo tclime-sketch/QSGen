@@ -144,6 +144,10 @@ PAGES = {
         field("key."+key, label, "shortcut", "Default · "+binding)
         for key, (label, binding) in SHORTCUTS.items()
     ],
+    "Caelestia": [
+        choice("shellMode", "Active shell", ("QSGen", "Caelestia"),
+               "Caelestia v2.5.0 requires its private runtime and Hyprland. The QSGen bar is preserved but inactive."),
+    ],
 }
 KEYS = {row["key"] for rows in PAGES.values() for row in rows if "." not in row["key"]}
 KEYS -= DEFAULTS.keys() | {"preview", "playback"}

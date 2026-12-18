@@ -26,11 +26,13 @@ class DesktopCanvas(QWidget):
     placed = Signal(str, int, int)
     stylePlaced = Signal(str, str, int, int)
     geometryChanged = Signal(str, int, int, int, int)
+    geometryPreview = Signal(str, int, int, int, int)
     removed = Signal(str)
 
     def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
+        self.live_frame = None
         self.selection = None
         self.snap = True
         self.regions = []
@@ -67,7 +69,8 @@ class DesktopCanvas(QWidget):
         self.animate()
 
     def animate(self):
-        enabled=self.isVisible() and self.project.motion!="Off" and self.project.materialMotion>0
+        enabled=(self.isVisible() and self.project.shellMode != "Caelestia"
+                 and self.project.motion!="Off" and self.project.materialMotion>0)
         self.motion_phase=time.monotonic()-self.motion_started if enabled else 0
         if enabled and not self.motion_timer.isActive():
             self.motion_timer.start()
@@ -78,13 +81,27 @@ class DesktopCanvas(QWidget):
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.fillRect(self.rect(), QColor(roles(self)["surface"]))
         gutter = .25 if self.project.desktopAllowOverflow else 0
         self.scale = min((self.width() - 32) / (self.project.desktopWidth*(1+2*gutter)),
                          (self.height() - 64) / (self.project.desktopHeight*(1+2*gutter)))
         width, height = self.project.desktopWidth * self.scale, self.project.desktopHeight * self.scale
         self.screen_rect = QRectF((self.width() - width) / 2, (self.height() - height) / 2, width, height)
-        wallpaper(p, self.screen_rect, self.project.colors, 10)
+        live = self.project.shellMode == "Caelestia"
+        ready = (live and self.live_frame is not None
+                 and self.live_frame.width() == self.project.desktopWidth
+                 and self.live_frame.height() == self.project.desktopHeight)
+        if ready:
+            p.drawImage(self.screen_rect, self.live_frame)
+        elif live:
+            p.fillRect(self.screen_rect, QColor(roles(self)["surfaceContainerLow"]))
+            p.setPen(QColor(roles(self)["onSurfaceVariant"]))
+            p.drawText(self.screen_rect.adjusted(20,20,-20,-20), Qt.AlignCenter | Qt.TextWordWrap,
+                       "Loading the real Caelestia desktop…\nBar, wallpaper and widgets render here.\n"
+                       "If stopped, start Live preview. No separate window is opened.")
+        else:
+            wallpaper(p, self.screen_rect, self.project.colors, 10)
         p.setPen(QPen(QColor(roles(self)["outlineVariant"]), 1))
         p.setBrush(Qt.NoBrush)
         p.drawRoundedRect(self.screen_rect, 10, 10)
@@ -97,15 +114,25 @@ class DesktopCanvas(QWidget):
                     p.drawPoint(self.map_point(x, y))
         inset, h = self.project.margin * self.scale, self.project.height * self.scale
         bar_y = self.screen_rect.top() + inset if self.project.position == "top" else self.screen_rect.bottom() - inset - h
-        draw_bar(p, QRectF(self.screen_rect.left() + inset, bar_y, width - inset * 2, h), self.project, scale=self.scale,phase=self.motion_phase)
+        if self.project.shellMode != "Caelestia":
+            draw_bar(p, QRectF(self.screen_rect.left() + inset, bar_y, width - inset * 2, h), self.project, scale=self.scale,phase=self.motion_phase)
         self.regions = []
         cards = [w for w in self.project.desktopWidgets if w.enabled]
         for card in cards:
             geometry = self._draft if self._pressed and self._pressed[0] == card.key and self._draft else (card.x, card.y, card.width, card.height)
             rect = QRectF(self.map_point(*geometry[:2]), self.map_point(geometry[0] + geometry[2], geometry[1] + geometry[3]))
             self.regions.append((rect, card.key))
-            self.paint_card(p, card, rect)
-        if not cards:
+            if not live:
+                self.paint_card(p, card, rect)
+            elif card.key == self.selection or self._pressed and self._pressed[0] == card.key:
+                # The actual scene supplies ALL widget pixels. The editor adds
+                # placement chrome only, never a second illustrated widget.
+                p.setPen(QPen(QColor(self.project.colors["accent"]), 2, Qt.DashLine))
+                p.setBrush(Qt.NoBrush)
+                p.drawRect(rect.adjusted(1,1,-1,-1))
+                for corner in (rect.topLeft(), rect.topRight(), rect.bottomLeft(), rect.bottomRight()):
+                    p.fillRect(QRectF(corner.x()-3,corner.y()-3,6,6), QColor(self.project.colors["accent"]))
+        if not cards and not live:
             p.setPen(QColor("#b7c8be"))
             font = QFont("Roboto Flex")
             font.setPixelSize(17)
@@ -117,8 +144,9 @@ class DesktopCanvas(QWidget):
         font.setPixelSize(10)
         p.setFont(font)
         p.drawText(QRectF(16, 5, self.width() - 32, 20), Qt.AlignVCenter,
-                   f"DESKTOP  ·  {self.project.desktopWidth} × {self.project.desktopHeight} logical px")
+                    f"{'CAELESTIA DESKTOP' if self.project.shellMode == 'Caelestia' else 'DESKTOP'}  ·  {self.project.desktopWidth} × {self.project.desktopHeight} logical px")
         p.drawText(QRectF(8, self.height() - 26, self.width() - 16, 20), Qt.AlignCenter,
+                     "Real Caelestia scene · Drag widgets to place · Drag edges to resize" if live else
                      "Drag beyond monitor edges · exact signed coordinates in Properties" if gutter else
                      "DarkShadow’s Shell · sample captures · use Live preview for original motion" if any(c.id in SHADOW for c in cards) else
                       "Animated illustration · sample data · drag/resize to edit · Live preview uses Quickshell")
@@ -241,6 +269,8 @@ class DesktopCanvas(QWidget):
         else:
             x, y = x + delta.x(), y + delta.y()
             self._draft = clamp_geometry(self.project, card, x, y, width, height, self.project.desktopGridSize if self.snap else 0)
+        if self.project.shellMode == "Caelestia":
+            self.geometryPreview.emit(key,*self._draft)
         self.update()
 
     def resize_edges_at(self, rect, point):
@@ -259,6 +289,9 @@ class DesktopCanvas(QWidget):
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape:
+            if self._pressed and self.project.shellMode == "Caelestia":
+                key, _start, original, _resize = self._pressed
+                self.geometryPreview.emit(key,*original)
             self._pressed = self._draft = None
             self.update()
             return

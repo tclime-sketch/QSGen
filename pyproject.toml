@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qsgen"
-version = "0.34.1"
+version = "0.35.0"
 description = "A visual Quickshell configuration generator"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "MIT AND GPL-3.0-only"
 dependencies = ["PySide6>=6.8,<7", "Jinja2>=3.1.6,<4"]
 
 [project.optional-dependencies]
@@ -21,16 +21,20 @@ qsgen = "qsgen.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-qsgen = ["schemas/*.json", "templates/*.j2", "templates/desktop/*/*.j2", "assets/*.svg", "assets/*.ttf", "assets/*-OFL.txt",
+qsgen = ["schemas/*.json", "templates/*.j2", "templates/*.py", "templates/desktop/*/*.j2", "assets/*.svg", "assets/*.ttf", "assets/*-OFL.txt",
          "DarkShadowShell/*.qml", "DarkShadowShell/LICENSE", "DarkShadowShell/source.json", "DarkShadowShell/lang/*.json",
          "ShadowSettings/*.qml", "ShadowSettings/*.sh", "ShadowSettings/source.json",
-         "DarkShadowShell/bin/rice-*", "DarkShadowShell/previews/*.png", "DarkShadowShell/sounds/sfx/*/*.wav"]
+         "DarkShadowShell/bin/rice-*", "DarkShadowShell/previews/*.png", "DarkShadowShell/sounds/sfx/*/*.wav",
+         "caelestia-source.json", "Caelestia/*", "Caelestia/**/*",
+         "Caelestia/.github/**/*", "Caelestia/.vscode/*", "Caelestia/.gitignore",
+         "Caelestia/.clang-format", "Caelestia/.clang-tidy", "Caelestia/.envrc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["src/qsgen/Caelestia", "build", "dist", "AppDir", ".venv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

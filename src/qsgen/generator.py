@@ -199,6 +199,21 @@ def generate(project: Project, *, preview: bool = False, preview_playback: bool 
             "Control center → Settings edits this project in QSGen. In an export install the qsgen command "
             "or set QSGEN_EXECUTABLE to the absolute path of your QSGen AppImage.\n"
         )
+    if project.shellMode == "Caelestia":
+        from .caelestia_export import export
+        rendered.update(export(project, rendered["shell.qml"], preview))
+        rendered["qmldir"] += "CaelestiaFonts 1.0 CaelestiaFonts.qml\n"
+        rendered["README.txt"] = rendered["README.txt"].replace(
+            "MIT licensed output.", "QSGen MIT components combined with GPLv3 Caelestia; see CaelestiaUpstream/LICENSE."
+        )
+        rendered["README.txt"] += (
+            "Caelestia mode uses the real v2.5.0 shell and its native runtime, on Hyprland.\n"
+            "The QSGen bar is inactive; its project layout remains saved for switching back.\n"
+            "Both QSGen and Nexus taskbar editors are locked. Desktop controls and Alt+drag remain available.\n"
+            "Start this mode manually with: sh qsgen-start.sh (requires qsgen and its private runtime).\n"
+            "Do not use the plain quickshell command above: it lacks the private native import and project paths.\n"
+            "Stop your previous shell manually first; QSGen never terminates or restarts it.\n"
+        )
     return rendered
 
 

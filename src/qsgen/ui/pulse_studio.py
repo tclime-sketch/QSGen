@@ -167,6 +167,9 @@ class PulseStudio(QDialog):
         for key,label in (("pulseBar","Bar"),("pulseDesktop","Desktop widgets")):
             switch=QCheckBox(label)
             switch.setChecked(getattr(project,key))
+            if key == "pulseBar" and project.shellMode == "Caelestia":
+                switch.setEnabled(False)
+                switch.setToolTip("Caelestia owns the bar. Its editors are locked.")
             switch.toggled.connect(lambda value,k=key:self.change(k,value))
             self.controls[key]=switch
             switches.addWidget(switch)
@@ -236,6 +239,8 @@ class PulseStudio(QDialog):
         self.hint.setText(message)
 
     def change(self,key,value):
+        if key == "pulseBar" and self.draft.shellMode == "Caelestia":
+            return
         setattr(self.draft,key,value)
         self.update_hint()
         self.stage.update()
@@ -247,11 +252,15 @@ class PulseStudio(QDialog):
         for key,v in (("pulseGain",gain),("pulseIntensity",depth),("pulseRelease",release)):
             self.controls[key].setValue(v)
         for key in ("pulseBar","pulseDesktop"):
+            if key == "pulseBar" and self.draft.shellMode == "Caelestia":
+                continue
             self.controls[key].setChecked(True)
         self.update_hint()
 
     def commit(self,project):
         for key in self.controls:
+            if key == "pulseBar" and project.shellMode == "Caelestia":
+                continue
             setattr(project,key,getattr(self.draft,key))
 
     def showEvent(self,event):

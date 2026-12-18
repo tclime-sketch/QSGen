@@ -219,6 +219,7 @@ class BarCanvas(QWidget):
     def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
+        self.live_frame = None
         self.selection = None
         self.regions = []
         self.dragging = False
@@ -244,7 +245,7 @@ class BarCanvas(QWidget):
         super().hideEvent(event)
 
     def animate(self):
-        active=self.isVisible() and bar_moving(self.project)
+        active=self.isVisible() and self.project.shellMode != "Caelestia" and bar_moving(self.project)
         self.motion_phase=time.monotonic()-self._motion_started if active else 0
         if active and not self.motion_timer.isActive():
             self.motion_timer.start()
@@ -253,12 +254,29 @@ class BarCanvas(QWidget):
         self.update()
 
     def paintEvent(self, event):
-        active=self.isVisible() and bar_moving(self.project)
+        active=self.isVisible() and self.project.shellMode != "Caelestia" and bar_moving(self.project)
         if active!=self.motion_timer.isActive():
             self.animate()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), QColor(roles(self)["surface"]))
+        if self.project.shellMode == "Caelestia":
+            self.regions, self.overflow = [], False
+            area = QRectF(self.rect()).adjusted(16, 30, -16, -32)
+            if self.live_frame is not None:
+                ratio = self.live_frame.width()/self.live_frame.height()
+                w = min(area.width(), area.height()*ratio)
+                h = w/ratio
+                p.drawImage(QRectF(area.center().x()-w/2, area.center().y()-h/2, w, h), self.live_frame)
+            else:
+                p.setPen(QColor(roles(self)["onSurfaceVariant"]))
+                p.drawText(area, Qt.AlignCenter | Qt.TextWordWrap,
+                           "Caelestia · original shell\nStart Live preview to see its real bar, drawers and desktop.")
+            p.setPen(QColor(roles(self)["onSurfaceVariant"]))
+            p.drawText(QRectF(8, self.height()-26, self.width()-16, 20), Qt.AlignCenter,
+                       "Real offscreen Caelestia scene · place widgets in Desktop · taskbar editing is locked")
+            p.end()
+            return
         width = min(self.width() - 32, (self.height() - 66) * 2.4)
         height = width / 2.4
         screen = QRectF((self.width() - width) / 2, (self.height() - height) / 2 - 3, width, height)

@@ -1,0 +1,13 @@
+// Register upstream-required fonts from the private runtime, never system-wide.
+import QtQuick
+import Quickshell
+
+Scope {
+    Instantiator {
+        model: ["MaterialSymbolsRounded.ttf", "Rubik.ttf", "CaskaydiaCove-Regular.ttf"]
+        delegate: FontLoader {
+            required property string modelData
+            source: "file://"+Quickshell.env("QSGEN_CAELESTIA_FONTS_DIR")+"/"+modelData
+        }
+    }
+}

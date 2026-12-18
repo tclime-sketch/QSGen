@@ -5,7 +5,26 @@
 Create a customizable bar and draggable desktop widgets, preview them with the
 real Quickshell engine, and export readable QML you can keep editing yourself.
 
-**Linux · Python + PySide6 · MIT License · v0.34.1**
+**Linux · Python + PySide6 · v0.35.0 · MIT original / GPLv3 Caelestia**
+
+### 0.35.0 — Caelestia workspace
+
+Choose **Caelestia** in the **Project shell** switcher directly below the main
+toolbar—not buried in Settings. **Caelestia settings** opens its original
+Nexus controls. The switcher changes the project to the actual
+Caelestia `v2.5.0` shell and original Nexus pages, with QSGen desktop widgets
+retained and both taskbar editors locked. It requires Hyprland and the private
+native runtime; it never replaces or restarts your installed shell automatically.
+The release AppImage includes that runtime and the offscreen capture helper.
+See the [integration/build guide](docs/CAELESTIA.md).
+
+Desktop placement uses the real Caelestia bar, wallpaper and widget render in
+the editor canvas—no separate Caelestia window or illustrated replacement.
+
+![Real Caelestia scene with editable widget placement](docs/screenshots/caelestia-placement.png)
+
+QSGen's original MIT license is unchanged. Caelestia remains GPLv3; the combined
+Caelestia-enabled package is not MIT-only. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## 0.34.1 — Stationary shapes for live lyrics
 
@@ -1183,15 +1202,15 @@ Download the AppImage and matching SHA-256 file from this repository's
 **Releases** page, then run:
 
 ```sh
-sha256sum --check QSGen-0.34.1-x86_64.AppImage.sha256
-chmod +x QSGen-0.34.1-x86_64.AppImage
-./QSGen-0.34.1-x86_64.AppImage
+sha256sum --check QSGen-0.35.0-x86_64.AppImage.sha256
+chmod +x QSGen-0.35.0-x86_64.AppImage
+./QSGen-0.35.0-x86_64.AppImage
 ```
 
 If FUSE is unavailable:
 
 ```sh
-./QSGen-0.34.1-x86_64.AppImage --appimage-extract-and-run
+./QSGen-0.35.0-x86_64.AppImage --appimage-extract-and-run
 ```
 
 The editor bundles Python and Qt, but **Quickshell is installed separately**.

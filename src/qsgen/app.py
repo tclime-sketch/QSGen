@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import sys
 from pathlib import Path
@@ -12,8 +13,25 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="QSGen — visual Quickshell configuration generator")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--settings", type=Path, metavar="PROJECT", help="Edit a private copy of a QSGen project in Settings")
+    parser.add_argument("--run-caelestia", type=Path, metavar="DIRECTORY",
+                        help="Manually start an exported combined shell (never stops an existing shell)")
     parser.add_argument("--smoke-test", action="store_true", help="Exercise the GUI and generator, then exit (no shell spawned)")
     args = parser.parse_args(argv)
+    if args.run_caelestia:
+        from .caelestia_runtime import environment, executable, preflight
+        from .model import Project
+        directory = args.run_caelestia.absolute()
+        try:
+            project = Project.from_json((directory/"qsgen-project.json").read_text())
+            if project.shellMode != "Caelestia":
+                raise ValueError("This project does not use Caelestia.")
+            preflight(project)
+            if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+                raise ValueError("Caelestia requires a running Hyprland session.")
+            command = executable()
+            os.execve(command, [command, "-n", "-p", str(directory)], environment(directory))
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.exit(1, str(error)+"\n")
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
@@ -68,6 +86,13 @@ def main(argv=None):
                 assert "shadowww-dev" in result["DarkShadowShell/LICENSE"]
                 assert "shell.qml" in result and len(result) >= 16
                 assert "Desktop.qml" in result and "DesktopFrame.qml" in result
+                from .caelestia import verify_upstream
+                from .model import Project
+                combined = Project.from_json(window.project.to_json())
+                combined.shellMode, combined.compositor = "Caelestia", "Hyprland"
+                output = generate(combined)
+                assert "Drawers {}" in output["shell.qml"] and "    Bar {}" not in output["shell.qml"]
+                assert verify_upstream() == 491
                 assert isinstance(result["RobotoFlex.ttf"],bytes) and len(result["RobotoFlex.ttf"])>100_000
                 assert "SIL OPEN FONT LICENSE" in result["RobotoFlex-OFL.txt"]
                 assert not window.grab().isNull()

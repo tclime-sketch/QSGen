@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import shlex
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
 
 from .. import __version__
 from ..bar_design import item_role
+from ..caelestia import BAR_KEYS
 from ..clock_dials import FORMATS
 from ..desktop import clamp_geometry, place_widget, resize_desktop, style_target, visualizer_edge
 from ..desktop_styles import DESKTOP_APPEARANCES, DESKTOP_STYLES
@@ -76,6 +78,7 @@ from .layout import BarCanvas, BarPresetBox, WidgetList
 from .material_components import MaterialButton as QPushButton
 from .material_components import PageMotion, load_typeface
 from .material_style import stylesheet
+from .scene_frames import SceneFrames
 from .settings import SettingsWindow
 
 
@@ -143,6 +146,7 @@ class MainWindow(QMainWindow):
         self.settings_draft = None
         self.settings_session = {}
         self.preview = Preview()
+        self.scene_frames = SceneFrames()
         self.settings_window = SettingsWindow(self)
         self.settings_window.failed.connect(self.error)
         self.settings_window.discarded.connect(self.discard_settings)
@@ -155,7 +159,7 @@ class MainWindow(QMainWindow):
         self.debounce.setSingleShot(True)
         self.debounce.timeout.connect(self.restart_preview)
         self.monitor = QTimer(self)
-        self.monitor.setInterval(500)
+        self.monitor.setInterval(16)
         self.monitor.timeout.connect(self.check_preview)
         self.monitor.start()
         self.build()
@@ -212,6 +216,24 @@ class MainWindow(QMainWindow):
         separator = QLabel("  ·  ")
         separator.setObjectName("muted")
         header.addWidget(separator)
+        self.shell_choice = QComboBox()
+        self.shell_choice.setObjectName("project-shell-mode")
+        self.shell_choice.addItems(["QSGen", "Caelestia"])
+        self.shell_choice.setAccessibleName("Project shell")
+        self.shell_choice.setToolTip("Choose the project's shell. Your desktop widgets and saved QSGen bar are preserved.")
+        self.shell_choice.currentTextChanged.connect(self.choose_shell)
+        shell_strip = QHBoxLayout()
+        shell_strip.addWidget(QLabel("Project shell"))
+        shell_strip.addWidget(self.shell_choice)
+        self.shell_description = QLabel()
+        self.shell_description.setObjectName("muted")
+        self.shell_description.setWordWrap(True)
+        shell_strip.addWidget(self.shell_description, 1)
+        self.shell_controls = QPushButton("Shell settings")
+        self.shell_controls.setObjectName("shell-controls")
+        self.shell_controls.setToolTip("Configure the selected shell; Caelestia opens its original Nexus controls.")
+        self.shell_controls.clicked.connect(self.open_settings)
+        shell_strip.addWidget(self.shell_controls)
         self.project_menu = QToolButton()
         self.project_menu.setObjectName("ghost")
         self.project_menu.setText(self.project.name)
@@ -266,6 +288,7 @@ class MainWindow(QMainWindow):
         for button in (self.preview_button, self.stop_button, export_button, self.apply_button):
             header.addWidget(button)
         outer.addWidget(header_surface)
+        outer.addLayout(shell_strip)
         splitter = QSplitter()
         self.splitter = splitter
         splitter.setChildrenCollapsible(False)
@@ -382,7 +405,9 @@ class MainWindow(QMainWindow):
             self.position_buttons[value] = button
             positions.addWidget(button)
         presets.addWidget(position_surface)
-        center_layout.addLayout(presets)
+        self.bar_composition = QWidget()
+        self.bar_composition.setLayout(presets)
+        center_layout.addWidget(self.bar_composition)
         self.canvas = BarCanvas(self.project)
         self.canvas.selected.connect(self.inspect_widget)
         self.canvas.moved.connect(self.move_widget)
@@ -404,20 +429,29 @@ class MainWindow(QMainWindow):
             self.zone_lists[zone] = zone_list
             column.addWidget(zone_list)
             zone_row.addLayout(column)
-        center_layout.addLayout(zone_row)
+        self.bar_zones = QWidget()
+        self.bar_zones.setLayout(zone_row)
+        center_layout.addWidget(self.bar_zones)
         tip = QLabel("Drag to reorder. Preview is isolated from your installed shell.")
         tip.setWordWrap(True)
         tip.setObjectName("muted")
+        self.shell_tip = tip
         center_layout.addWidget(tip)
         notice_row = QHBoxLayout()
         self.bar_notice = QLabel()
         self.bar_notice.setWordWrap(True)
         self.bar_notice.setObjectName("muted")
         notice_row.addWidget(self.bar_notice, 1)
+        desktop_action = QPushButton("Add desktop widgets")
+        desktop_action.setObjectName("shell-add-desktop-widgets")
+        desktop_action.clicked.connect(lambda: self.workspace.setCurrentIndex(1))
+        notice_row.addWidget(desktop_action)
+        self.shell_desktop_action = desktop_action
         self.quick_bar=BarPresetBox()
         self.quick_bar.setObjectName("bar-quick-preset")
         notice_row.addWidget(self.quick_bar)
         configure = QPushButton("Configure bar")
+        self.configure_bar_action = configure
         configure.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
         notice_row.addWidget(configure)
         center_layout.addLayout(notice_row)
@@ -481,6 +515,7 @@ class MainWindow(QMainWindow):
         self.desktop_canvas.placed.connect(self.place_desktop)
         self.desktop_canvas.stylePlaced.connect(self.choose_desktop_style)
         self.desktop_canvas.geometryChanged.connect(self.set_desktop_geometry)
+        self.desktop_canvas.geometryPreview.connect(self.preview_desktop_geometry)
         self.desktop_canvas.removed.connect(lambda key: self.set_enabled(key, False))
         desktop_layout.addWidget(self.desktop_canvas, 1)
         self.desktop_note = QLabel()
@@ -614,6 +649,7 @@ class MainWindow(QMainWindow):
             self.start_preview()
 
     def refresh(self):
+        self.sync_settings_editor_changes()
         self.refresh_material_style()
         source = self.project.desktopWidgets if self.editing_desktop else self.project.widgets
         if self.selected and not any(w.key==self.selected for w in source):
@@ -659,6 +695,45 @@ class MainWindow(QMainWindow):
         self.update_summary()
         if self.settings_draft is not None:
             self.show_settings_draft(self.settings_draft)
+        self.sync_bar_lock()
+        if self.editing_desktop:
+            QTimer.singleShot(0, self.ensure_desktop_scene)
+
+    def sync_bar_lock(self):
+        locked = (self.settings_draft or self.project).shellMode == "Caelestia"
+        self.shell_choice.blockSignals(True)
+        self.shell_choice.setCurrentText((self.settings_draft or self.project).shellMode)
+        self.shell_choice.blockSignals(False)
+        self.shell_controls.setText("Caelestia settings" if locked else "Shell settings")
+        self.shell_description.setText(
+            "Caelestia shell + QSGen desktop widgets · Hyprland"
+            if locked else "QSGen bar + desktop widgets")
+        self.configure_bar_action.setVisible(not locked)
+        self.shell_tip.setText(
+            "Real Caelestia shell · Open Caelestia settings for wallpaper, appearance and shell behavior. "
+            "Add your QSGen widgets in Desktop. Preview never replaces your installed shell."
+            if locked else "Drag to reorder. Preview is isolated from your installed shell.")
+        self.workspace.widget(0).setEnabled(True)
+        self.canvas.setEnabled(not locked and self.settings_draft is None)
+        self.shell_desktop_action.setVisible(locked)
+        self.palette.setEnabled(not locked)
+        self.inspector.setEnabled(not locked or self.editing_desktop)
+        for box in (self.quick_bar, self.material_bar):
+            box.setEnabled(not locked)
+        for key in BAR_KEYS | {"addBarControlcenter", "globalBarFontSize"}:
+            for control in self.findChildren(QWidget, "general-"+key):
+                control.setEnabled(not locked)
+        for button in self.position_buttons.values():
+            button.setEnabled(not locked)
+        self.navigation_buttons[0].setText("Shell" if locked else "Bar")
+        self.bar_zones.setVisible(not locked)
+        self.bar_composition.setVisible(not locked)
+
+    def bar_edit_blocked(self):
+        if (self.settings_draft or self.project).shellMode != "Caelestia":
+            return False
+        self.status.setText("Caelestia owns the bar. Use the shell switcher above to edit your saved QSGen bar.")
+        return True
 
     def refresh_material_style(self):
         tokens=material_tokens(self.project)
@@ -696,14 +771,19 @@ class MainWindow(QMainWindow):
             item.setHidden(bool(query and query not in searchable) or (category != "All categories" and category != schema["category"]))
 
     def update_summary(self):
-        count = sum(w.enabled for w in self.project.widgets)
-        cards = sum(w.enabled for w in self.project.desktopWidgets)
-        self.summary.setText(f"{count} bar · {cards} desktop  ·  {self.project.compositor}")
+        current = self.settings_draft or self.project
+        count = sum(w.enabled for w in current.widgets)
+        cards = sum(w.enabled for w in current.desktopWidgets)
+        self.summary.setText(f"Caelestia · {cards} desktop · {current.compositor}" if current.shellMode == "Caelestia"
+                             else f"{count} bar · {cards} desktop  ·  {current.compositor}")
         self.project_menu.setText(self.project.name)
         if hasattr(self, "current_theme_button"):
             preset = THEMES.get(self.project.theme, {}) if theme_matches(self.project, self.project.theme) else {}
             self.current_theme_button.setText(preset.get("label", "Custom palette") + "  ·  " + self.project.barStyle.capitalize())
-        self.bar_notice.setText("Choose Hyprland/Niri in Bar settings for working workspaces." if self.project.compositor == "generic Wayland" else f"{self.project.compositor} workspaces · Apps opens the built-in launcher · clock opens calendar")
+        self.bar_notice.setText("Caelestia owns the bar · QSGen bar editors are locked; desktop widgets remain editable."
+                                if current.shellMode == "Caelestia" else
+                                "Choose Hyprland/Niri in Bar settings for working workspaces." if self.project.compositor == "generic Wayland"
+                                else f"{self.project.compositor} workspaces · Apps opens the built-in launcher · clock opens calendar")
         for value, button in self.position_buttons.items():
             button.setChecked(self.project.position == value)
 
@@ -742,14 +822,59 @@ class MainWindow(QMainWindow):
             self.project, preferences=self.preferences | {"snap": self.desktop_snap.isChecked()},
             preview=self.preview_wanted, playback=self.preview.playback, selected=self.selected,
         )
+        self.sync_bar_lock()
+
+    def choose_shell(self, mode):
+        if mode not in ("QSGen", "Caelestia"):
+            return
+        if self.settings_window.temp or self.settings_draft is not None:
+            self.sync_bar_lock()
+            self.status.setText("Keep or discard the open Settings draft before switching shells.")
+            return
+        self.commit_pending_edits()
+        if mode == self.project.shellMode:
+            return
+        self.project = merge_settings(self.project, self.project, {"shellMode": mode})
+        self.canvas.live_frame = self.desktop_canvas.live_frame = None
+        self.refresh()
+        self.changed()
+        # Enter the real shell workspace, not a settings-only mode. Scene
+        # startup remains explicit through Desktop/Preview, as before.
+        if mode == "Caelestia":
+            self.workspace.setCurrentIndex(1)
+            self.ensure_desktop_scene()
 
     def show_settings_draft(self, draft):
+        previous_mode = self.desktop_canvas.project.shellMode
         self.settings_draft = draft
         for canvas in (self.canvas, self.desktop_canvas):
             canvas.project = draft or self.project
-            canvas.setEnabled(draft is None)
+            canvas.setEnabled(canvas is self.desktop_canvas or (
+                draft is None and self.project.shellMode != "Caelestia"))
             canvas.animate()
             canvas.update()
+        self.sync_bar_lock()
+        self.update_summary()
+        if previous_mode != (draft or self.project).shellMode:
+            self.desktop_canvas.live_frame = None
+            QTimer.singleShot(0, self.ensure_desktop_scene)
+
+    def ensure_desktop_scene(self):
+        current = self.settings_draft or self.project
+        if (self.editing_desktop and current.shellMode == "Caelestia"
+                and not self.preview_wanted and QGuiApplication.platformName() != "offscreen"):
+            if self.settings_draft is not None:
+                self.settings_session.setdefault("preview", False)
+            self.preview_wanted = True
+            self.restart_preview()
+
+    def sync_settings_editor_changes(self):
+        if self.settings_draft is None:
+            return
+        original = getattr(self, "_settings_original", None)
+        if original is not None:
+            candidate = merge_settings(self.project, original, self._settings_changes)
+            self.show_settings_draft(candidate)
 
     def use_settings(self, original, changes, *, keep=True):
         if keep:
@@ -761,9 +886,11 @@ class MainWindow(QMainWindow):
         prefs = preferences(self.preferences | {"snap": self.desktop_snap.isChecked()} | editor)
         patch = {k: v for k, v in changes.items() if k not in editor and k not in session}
         candidate = merge_settings(self.project, original, patch)
+        self._settings_original = original
+        self._settings_changes = patch
         states = {"preview": self.preview_wanted, "playback": self.preview.playback}
         target = states | self.settings_session | session
-        if (target["preview"] and any(w.id == "tray" and w.enabled for w in candidate.widgets)
+        if (candidate.shellMode != "Caelestia" and target["preview"] and any(w.id == "tray" and w.enabled for w in candidate.widgets)
                 and not (self.preview_wanted and any(w.id == "tray" and w.enabled for w in self.project.widgets))):
             raise ValueError("Stop preview, keep the tray change, then start Live preview from the editor.")
         if keep and editor:
@@ -783,7 +910,7 @@ class MainWindow(QMainWindow):
             self.changed(schedule_preview=False)
         else:
             self.show_settings_draft(candidate if patch else None)
-            self.status.setText("Previewing QSGen Settings · Keep changes or discard in Settings.")
+            self.status.setText("Settings draft · Desktop widgets remain editable · Keep or discard shell changes in Settings.")
         if self.preview_wanted != target["preview"]:
             if target["preview"]:
                 self.preview_wanted = True
@@ -803,6 +930,7 @@ class MainWindow(QMainWindow):
         self.preview.playback = self.settings_session.get("playback", self.preview.playback)
         wanted = self.settings_session.get("preview", self.preview_wanted)
         self.settings_session.clear()
+        self.sync_bar_lock()
         if not wanted and self.preview_wanted:
             self.stop_preview()
         elif wanted and not self.preview_wanted:
@@ -836,6 +964,8 @@ class MainWindow(QMainWindow):
         if not any(w.key == self.selected for w in source):
             self.selected = next((w.key for w in source if w.enabled), None)
         self.refresh()
+        if desktop:
+            QTimer.singleShot(0, self.ensure_desktop_scene)
 
     def add_library_widget(self, item):
         key = item.data(Qt.UserRole)
@@ -849,6 +979,8 @@ class MainWindow(QMainWindow):
         self.tabs.setCurrentIndex(0)
 
     def add_copy(self, role, appearance=None):
+        if not self.editing_desktop and self.bar_edit_blocked():
+            return
         source=self.project.desktopWidgets if self.editing_desktop else self.project.widgets
         siblings=[w for w in source if w.id==role]
         slot=next((i for i in INSTANCE_SLOTS if all(w.instance!=i for w in siblings)),None)
@@ -931,11 +1063,20 @@ class MainWindow(QMainWindow):
         self.changed()
         self.desktop_canvas.replay_motion()
 
+    def preview_desktop_geometry(self, key, x, y, width, height):
+        if self.preview_wanted:
+            try:
+                self.preview.update_geometry(self.settings_draft or self.project,
+                                             (key,x,y,width,height))
+            except OSError as error:
+                self.error(error)
+
     def set_desktop_geometry(self, key, x, y, width, height):
         widget = next((w for w in self.project.desktopWidgets if w.key == key), None)
         if widget is None or widget.locked:
             return
         widget.x, widget.y, widget.width, widget.height = clamp_geometry(self.project, widget, x, y, width, height)
+        self.preview_desktop_geometry(key,widget.x,widget.y,widget.width,widget.height)
         if self.editing_desktop and self.selected == key:
             for name in ("x", "y", "width", "height"):
                 editor = getattr(self, "geometry_editors", {}).get(name)
@@ -1058,6 +1199,8 @@ class MainWindow(QMainWindow):
         self.changed()
 
     def choose_layout(self):
+        if self.bar_edit_blocked():
+            return
         answer = QMessageBox.question(
             self, "Use starter layout?", "Rearrange the bar using this layout? Your widget properties are kept; unused widgets are disabled.",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
@@ -1088,6 +1231,8 @@ class MainWindow(QMainWindow):
         self.canvas.update()
 
     def toggle_widget(self, item):
+        if not self.editing_desktop and self.bar_edit_blocked():
+            return
         widget_id = item.data(Qt.UserRole)
         if self.editing_desktop:
             widget = next((w for w in self.project.desktopWidgets if w.key == widget_id), None)
@@ -1110,6 +1255,8 @@ class MainWindow(QMainWindow):
         self.changed()
 
     def toggle_zone_widget(self, item):
+        if self.bar_edit_blocked():
+            return
         widget_id = item.data(Qt.UserRole)
         widget = next((w for w in self.project.widgets if w.key == widget_id), None)
         if widget:
@@ -1118,6 +1265,8 @@ class MainWindow(QMainWindow):
             self.changed()
 
     def move_widget(self, widget_id, zone, index):
+        if self.bar_edit_blocked():
+            return
         widget = next((w for w in self.project.widgets if w.key == widget_id), None)
         if widget is None:
             if widget_id not in WIDGETS:
@@ -1430,8 +1579,11 @@ class MainWindow(QMainWindow):
     def open_pulse_studio(self):
         from .pulse_studio import PulseStudio
         dialog=PulseStudio(self.project,self)
+        saved = self.project.pulseBar
         if dialog.exec():
             dialog.commit(self.project)
+            if self.project.shellMode == "Caelestia":
+                self.project.pulseBar = saved
             self.refresh()
             self.changed()
         dialog.deleteLater()
@@ -1646,6 +1798,8 @@ class MainWindow(QMainWindow):
         if not key:
             return None
         desktop = key.startswith("desktop:")
+        if not desktop and self.project.shellMode == "Caelestia":
+            return None
         widget_id = key.removeprefix("desktop:")
         return next((w for w in (self.project.desktopWidgets if desktop else self.project.widgets) if w.key == widget_id), None)
 
@@ -1693,10 +1847,12 @@ class MainWindow(QMainWindow):
             ("barRightSpacing", "Right zone spacing (-1 = global)", -1, 100),
         ]:
             editor = spin(getattr(self.project, key), low, high)
+            editor.setObjectName("general-"+key)
             editor.valueChanged.connect(lambda v, k=key: self.set_project(k, v))
             self.settings_form.addRow(label, editor)
         for key,label in (("barBackgroundColor","Bar background override"),("barBorderColor","Bar border override")):
             editor = self.color_editor(getattr(self.project,key),lambda value,k=key:self.set_project(k,value),allow_empty=True)
+            editor.setObjectName("general-"+key)
             self.settings_form.addRow(label,editor)
         for key,label in (("barReserveSpace","Reserve space for the taskbar"),("barHoverHighlights","Highlight taskbar items on hover"),("barMotion","Animate Material bar and popovers"),("barAmbientMotion","Animate bar fills and petals")):
             editor = QCheckBox(label)
@@ -1705,6 +1861,7 @@ class MainWindow(QMainWindow):
             editor.toggled.connect(lambda value,k=key:self.set_project(k,value))
             self.settings_form.addRow(editor)
         center = QPushButton("Add all-in-one control center to taskbar")
+        center.setObjectName("general-addBarControlcenter")
         center.clicked.connect(lambda: self.move_widget("controlcenter","right",999))
         self.settings_form.addRow(center)
         note = QLabel("Generic Wayland: workspace label only.\nNiri: niri CLI polling.\nHyprland: native IPC.")
@@ -1797,6 +1954,8 @@ class MainWindow(QMainWindow):
         self.settings_form.addRow(hover)
 
     def choose_material_bar(self,preset):
+        if self.bar_edit_blocked():
+            return
         apply_material_bar(self.project,preset)
         self.refresh()
         self.changed()
@@ -1855,6 +2014,7 @@ class MainWindow(QMainWindow):
         self.typography_sample.setFont(sample_font)
         self.theme_form.addRow(self.typography_sample)
         use_global = QPushButton("Use global size for all bar widgets")
+        use_global.setObjectName("general-globalBarFontSize")
         use_global.clicked.connect(self.use_global_bar_size)
         self.theme_form.addRow(use_global)
         hint = QLabel("Select a widget → Properties for its own font, size, weight and colors. Global size applies where Text size is Global; desktop cards keep their larger defaults. Increase bar height for large text.")
@@ -1868,6 +2028,8 @@ class MainWindow(QMainWindow):
         self.theme_form.addRow(note)
 
     def set_project(self, key, value):
+        if key in BAR_KEYS and self.bar_edit_blocked():
+            return
         old = getattr(self.project, key)
         if old == value:
             return
@@ -1885,13 +2047,18 @@ class MainWindow(QMainWindow):
         self.changed()
 
     def use_global_bar_size(self):
+        if self.bar_edit_blocked():
+            return
         for widget in self.project.widgets:
             widget.props["fontSize"] = 0
         self.select(self.selected)
         self.changed()
 
     def choose_theme(self, theme_id):
+        saved = {k: getattr(self.project, k) for k in BAR_KEYS} if self.project.shellMode == "Caelestia" else {}
         use_theme(self.project, theme_id)
+        for key, value in saved.items():
+            setattr(self.project, key, value)
         self.build_settings()
         self.build_theme()
         self.changed()
@@ -1930,6 +2097,7 @@ class MainWindow(QMainWindow):
                 self.error(error)
 
     def changed(self, schedule_preview=True, record_history=True):
+        self.sync_settings_editor_changes()
         self.refresh_material_style()
         self.quick_bar.match(self.project)
         self.material_bar.match(self.project)
@@ -1962,7 +2130,8 @@ class MainWindow(QMainWindow):
 
     def start_preview(self):
         self.commit_pending_edits()
-        if any(w.id == "tray" and w.enabled for w in self.project.widgets):
+        current = self.settings_draft or self.project
+        if current.shellMode != "Caelestia" and any(w.id == "tray" and w.enabled for w in current.widgets):
             answer = QMessageBox.warning(
                 self, "Preview system tray", "The preview tray can compete with your current shell's tray provider. Continue?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
@@ -1976,23 +2145,39 @@ class MainWindow(QMainWindow):
         if not self.preview_wanted:
             return
         try:
+            self._preview_error = ""
+            if self.preview.process is None:
+                self._preview_frame_stamp = None
+                self.canvas.live_frame = None
+                self.desktop_canvas.live_frame = None
             self.preview.start(self.settings_draft or self.project)
             self.stop_button.setEnabled(True)
             self.stop_button.show()
             self.preview_button.setEnabled(False)
-            self.status.setText("Live preview · real music controls enabled." if self.preview.playback else
-                                "Live preview · music is read-only. Enable playback in the widget’s Properties.")
+            mode = (self.settings_draft or self.project).shellMode
+            self.status.setText("Live Caelestia scene in the editor · isolated Hyprland · your installed shell is untouched."
+                                if mode == "Caelestia" else
+                                "Live preview · real music controls enabled." if self.preview.playback else
+                                 "Live preview · music is read-only. Enable playback in the widget’s Properties.")
+            self.settings_window.respond()
         except (OSError, RuntimeError, ValueError) as error:
             self.stop_preview()
+            self._preview_error = str(error)
             self.error(error)
 
     def stop_preview(self):
         self.debounce.stop()
         self.preview_wanted = False
         self.preview.stop()
+        self.scene_frames.close()
         self.stop_button.setEnabled(False)
         self.stop_button.hide()
         self.preview_button.setEnabled(True)
+        self._preview_error = ""
+        self.canvas.live_frame = None
+        self.canvas.update()
+        self.desktop_canvas.live_frame = None
+        self.desktop_canvas.update()
 
     def check_preview(self):
         process = self.preview.process
@@ -2000,10 +2185,31 @@ class MainWindow(QMainWindow):
             output = self.preview.log()
             code = process.returncode
             self.stop_preview()
+            self._preview_error = "Preview stopped. "+(output[-1800:] if output else f"Exit code {code}.")
+            self.settings_window.respond()
             self.logs.setPlainText(output or f"Quickshell exited with code {code}.")
             self.diagnostics.setChecked(True)
             self.status.setText("Preview stopped. See diagnostics below.")
         elif process and self.preview.directory:
+            native = self.scene_frames.read(self.preview.directory/"preview-frame.shm")
+            if native is not None:
+                self.canvas.live_frame = self.desktop_canvas.live_frame = native
+                self.canvas.update()
+                self.desktop_canvas.update()
+            frame = self.preview.directory/"preview-frame.ppm"
+            if not frame.is_file():
+                frame = self.preview.directory/"preview-frame.png"
+            if frame.is_file():
+                stamp = frame.stat().st_mtime_ns
+                if stamp != getattr(self, "_preview_frame_stamp", None):
+                    from PySide6.QtGui import QImage
+                    image = QImage(str(frame))
+                    if not image.isNull():
+                        self.canvas.live_frame = image
+                        self.desktop_canvas.live_frame = image
+                        self._preview_frame_stamp = stamp
+                        self.canvas.update()
+                        self.desktop_canvas.update()
             request = self.preview.directory / "open-settings.json"
             if request.is_file():
                 request.unlink(missing_ok=True)
@@ -2015,10 +2221,12 @@ class MainWindow(QMainWindow):
             target, backup = apply(self.project)
             self.applied_snapshot = self.project.to_json()
             self.changed(schedule_preview=False)
+            command = ("sh "+shlex.quote(str(target/"qsgen-start.sh")) if self.project.shellMode == "Caelestia"
+                       else f"quickshell -c {self.project.name}")
             self.advanced.setText(
                 f"Written to {target}. "
                 + (f"Backup: {backup}. " if backup else "")
-                + f"Requires this config in your compositor's autostart. Advanced: after stopping your current shell manually, run `quickshell -c {self.project.name}`. QSGen never executes this command."
+                + f"Requires this config in your compositor's autostart. Advanced: after stopping your current shell manually, run `{command}`. QSGen never executes this command."
             )
             self.advanced.show()
         except (OSError, ValueError) as error:

@@ -1,14 +1,17 @@
 # Local/AUR-ready recipe: replace url/source with the public repository URL before publishing.
 pkgname=qsgen
-pkgver=0.34.1
+pkgver=0.35.0
 pkgrel=1
 pkgdesc='Visual Quickshell configuration generator'
 arch=('any')
 url='https://github.com/YOUR-ORG/QSGen'
-license=('MIT' 'OFL-1.1' 'CC0-1.0')
+license=('MIT' 'GPL-3.0-only' 'OFL-1.1' 'CC0-1.0')
 depends=('python' 'pyside6' 'python-jinja')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 optdepends=('quickshell: real shell preview and generated configs'
+            'hyprland: isolated Caelestia compositor preview'
+            'bubblewrap: isolate Caelestia preview from the installed shell'
+            'grim: optional diagnostic screenshots of the private preview'
             'cava: Pulse Studio and live audio spectra'
             'qt6-declarative: qmllint validation'
             'brightnessctl: brightness widget'
@@ -19,7 +22,7 @@ optdepends=('quickshell: real shell preview and generated configs'
             'network-manager-applet: network connection editor'
             'bluez: Bluetooth service'
             'blueman: default Bluetooth manager'
-            'copyq: default clipboard manager')
+             'copyq: default clipboard manager')
 # For local builds, run `git archive --prefix=QSGen-$pkgver/ -o
 # packaging/arch/QSGen-$pkgver.tar HEAD`, then makepkg in this directory.
 source=("QSGen-$pkgver.tar")
@@ -35,6 +38,8 @@ package() {
   python -m installer --destdir="$pkgdir" dist/*.whl
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 src/qsgen/DarkShadowShell/LICENSE "$pkgdir/usr/share/licenses/$pkgname/DarkShadowShell-MIT.txt"
+  install -Dm644 src/qsgen/Caelestia/LICENSE "$pkgdir/usr/share/licenses/$pkgname/Caelestia-GPLv3.txt"
+  install -Dm644 THIRD-PARTY-NOTICES.md "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
   install -Dm644 src/qsgen/assets/RobotoFlex-OFL.txt "$pkgdir/usr/share/licenses/$pkgname/RobotoFlex-OFL.txt"
   install -Dm644 packaging/qsgen.desktop "$pkgdir/usr/share/applications/qsgen.desktop"
   install -Dm644 packaging/qsgen.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/qsgen.svg"

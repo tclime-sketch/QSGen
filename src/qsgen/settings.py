@@ -6,6 +6,8 @@ from importlib.resources import files
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from . import __version__
+from .caelestia import BAR_KEYS, configuration_files
+from .caelestia_runtime import ready
 from .desktop import clamp_geometry, place_widget, resize_desktop, visualizer_edge
 from .model import DESKTOP_SPECS, INSTANCE_SLOTS, PRESET, WIDGETS, Project, validate_value
 from .preferences import DEFAULTS
@@ -98,7 +100,10 @@ def merge_settings(project, original, changes):
     grouped = {}
     for key, value in changes.items():
         group, _, subkey = key.partition(".")
-        if key in KEYS:
+        if key in ("caelestiaConfig", "caelestiaTokens", "caelestiaState"):
+            check_conflict(key, getattr(project, key), getattr(original, key), value)
+            setattr(candidate, key, copy.deepcopy(value))
+        elif key in KEYS:
             check_conflict(key, getattr(project, key), getattr(original, key), value)
             setattr(candidate, key, value)
         elif group == "colors" and subkey in PRESET:
@@ -109,6 +114,8 @@ def merge_settings(project, original, changes):
             grouped.setdefault((group, identifier), {})[setting] = value
         elif key != "barOrder":
             raise ValueError("Unknown QSGen setting: "+key)
+    if changes.get("shellMode") == "Caelestia" and "compositor" not in changes:
+        candidate.compositor = "Hyprland"
     resize = bool({"desktopWidth", "desktopHeight", "desktopAllowOverflow"} & changes.keys())
     # Validate project fields before geometry math, but don't clamp existing
     # cards yet: their original values are still needed for conflict checks.
@@ -119,7 +126,12 @@ def merge_settings(project, original, changes):
     else:
         candidate.validate()
     for (surface, key), edits in grouped.items():
+        if candidate.shellMode == "Caelestia" and surface == "bar":
+            raise ValueError("The bar is owned by Caelestia in this mode")
         edit_widget(candidate, original, surface, key, edits)
+    if candidate.shellMode == "Caelestia":
+        if changes.keys() & BAR_KEYS or "barOrder" in changes:
+            raise ValueError("The bar is owned by Caelestia in this mode")
     if resize:
         resize_desktop(candidate, candidate.desktopWidth, candidate.desktopHeight)
     if "barOrder" in changes:
@@ -170,11 +182,17 @@ Item {
 
 
 def project_settings(project, *, preferences=None, preview=False, playback=False, selected=None):
-    """Only UI components are included. Search cannot load system pages or helpers."""
+    """Existing Settings chrome, with the original Nexus bodies when available."""
     widgets = ("Blob Btn Fonts I18n Icon M3 PageScroll PageSlot Prefs SectionTitle "
                "Seg SegRow SettingRow Slide StarField T Tog WheelScroll")
     out = {name+".qml": source(name+".qml") for name in widgets.split()}
     out.update(branding())
+    out.update(configuration_files(project))
+    caelestia_ready = ready()
+    if caelestia_ready:
+        from .caelestia_export import export_modules
+        out.update(export_modules())
+        out["CaelestiaSettings.qml"] = files("qsgen").joinpath("templates/CaelestiaSettings.qml.j2").read_text()
     out["I18nData.qml"] = "pragma Singleton\nimport Quickshell\nSingleton { readonly property var d: ({}) }\n"
     out["Prefs.qml"] = out["Prefs.qml"].split("    function save(")[0] + "    function save(k,v) {}\n}\n"
     out["Sfx.qml"] = "pragma Singleton\nimport Quickshell\nSingleton { function play(key) {} }\n"
@@ -211,7 +229,11 @@ def project_settings(project, *, preferences=None, preview=False, playback=False
                       undefined=StrictUndefined, autoescape=False, trim_blocks=True, lstrip_blocks=True)
     env.filters["qml"] = json.dumps
     defaults = global_values(Project()) | DEFAULTS | {"preview": False, "playback": False}
-    initial = global_values(project) | (preferences or DEFAULTS) | {"preview": preview, "playback": playback}
+    initial = global_values(project) | (preferences or DEFAULTS) | {
+        "preview": preview, "playback": playback,
+        "caelestiaConfig": project.caelestiaConfig, "caelestiaTokens": project.caelestiaTokens,
+        "caelestiaState": project.caelestiaState,
+    }
     catalog = widget_catalog(project, initial)
     for name in ("SettingField.qml", "WidgetSettings.qml", "SettingsChoice.qml"):
         out[name] = env.get_template(name+".j2").render()
@@ -219,5 +241,7 @@ def project_settings(project, *, preferences=None, preview=False, playback=False
         header=header.replace("Rice Settings", "QSGen Settings"), nav=nav, search=search, body=body,
         tabs=tabs, results=results, hero=hero, rows=PAGES, version=__version__, initial=initial,
         defaults=defaults, catalog=catalog, presets=presets(), selected=selected,
+        caelestia_ready=caelestia_ready,
+        bar_keys=sorted(BAR_KEYS),
     )
     return out

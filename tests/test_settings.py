@@ -28,6 +28,56 @@ def editor(tmp_path, monkeypatch, qt_application_lifetime):
         qt_application_lifetime.processEvents()
 
 
+def test_visible_shell_switch_preserves_widgets_and_saved_bar(editor):
+    before = [w.__dict__.copy() for w in editor.project.widgets]
+    editor.place_desktop("notes")
+    cards = [w.__dict__.copy() for w in editor.project.desktopWidgets]
+    editor.shell_choice.setCurrentText("Caelestia")
+    assert editor.project.shellMode == "Caelestia"
+    assert editor.project.compositor == "Hyprland"
+    assert editor.workspace.currentIndex() == 1
+    assert editor.navigation_buttons[0].text() == "Shell"
+    assert editor.shell_controls.text() == "Caelestia settings"
+    assert editor.configure_bar_action.isHidden()
+    assert [w.__dict__ for w in editor.project.widgets] == before
+    assert [w.__dict__ for w in editor.project.desktopWidgets] == cards
+    editor.shell_choice.setCurrentText("QSGen")
+    assert editor.project.shellMode == "QSGen"
+    assert [w.__dict__ for w in editor.project.widgets] == before
+    assert not editor.configure_bar_action.isHidden()
+
+
+def test_shell_switch_respects_open_settings_draft(editor):
+    editor.settings_window.temp = object()
+    try:
+        editor.shell_choice.setCurrentText("Caelestia")
+        assert editor.project.shellMode == "QSGen"
+        assert editor.shell_choice.currentText() == "QSGen"
+        assert "Keep or discard" in editor.status.text()
+    finally:
+        editor.settings_window.temp = None
+
+
+def test_shell_switch_tracks_undo_and_settings_draft(editor):
+    editor.shell_choice.setCurrentText("Caelestia")
+    editor.undo_project()
+    assert editor.project.shellMode == "QSGen"
+    assert editor.shell_choice.currentText() == "QSGen"
+    editor.use_settings(editor.project, {"shellMode": "Caelestia"}, keep=False)
+    assert editor.shell_choice.currentText() == "Caelestia"
+    editor.discard_settings()
+    assert editor.shell_choice.currentText() == "QSGen"
+
+
+def test_visible_caelestia_settings_opens_selected_shell(editor, monkeypatch):
+    received = []
+    monkeypatch.setattr(editor.settings_window, "open",
+                        lambda project, **options: received.append(project.shellMode))
+    editor.shell_choice.setCurrentText("Caelestia")
+    editor.shell_controls.click()
+    assert received == ["Caelestia"]
+
+
 def test_settings_edit_draft_discard_and_keep_in_one_step(editor, tmp_path):
     original = copy.deepcopy(editor.project)
     patch = {"height": 76, "barWidthPercent": 71, "bar.clock.prop.format": "HH:mm:ss",
@@ -117,11 +167,141 @@ def test_detached_export_is_not_an_editor_save_target(editor, tmp_path):
 
 def test_all_project_controls_and_bar_presets():
     project = Project()
-    assert vars(project).keys() - KEYS == {"colors", "widgets", "desktopWidgets", "desktopDesignLanguage"}
+    assert vars(project).keys() - KEYS == {
+        "colors", "widgets", "desktopWidgets", "desktopDesignLanguage",
+        "caelestiaConfig", "caelestiaTokens", "caelestiaState",
+    }
     for name, changes in presets()["bars"].items():
         expected = Project()
         apply_material_bar(expected, name)
         assert merge_settings(project, project, changes) == expected
+
+
+def test_caelestia_locks_editor_bar_routes_without_locking_desktop(editor):
+    editor.use_settings(editor.project, {"shellMode": "Caelestia"})
+    assert not editor.canvas.isEnabled()
+    assert not editor.palette.isEnabled()
+    assert not editor.inspector.isEnabled()
+    assert not editor.quick_bar.isEnabled()
+    before = copy.deepcopy(editor.project.widgets)
+    height = editor.project.height
+    editor.move_widget("clock", "left", 0)
+    editor.set_project("height", 90)
+    editor.choose_material_bar("soft")
+    editor.use_global_bar_size()
+    assert editor.project.widgets == before and editor.project.height == height
+    editor.workspace.setCurrentIndex(1)
+    assert editor.inspector.isEnabled()
+    editor.place_desktop("notes")
+    assert editor.project.desktopWidgets[-1].id == "notes"
+    editor.use_settings(editor.project, {"shellMode": "QSGen"})
+    assert editor.quick_bar.isEnabled()
+    assert editor.project.widgets == before
+
+
+def test_caelestia_draft_syncs_mode_locks_and_hyprland_before_keep(editor):
+    original = copy.deepcopy(editor.project)
+    editor.use_settings(original, {"shellMode": "Caelestia"}, keep=False)
+    assert editor.project == original
+    assert editor.settings_draft.compositor == "Hyprland"
+    assert editor.canvas.project.shellMode == "Caelestia"
+    assert editor.desktop_canvas.project.shellMode == "Caelestia"
+    assert not editor.quick_bar.isEnabled() and not editor.palette.isEnabled()
+    assert "Caelestia" in editor.summary.text()
+    assert editor.navigation_buttons[0].text() == "Shell"
+    editor.discard_settings()
+    assert editor.canvas.project is editor.project
+    assert editor.navigation_buttons[0].text() == "Bar"
+    assert editor.quick_bar.isEnabled()
+
+
+def test_caelestia_draft_allows_desktop_add_move_style_and_copy(editor, monkeypatch):
+    received = []
+    monkeypatch.setattr(editor.preview, "start", lambda p: received.append(copy.deepcopy(p)))
+    original = copy.deepcopy(editor.project)
+    editor.use_settings(original, {"shellMode": "Caelestia"}, keep=False)
+    assert not editor.preview_wanted, "Switching mode must not open another window"
+    assert editor.shell_desktop_action.isEnabled()
+    editor.shell_desktop_action.click()
+    assert editor.workspace.currentIndex() == 1
+    assert editor.desktop_canvas.isEnabled()
+    editor.choose_desktop_style("notes", "square", 100, 120)
+    editor.add_copy("notes", "soft-square")
+    editor.set_desktop_geometry("notes_2", 500, 140, 320, 320)
+    editor.place_desktop("dssNotes", 60, 400)
+    assert len(editor.settings_draft.desktopWidgets) == 3
+    assert editor.desktop_canvas.project is editor.settings_draft
+    assert editor.settings_draft.desktopWidgets[1].x == 500
+    editor.start_preview()
+    assert len(received[-1].desktopWidgets) == 3
+    assert received[-1].shellMode == "Caelestia"
+    editor.discard_settings()
+    assert editor.project.shellMode == "QSGen"
+    assert len(editor.project.desktopWidgets) == 3, "Discard must preserve explicit editor edits"
+
+
+def test_every_desktop_role_can_be_added_in_open_caelestia_draft(editor):
+    original = copy.deepcopy(editor.project)
+    editor.use_settings(original, {"shellMode": "Caelestia"}, keep=False)
+    editor.workspace.setCurrentIndex(1)
+    for role in DESKTOP_SPECS:
+        editor.place_desktop(role)
+        assert editor.selected == role
+        assert any(w.key == role for w in editor.settings_draft.desktopWidgets), role
+        assert editor.desktop_canvas.isEnabled(), role
+        assert editor.inspector.isEnabled(), role
+    result = generate(editor.settings_draft, preview=True)
+    assert "Desktop {}" in result["shell.qml"]
+    assert "DarkShadow.Widgets {}" in result["shell.qml"]
+    editor.use_settings(original, {"shellMode": "Caelestia"}, keep=True)
+    assert len(editor.project.desktopWidgets) == len(DESKTOP_SPECS)
+    assert editor.settings_draft is None
+
+
+def test_opening_caelestia_desktop_starts_its_inline_scene(editor, monkeypatch):
+    received = []
+    monkeypatch.setattr("qsgen.ui.window.QGuiApplication.platformName", lambda: "wayland")
+    monkeypatch.setattr(editor.preview, "start", lambda p: received.append(copy.deepcopy(p)))
+    editor.use_settings(editor.project, {"shellMode": "Caelestia"}, keep=True)
+    editor.workspace.setCurrentIndex(1)
+    QTest.qWait(20)
+    assert editor.preview_wanted
+    assert received and received[-1].shellMode == "Caelestia"
+
+
+def test_discard_stops_automatically_started_draft_scene(editor, monkeypatch):
+    monkeypatch.setattr("qsgen.ui.window.QGuiApplication.platformName", lambda: "wayland")
+    monkeypatch.setattr(editor.preview, "start", lambda p: None)
+    original = copy.deepcopy(editor.project)
+    editor.use_settings(original, {"shellMode": "Caelestia"}, keep=False)
+    editor.workspace.setCurrentIndex(1)
+    QTest.qWait(20)
+    assert editor.preview_wanted
+    editor.discard_settings()
+    QTest.qWait(20)
+    assert not editor.preview_wanted
+    assert editor.project == original
+
+
+def test_preview_failure_is_reported_back_to_settings(editor, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    def fail(_project):
+        raise RuntimeError("Sandbox startup failed for this test")
+
+    monkeypatch.setattr(editor.preview, "start", fail)
+    editor.use_settings(copy.deepcopy(editor.project), {"preview": True}, keep=False)
+    assert not editor.preview_wanted
+    panel = editor.settings_window
+    panel.temp = SimpleNamespace(name=str(tmp_path))
+    panel.revision, panel.kept = 1, False
+    try:
+        panel.respond()
+        response = json.loads((tmp_path/"response.json").read_text())
+        assert response["preview"] is False
+        assert "Sandbox startup failed" in response["previewError"]
+    finally:
+        panel.temp = None
 
 
 def test_catalog_adds_and_styles_all_three_slots_on_each_surface():

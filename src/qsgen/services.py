@@ -80,6 +80,9 @@ def install(contents: dict[str, str | bytes], target: Path) -> Path | None:
 
 
 def apply(project: Project, root: Path | None = None) -> tuple[Path, Path | None]:
+    if project.shellMode == "Caelestia":
+        from .caelestia_runtime import preflight
+        preflight(project)
     contents = generate(project)
     root = root if root is not None else Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "quickshell"
     target = root / project.name

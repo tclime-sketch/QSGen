@@ -7,6 +7,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, QObject, QProcess, QProcessEnvironment, Signal
 
+from ..caelestia_runtime import environment as caelestia_environment
+from ..caelestia_runtime import executable as caelestia_executable
+from ..caelestia_runtime import runtime_root
 from ..generator import write_files
 from ..model import Project
 from ..services import clean_process_environment
@@ -31,13 +34,14 @@ class SettingsWindow(QObject):
         if self.temp:
             return
         exe = shutil.which("quickshell")
-        if not exe or not os.environ.get("WAYLAND_DISPLAY"):
+        if (not exe and not runtime_root()) or not os.environ.get("WAYLAND_DISPLAY"):
             self.failed.emit("Settings needs Quickshell in a Wayland session.")
             return
         try:
             self.original = Project.from_json(project.to_json())
             self.revision = 0
             self.kept = False
+            self.geometry = {}
             self.temp = tempfile.TemporaryDirectory(prefix="qsgen-settings-")
             contents = project_settings(self.original, **options)
             contents["response.json"] = '{"seq":-1}'
@@ -45,11 +49,16 @@ class SettingsWindow(QObject):
             if not self.watcher.addPath(self.temp.name):
                 raise OSError("Could not watch the private Settings directory")
             env = QProcessEnvironment()
-            for name, value in clean_process_environment().items():
+            values = (caelestia_environment(self.temp.name, settings=True)
+                      if runtime_root() else clean_process_environment())
+            root = runtime_root()
+            if root and (root/"bin/qs").is_file():
+                exe = caelestia_executable(root)
+            for name, value in values.items():
                 env.insert(name, value)
             self.process.setProcessEnvironment(env)
             self.process.start(exe, ["-n", "-p", self.temp.name])
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, RuntimeError) as error:
             self.stop()
             self.failed.emit(str(error))
 
@@ -77,11 +86,22 @@ class SettingsWindow(QObject):
                 self.kept = packet["keep"]
             except (ValueError, OSError, TypeError) as exc:
                 error = str(exc)
-            response = path.with_name("response.tmp")
-            response.write_text(json.dumps(dict(seq=self.revision, kept=self.kept, error=error, geometry=geometry)))
-            response.replace(path.with_name("response.json"))
+            self.respond(error=error, geometry=geometry)
         except (ValueError, OSError) as exc:
             self.failed.emit(str(exc))
+
+    def respond(self, *, error="", geometry=None):
+        if not self.temp:
+            return
+        owner = self.parent()
+        if geometry is not None:
+            self.geometry = geometry
+        response = Path(self.temp.name)/"response.tmp"
+        response.write_text(json.dumps(dict(
+            seq=self.revision, kept=self.kept, error=error, geometry=getattr(self, "geometry", {}),
+            preview=owner.preview_wanted, previewError=getattr(owner, "_preview_error", ""),
+        )))
+        response.replace(response.with_name("response.json"))
 
     def error(self, reason):
         if reason == QProcess.FailedToStart:

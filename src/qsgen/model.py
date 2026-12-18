@@ -169,6 +169,10 @@ class DesktopWidget(Instance):
 @dataclass
 class Project:
     name: str = "qsgen"
+    shellMode: str = "QSGen"
+    caelestiaConfig: dict = field(default_factory=dict)
+    caelestiaTokens: dict = field(default_factory=dict)
+    caelestiaState: dict = field(default_factory=dict)
     compositor: str = "generic Wayland"
     screenName: str = ""
     position: str = "top"
@@ -247,6 +251,11 @@ class Project:
     darkShadowLyrics: str = "Shell setting"
 
     def validate(self):
+        if self.shellMode not in ("QSGen", "Caelestia"):
+            raise ValueError("Unknown shell mode")
+        from .caelestia import validate_config, validate_state
+        validate_config(self.caelestiaConfig, self.caelestiaTokens)
+        validate_state(self.caelestiaState)
         if not isinstance(self.name, str) or not NAME.fullmatch(self.name):
             raise ValueError("Config name: 1–64 letters, numbers, underscores or hyphens")
         if self.compositor not in COMPOSITORS or self.position not in ("top", "bottom"):

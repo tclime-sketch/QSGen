@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -22,13 +23,67 @@ class Preview:
         self._log = None
         self._project_name = None
         self.playback = False
+        self._contents = None
+        self._mode = None
+        self._scene_size = None
+        self._structure = None
+        self._placement_token = None
+
+    def update_geometry(self, project, override=None):
+        if (self._mode != "Caelestia" or self.directory is None
+                or self.process is None or self.process.poll() is not None):
+            return False
+        from .caelestia_live import geometry
+        cards = geometry(project)
+        if override:
+            key, x,y,w,h = override
+            if key not in cards:
+                return False
+            cards[key].update(x=x,y=y,width=w,height=h)
+            card = next(c for c in project.desktopWidgets if c.key == key)
+            if "scale" in cards[key]:
+                from .shadow import natural_size
+                nw,nh = natural_size(card)
+                cards[key]["scale"] = min(w/nw,h/nh)
+        packet = json.dumps(dict(token=self._placement_token,cards=cards))
+        path = self.directory/"editor-placement.tmp"
+        path.write_text(packet)
+        path.replace(self.directory/"editor-placement.json")
+        return True
 
     def start(self, project: Project):
+        project.validate()
+        from .caelestia_live import adapters, structure
+        state = (structure(project),self.playback)
+        if self._structure == state and self.update_geometry(project):
+            return
         contents = generate(project, preview=True, preview_playback=self.playback)
+        if project.shellMode == "Caelestia":
+            token = adapters(contents,project)
+        else:
+            token = None
+        if (project.shellMode == "Caelestia" and self._mode == "Caelestia"
+                and self.process is not None and self.process.poll() is None
+                and self.directory is not None and self._project_name == project.name
+                and self._scene_size == (project.desktopWidth, project.desktopHeight)):
+            # Keep the owned compositor, bus and widget stores alive. Quickshell
+            # reloads the generated QML; unchanged upstream files stay untouched.
+            for name, value in contents.items():
+                if self._contents.get(name) == value:
+                    continue
+                path = self.directory/name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                temporary = path.with_name(path.name+".qsgen-tmp")
+                temporary.write_bytes(value if isinstance(value, bytes) else value.encode())
+                temporary.replace(path)
+            self._contents = contents
+            self._structure = state
+            self._placement_token = token
+            return
         executable = shutil.which("quickshell")
-        if executable is None:
+        if executable is None and project.shellMode != "Caelestia":
             raise RuntimeError("Quickshell is not installed. Install quickshell to use real preview.")
-        if not os.environ.get("WAYLAND_DISPLAY"):
+        if not os.environ.get("WAYLAND_DISPLAY") and project.shellMode != "Caelestia":
             raise RuntimeError("Real preview needs a Wayland session (WAYLAND_DISPLAY is not set).")
         # Editor edits restart the process. Keep explicitly saved scratch data
         # within this preview session, never reading the user's data directory.
@@ -53,11 +108,20 @@ class Preview:
             write_files(self.directory, contents)
             write_files(self.directory, scratch)
             self._project_name = project.name
+            self._contents = contents
+            self._mode = project.shellMode
+            self._scene_size = (project.desktopWidth, project.desktopHeight)
+            self._structure = state
+            self._placement_token = token
             self._log = (self.directory / "preview.log").open("w+")
+            args, env = [executable, "-p", str(self.directory)], clean_process_environment()
+            if project.shellMode == "Caelestia":
+                from .caelestia_preview import command
+                args, env = command(self.directory, project, capture=True, frame_format="shared")
             self.process = subprocess.Popen(
-                [executable, "-p", str(self.directory)],
+                args,
                 stdout=self._log, stderr=subprocess.STDOUT,
-                start_new_session=True, env=clean_process_environment(),
+                start_new_session=True, env=env,
             )
         except Exception:
             self.stop()
@@ -71,7 +135,14 @@ class Preview:
             stream.seek(0, 2)
             size = stream.tell()
             stream.seek(max(0, size - 20000))
-            return stream.read()
+            output = stream.read()
+        shell_log = self.directory/"preview-shell.log"
+        if shell_log.is_file():
+            with shell_log.open() as stream:
+                stream.seek(0, 2)
+                stream.seek(max(0, stream.tell()-20000))
+                output += "\n"+stream.read()
+        return output
 
     def stop(self):
         if self.process is not None:
@@ -99,3 +170,7 @@ class Preview:
             self._temp = None
         self.directory = None
         self._project_name = None
+        self._contents = None
+        self._mode = None
+        self._scene_size = None
+        self._structure = self._placement_token = None
